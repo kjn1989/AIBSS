@@ -72,7 +72,7 @@ try {
 
   // 9番 藤田(投) → 深町。投手交代も一緒に
   await sh.locator('.lc-row').nth(8).locator('.lc-name').click(); await W(200);
-  ok('入った選手は控えから消える', !(await sh.locator('.lc-bench').innerText()).includes('代打男'));
+  ok('入った選手は控えから消える', !(await sh.locator('.lc-bench .lc-chips').first().innerText()).includes('代打男'), await sh.locator('.lc-bench .lc-chips').first().innerText());
   await sh.locator('.lc-bench button:has-text("深町")').click(); await W(200);
 
   // 3番 上田を「右」へ → 右の木村が一塁に入れ替わる
