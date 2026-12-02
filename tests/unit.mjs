@@ -6697,3 +6697,19 @@ test('相手投手: 交代や代打が多い試合でも、10番手まで(それ
   }
   assert.equal(oppPitcherLabel(g, 'A'), '先発');
 });
+
+test('守備位置の色と適性: グループ・◎○△・向いている順', async () => {
+  const { posGroup, fitOf, sortByFit } = await import('../src/lib/posFit.js');
+  assert.deepEqual(['投', '捕', '一', '遊', '左', 'DH', '控'].map(posGroup), ['p', 'c', 'if', 'if', 'of', 'x', 'x']);
+  const a = { id: 'a', position: '二', subPositions: ['遊', '三'] };
+  const b = { id: 'b', position: '遊', subPositions: [] };
+  const c = { id: 'c' }; // 登録なし
+  const d = { id: 'd', position: '右', subPositions: [] };
+  assert.equal(fitOf(a, '二'), 'main');
+  assert.equal(fitOf(a, '三'), 'sub');
+  assert.equal(fitOf(a, '左'), 'off');
+  assert.equal(fitOf(c, '二'), null, '登録が無い選手には印を出さない');
+  assert.equal(fitOf(a, 'DH'), null, 'DHは守備位置ではないので印なし');
+  // 遊撃に向いている順: 本来(b) → サブ(a) → 登録なし(c) → それ以外(d)
+  assert.deepEqual(sortByFit([d, c, a, b], '遊').map((p) => p.id), ['b', 'a', 'c', 'd']);
+});

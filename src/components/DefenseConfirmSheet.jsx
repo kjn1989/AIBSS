@@ -3,6 +3,8 @@ import { useStore, useT, usePlayerName } from '../state/store.jsx';
 import { positionLabel } from '../lib/model.js';
 import { FIELD_SPOTS } from '../lib/fieldSpots.js';
 import Sheet from './Sheet.jsx';
+import { FitMark } from './PosBadge.jsx';
+import { posGroup } from '../lib/posFit.js';
 
 // 守備につくたびに出す「いまの守備位置」。図で見て、そのままなら「これでOK」、
 // 変えるなら「守備位置の交代」(図で組む画面)へ。守備の交代を入れ忘れたまま
@@ -34,8 +36,11 @@ export default function DefenseConfirmSheet({ game, onOk, onChange, onNever }) {
         <div className="bf-basepath" />
         {spots.map((s) => (
           <div key={s.value} className={`dq-spot${at(s.value) ? '' : ' empty'}`} style={{ left: s.left, top: s.value === '捕' ? '86%' : s.top }}>
-            <span className="dq-pos">{label(s.value)}</span>
-            <span className="dq-name">{at(s.value) ? nameOf(at(s.value)) : t('dc.empty')}</span>
+            <span className={`dq-pos pg-${posGroup(s.value)}`}>{label(s.value)}</span>
+            <span className="dq-name">
+              {at(s.value) ? nameOf(at(s.value)) : t('dc.empty')}
+              {at(s.value) && <FitMark player={state.players.find((p) => p.id === at(s.value))} pos={s.value} />}
+            </span>
           </div>
         ))}
       </div>

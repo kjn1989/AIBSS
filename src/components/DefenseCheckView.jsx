@@ -5,6 +5,8 @@ import { isArchived } from '../lib/year.js';
 import { FIELD_SPOTS } from '../lib/fieldSpots.js';
 import FullscreenView from './FullscreenView.jsx';
 import Sheet from './Sheet.jsx';
+import { MiniField, FitMark } from './PosBadge.jsx';
+import { posGroup, sortByFit } from '../lib/posFit.js';
 
 // ============================================================
 // 守備交代(フィールドの図で組む)
@@ -29,6 +31,7 @@ export default function DefenseCheckView({ game, newPlayerIds = [], onClose, onS
   const lang = state.settings.lang || 'ja';
   const nameOf = usePlayerName();
   const numberOf = (id) => state.players.find((p) => p.id === id)?.number || '';
+  const playerOf = (id) => state.players.find((p) => p.id === id);
   const slots = [...(game.lineup || [])].sort((a, b) => a.order - b.order);
   // 編集中の形。確定するまで試合データは変えない
   const [draft, setDraft] = useState(() => Object.fromEntries(slots.map((l) => [l.order, l.position || ''])));
@@ -165,8 +168,8 @@ export default function DefenseCheckView({ game, newPlayerIds = [], onClose, onS
                 onClick={() => setPickerPos(spot.value)}
                 aria-label={t('dc.spotAria', { pos: spotDisplay(spot.value), name: who ? nameOf(who) : t('dc.empty') })}
               >
-                <span className="dc-pos">{spotDisplay(spot.value)}</span>
-                <span className="dc-name">{who ? nameOf(who) : t('dc.empty')}</span>
+                <span className={`dc-pos pg-${posGroup(spot.value)}`}>{spotDisplay(spot.value)}</span>
+                <span className="dc-name">{who ? nameOf(who) : t('dc.empty')}{who && <FitMark player={playerOf(who)} pos={spot.value} />}</span>
               </button>
             );
           })}
@@ -182,11 +185,13 @@ export default function DefenseCheckView({ game, newPlayerIds = [], onClose, onS
             return (
               <div className={`row dc-order-row${inId ? ' sub' : moved ? ' moved' : ''}`} key={l.order}>
                 <span className="rank-badge">{l.order}</span>
+                <MiniField player={playerOf(playerAt(l))} size={20} />
                 <button className="grow dc-order-name" onClick={() => draft[l.order] && setPickerPos(draft[l.order])}>
                   {inId ? (<><s className="dim">{nameOf(l.playerId)}</s> → <b>{nameOf(inId)}</b></>) : <b>{nameOf(l.playerId)}</b>}
                   {numberOf(playerAt(l)) && <span className="dim small"> #{numberOf(playerAt(l))}</span>}
+                  <FitMark player={playerOf(playerAt(l))} pos={draft[l.order]} />
                 </button>
-                <span className={`pos-chip${moved ? ' on' : ''}`}>
+                <span className={`pos-chip pos-g pg-${posGroup(draft[l.order])}${moved ? ' on' : ''}`}>
                   {moved && l.position ? `${posLabel(l.position)}→` : ''}{posLabel(draft[l.order])}
                 </span>
                 {inId && <button className="small ghost" onClick={() => revert(l.order)} aria-label={t('lc.revert')}>↩</button>}
@@ -221,9 +226,12 @@ export default function DefenseCheckView({ game, newPlayerIds = [], onClose, onS
                 <div className="section-title" style={{ marginTop: 0 }}>{t('dc.fromBench')}</div>
                 {bench.length === 0 && <p className="small dim">{t('pc.noBench')}</p>}
                 <div className="lc-chips">
-                  {bench.map((p) => (
-                    <button key={p.id} onClick={() => { bringIn(pickerPos, p.id); setPickerPos(null); }}>
-                      {p.name}{game.retiredPlayerIds.includes(p.id) && <span className="small dim"> {t('lc.reentry')}</span>}
+                  {sortByFit(bench, pickerPos).map((p) => (
+                    <button key={p.id} className="lc-pchip" onClick={() => { bringIn(pickerPos, p.id); setPickerPos(null); }}>
+                      <MiniField player={p} size={20} />
+                      <span className="lc-pname">{p.name}</span>
+                      <FitMark player={p} pos={pickerPos} />
+                      {game.retiredPlayerIds.includes(p.id) && <span className="small dim"> {t('lc.reentry')}</span>}
                     </button>
                   ))}
                 </div>
@@ -245,8 +253,10 @@ export default function DefenseCheckView({ game, newPlayerIds = [], onClose, onS
                         onClick={() => { assign(pickerPos, l.order); setPickerPos(null); }}
                       >
                         <span className="rank-badge">{l.order}</span>
+                        <MiniField player={playerOf(playerAt(l))} size={20} />
                         <span className="grow" style={{ textAlign: 'left' }}>
                           {nameOf(playerAt(l))}
+                          <FitMark player={playerOf(playerAt(l))} pos={pickerPos} />
                           {isNew(playerAt(l)) && <span className="pill amber" style={{ marginLeft: 6 }}>{t('dc.newEntry')}</span>}
                         </span>
                         <span className={`pos-chip${on ? ' on' : ''}`}>{posLabel(draft[l.order])}</span>

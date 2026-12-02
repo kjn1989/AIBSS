@@ -2951,3 +2951,35 @@ html[data-outdoor] .app-header .outdoor-toggle.on { background: #1f6feb; border-
 .dq-spot.empty .dq-name { color: #ffcf6b; }
 .dq-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
 .dq-actions button { margin: 0; }
+
+/* ---- 守備位置の色(球場のその場所の色)・小さな守備位置アイコン・適性の印 ---- */
+.pg-p { background: #d9773a; color: #fff; border-color: #d9773a; }
+.pg-c { background: #eef1f5; color: #1b2430; border-color: #eef1f5; }
+.pg-if { background: #d8b46a; color: #2a1d06; border-color: #d8b46a; }
+.pg-of { background: #4caf50; color: #fff; border-color: #4caf50; }
+.pg-x { background: #3a4048; color: #d6dbe0; border-color: #3a4048; }
+.pos-g { display: inline-grid; place-items: center; min-width: 26px; height: 24px; padding: 0 6px; border-radius: 7px; font-weight: 800; font-size: 13px; border: 1px solid transparent; }
+select.pg { font-weight: 800; }
+select.pg option { background: #1c2128; color: #e6edf3; }
+.mini-field { flex: none; vertical-align: middle; }
+.mini-field .mf-grass { fill: rgba(76, 175, 80, 0.22); }
+.mini-field .mf-dirt { fill: rgba(216, 180, 106, 0.32); }
+.mini-field .mf-dot { fill: rgba(255, 255, 255, 0.35); }
+.mini-field.none { display: inline-block; }
+.fit-mark { display: inline-block; min-width: 1.2em; text-align: center; font-weight: 800; font-size: 13px; }
+.fit-main { color: #4caf50; }
+.fit-sub { color: #58a6ff; }
+.fit-off { color: #f0a020; }
+:root[data-outdoor] .mini-field .mf-dot { fill: rgba(0, 0, 0, 0.3); }
+.bench-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.bench-item { display: flex; align-items: center; gap: 6px; padding: 6px 8px; border: 1px solid var(--border); border-radius: 10px; min-width: 0; }
+.bench-item .grow { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+.lc-pchip { display: flex; align-items: center; gap: 4px; justify-content: flex-start; text-align: left; }
+.lc-pchip .lc-pname { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* フィールド図の守備位置の丸も、球場のその場所の色に */
+.dc-spot .dc-pos.pg-p, .dq-pos.pg-p { background: #d9773a; color: #fff; }
+.dc-spot .dc-pos.pg-c, .dq-pos.pg-c { background: #eef1f5; color: #1b2430; }
+.dc-spot .dc-pos.pg-if, .dq-pos.pg-if { background: #d8b46a; color: #2a1d06; }
+.dc-spot .dc-pos.pg-of, .dq-pos.pg-of { background: #4caf50; color: #fff; }
+.dc-spot.empty .dc-pos { opacity: 0.55; border-style: dashed; }
+.dc-name .fit-mark, .dq-name .fit-mark { margin-left: 2px; font-size: 11px; }

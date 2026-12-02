@@ -3,6 +3,8 @@ import { useStore, useT, usePlayerName } from '../state/store.jsx';
 import { positionLabel, attendeesOf } from '../lib/model.js';
 import { isArchived } from '../lib/year.js';
 import Sheet from './Sheet.jsx';
+import { MiniField, FitMark } from './PosBadge.jsx';
+import { sortByFit } from '../lib/posFit.js';
 
 // 自チームの投手交代。DHなしの試合では、投手は打順の中にいるので、
 // 投手だけ代えると「打順の『投』の枠は前の投手のまま」になって打順と守備がずれていた。
@@ -94,9 +96,12 @@ export default function PitchingChangeSheet({ game, onClose }) {
       <div className="section-title">{t('pc.fromBench')}</div>
       {bench.length === 0 && <p className="small dim">{t('pc.noBench')}</p>}
       <div className="lc-chips">
-        {bench.map((p) => (
-          <button key={p.id} className={pick?.id === p.id ? 'primary' : ''} onClick={() => choose(p.id, 'bench')}>
-            {p.name}{!here.has(p.id) ? <span className="small dim"> *</span> : null}
+        {sortByFit(bench, '投').map((p) => (
+          <button key={p.id} className={`lc-pchip${pick?.id === p.id ? ' primary' : ''}`} onClick={() => choose(p.id, 'bench')}>
+            <MiniField player={p} size={20} />
+            <span className="lc-pname">{p.name}</span>
+            <FitMark player={p} pos="投" />
+            {!here.has(p.id) ? <span className="small dim"> *</span> : null}
           </button>
         ))}
       </div>

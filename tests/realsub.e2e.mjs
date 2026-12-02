@@ -41,7 +41,8 @@ try {
   await p.goto(URL_, { waitUntil: 'load' }); await W(900);
   await p.click('button[aria-label="設定"]'); await W(400);
   await p.click('button:has-text("名簿を貼り付けてまとめて登録")'); await W(400);
-  await p.fill('.paste-area', '青木\n井上\n上田\n江口\n大野\n加藤\n木村\n工藤\n藤田\n代打男\n守備職人\n深町');
+  // 本来のポジションつきで登録(色・アイコン・適性の印のため)。代打男は登録なし
+  await p.fill('.paste-area', '青木（中）\n井上（二）\n上田（一）\n江口（三）\n大野（遊）\n加藤（左）\n木村（右）\n工藤（捕）\n藤田（投）\n代打男\n守備職人（二）\n深町（投）');
   await W(300); await p.click('.sheet-actions button.primary'); await W(500);
   await p.click('nav button:has-text("スコア入力")'); await W(400);
   await p.click('.mode-opt:has-text("かんたん")');
@@ -78,14 +79,23 @@ try {
   ok('アプリを開き直しても、代打のあとの守備の図が出る(確認が済むまで)', await p.locator('.dc-field').count() === 1);
   await p.locator('.dc-spot').filter({ hasText: '代打男' }).click(); await W(300);
   ok('守備位置を押すと控えの選手が出る', (await p.locator('.sheet').last().innerText()).includes('控えの選手と交代'));
+  const firstChip = p.locator('.sheet .lc-chips .lc-pchip').first();
+  ok('控えはその位置に向いている順で、本来のポジションには◎(二塁 → 守備職人が先頭)', (await firstChip.innerText()).includes('守備職人') && (await firstChip.innerText()).includes('◎'), await firstChip.innerText());
+  ok('控えの横に守備位置アイコン', await p.locator('.sheet .lc-pchip svg.mini-field').count() >= 1);
   await p.locator('.sheet .lc-chips button:has-text("守備職人")').click(); await W(300);
   await p.locator('.dc-spot').filter({ hasText: '上田' }).click(); await W(300);
   await p.locator('.sheet .picker-row').filter({ hasText: '江口' }).click(); await W(300);
+  const ueda = await p.locator('.dc-spot').filter({ hasText: '上田' }).innerText();
+  ok('本来以外の位置に置くと△(一塁の上田を三塁へ)', ueda.includes('△'), ueda);
+  ok('フィールドの守備位置は球場の色(マウンド=赤土、外野=芝)', await p.locator('.dc-spot .dc-pos.pg-p').count() === 1 && await p.locator('.dc-spot .dc-pos.pg-of').count() === 3);
   const ord = await p.locator('.dc-order').innerText();
   ok('打順の一覧に、交代(2番 代打男→守備職人)と位置の入れ替えが色付きで出る', ord.includes('守備職人') && (await p.locator('.dc-order-row.sub').count()) === 1 && (await p.locator('.dc-order-row.moved').count()) === 2, ord);
   await p.locator('.fullscreen-body button.primary:has-text("件の交代・変更を確定")').click(); await W(600);
 
   await p.click('nav button:has-text("オーダー")'); await W(500);
+  ok('オーダーの各行に守備位置アイコン', await p.locator('.main .row svg.mini-field').count() >= 8);
+  ok('守備位置の選択も球場の色', await p.locator('.main select.pg-p').count() === 1 && await p.locator('.main select.pg-of').count() === 3);
+  ok('控えの一覧が出る(深町=投、など)', (await p.locator('.bench-card').innerText()).includes('深町'));
   let rows = await rowsNow();
   ok('守備職人が2番(二)に入り、上田が三・江口が一',
     JSON.stringify(rows.slice(0, 4)) === JSON.stringify([['青木', '中'], ['守備職人', '二'], ['上田', '三'], ['江口', '一']]), JSON.stringify(rows));
