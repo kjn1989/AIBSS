@@ -3,6 +3,8 @@ import { useStore, useT, usePlayerName, isMyTeamBatting } from '../state/store.j
 import { POSITIONS, positionLabel, attendeesOf, uid, nextProvisionalNames } from '../lib/model.js';
 import { isArchived } from '../lib/year.js';
 import Sheet from './Sheet.jsx';
+import { MiniField, FitMark, PosChip } from './PosBadge.jsx';
+import { posGroup, sortByFit } from '../lib/posFit.js';
 
 // 選手交代(オーダーの「選手交代」)。何人でも、守備位置の入れ替えも投手交代も、
 // この1枚で決めて最後にまとめて確定する(LINEUP_CHANGES。取り消しも1回)。
@@ -144,33 +146,60 @@ export default function LineupChangeSheet({ game, focusOrder = null, onClose }) 
     onClose();
   };
 
-  const benchPanel = (key, current) => (
-    <div className="lc-bench">
-      {bench.length === 0 && others.length === 0 && <p className="small dim" style={{ margin: 0 }}>{t('lc.noBench')}</p>}
-      {bench.length > 0 && (
-        <div className="lc-chips">
-          {bench.map((p) => (
-            <button key={p.id} onClick={() => pick(key, p.id)}>
-              {p.name}{game.retiredPlayerIds.includes(p.id) && <span className="small dim"> {t('lc.reentry')}</span>}
-            </button>
-          ))}
-        </div>
-      )}
-      {others.length > 0 && (
-        <>
-          <div className="small dim lc-sub">{t('lc.others')}</div>
-          <div className="lc-chips dimmer">
-            {others.map((p) => <button key={p.id} onClick={() => pick(key, p.id)}>{p.name}</button>)}
-          </div>
-        </>
-      )}
+  // 控えは、その打順の(確定後の)守備位置に向いている順に並べ、適性の印を付ける
+  const playerOf = (id) => state.players.find((p) => p.id === id);
+  const benchPanel = (key, current) => {
+    const at = key === 'P' ? '投' : pos[key];
+    const fitChip = (p) => (
+      <button key={p.id} className="lc-pchip" onClick={() => pick(key, p.id)}>
+        <MiniField player={p} size={20} />
+        <span className="lc-pname">{p.name}</span>
+        <FitMark player={p} pos={at} />
+        {game.retiredPlayerIds.includes(p.id) && <span className="small dim"> {t('lc.reentry')}</span>}
+      </button>
+    );
+    const mates = key === 'P' ? [] : game.lineup.filter((l) => l.order !== key && UNIQUE.has(pos[l.order]) && UNIQUE.has(at));
+    return (
+      <div className="lc-bench">
+        {bench.length === 0 && others.length === 0 && <p className="small dim" style={{ margin: 0 }}>{t('lc.noBench')}</p>}
+        {bench.length > 0 && (
+          <>
+            <div className="small dim lc-sub">{t('lc.benchFor', { pos: positionLabel(at, lang) })}</div>
+            <div className="lc-chips">{sortByFit(bench, at).map(fitChip)}</div>
+          </>
+        )}
+        {others.length > 0 && (
+          <>
+            <div className="small dim lc-sub">{t('lc.others')}</div>
+            <div className="lc-chips dimmer">{sortByFit(others, at).map(fitChip)}</div>
+          </>
+        )}
+        {/* スタメンどうしで守備位置を入れ替える(この選手 ⇄ 押した選手) */}
+        {mates.length > 0 && (
+          <>
+            <div className="small dim lc-sub">{t('lc.swapWith')}</div>
+            <div className="lc-chips">
+              {mates.map((l) => {
+                const who = subs[l.order]?.playerId || l.playerId;
+                return (
+                  <button key={l.order} className="lc-pchip" onClick={() => { setOnePos(key, pos[l.order]); setOpen(null); }}>
+                    <PosChip pos={pos[l.order]} label={positionLabel(pos[l.order], lang)} />
+                    <span className="lc-pname">{nm(who)}</span>
+                    <FitMark player={playerOf(subs[key]?.playerId || game.lineup.find((x) => x.order === key)?.playerId)} pos={pos[l.order]} />
+                  </button>
+                );
+              })}
+            </div>
+          </>
+        )}
       <div className="lc-new">
         <input value={newName} onChange={(e) => setNewName(e.target.value)} placeholder={t('lc.newNamePh')} maxLength={20} />
         <button className="small" onClick={() => addNew(key)}>{t('lc.newAdd')}</button>
       </div>
       {current && <button className="small ghost" style={{ width: '100%' }} onClick={() => pick(key, current)}>{t('lc.revert')}</button>}
-    </div>
-  );
+      </div>
+    );
+  };
 
   return (
     <Sheet title={t('lc.title')} onClose={onClose}>
@@ -183,12 +212,14 @@ export default function LineupChangeSheet({ game, focusOrder = null, onClose }) 
             <React.Fragment key={l.order}>
               <div className={`lc-row${x ? ' changed' : moved ? ' moved' : ''}${open === l.order ? ' open' : ''}`}>
                 <span className="rank-badge">{l.order}</span>
+                <MiniField player={playerOf(x ? x.playerId : l.playerId)} size={20} />
                 <button className="lc-name" onClick={() => { setOpen(open === l.order ? null : l.order); setNewName(''); }}>
                   {x ? (<><s className="dim">{nameOf(l.playerId)}</s> → <b>{nm(x.playerId)}</b></>) : <b>{nameOf(l.playerId)}</b>}
+                  <FitMark player={playerOf(x ? x.playerId : l.playerId)} pos={pos[l.order]} />
                   {!x && <span className="lc-tap">{t('lc.tapToSub')}</span>}
                 </button>
                 <select
-                  className={`small${dup.includes(pos[l.order]) ? ' bad' : ''}`}
+                  className={`small pg pg-${posGroup(pos[l.order])}${dup.includes(pos[l.order]) ? ' bad' : ''}`}
                   value={pos[l.order]}
                   onChange={(e) => setOnePos(l.order, e.target.value)}
                   aria-label={t('order.sub.position')}

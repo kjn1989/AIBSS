@@ -776,7 +776,7 @@ export default function ScoreTab() {
   const [flowMsg, setFlowMsg] = useState(null); // 流れタグを押した直後の手応え表示
   const [flowInn, setFlowInn] = useState(null); // 回の流れ(打席・交代を直す)
   const [editLog, setEditLog] = useState(null); // その打席を直す
-  // 代打・代走を出した攻撃が終わったら、守備につく前に守備位置を確認する(パワプロと同じ流れ)。
+  // 代打・代走を出した攻撃が終わったら、守備につく前に守備位置を確認する。
   // 代打がそのまま元の位置に入るとは限らず、他の選手も含めて組み替えることが多いため。
   const [defenseCheck, setDefenseCheck] = useState(null); // { playerIds: [id] }
   const [defConfirm, setDefConfirm] = useState(false); // 守備につくときの「いまの守備位置」

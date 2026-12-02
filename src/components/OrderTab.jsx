@@ -6,6 +6,8 @@ import { canWriteCloud } from '../lib/officialCloud.js';
 import { allBatSize } from '../lib/rules.js';
 import { swapOrderPlan } from '../lib/lineupOrder.js';
 import Sheet from './Sheet.jsx';
+import { MiniField, FitMark, PosChip } from './PosBadge.jsx';
+import { posGroup } from '../lib/posFit.js';
 import LineupChangeSheet from './LineupChangeSheet.jsx';
 import LineupWizard from './LineupWizard.jsx';
 import OppOrderCard, { OppSubstituteSheet } from './OppOrderCard.jsx';
@@ -115,6 +117,32 @@ export function SubstituteSheet({ game, slot, onClose, initialKind = 'ph' }) {
         </button>
       </div>
     </Sheet>
+  );
+}
+
+// 控え(今日のメンバーで打順に入っていない人)。本来のポジションを色とアイコンで並べ、
+// 交代のときに「誰がどこを守れるか」を先に見ておけるようにする
+function BenchCard({ game }) {
+  const { state } = useStore();
+  const t = useT();
+  const inLineup = new Set([...(game.lineup || []).map((l) => l.playerId), game.currentPitcherId]);
+  const bench = attendeesOf(game, state.players.filter((p) => !isArchived(p)))
+    .filter((p) => !inLineup.has(p.id) && !game.retiredPlayerIds.includes(p.id));
+  if (!bench.length) return null;
+  return (
+    <div className="card bench-card">
+      <h2>{t('order.benchTitle', { n: bench.length })}</h2>
+      <div className="bench-grid">
+        {bench.map((p) => (
+          <div className="bench-item" key={p.id}>
+            <MiniField player={p} />
+            <span className="grow">{p.name}</span>
+            {p.position && <PosChip pos={p.position} />}
+          </div>
+        ))}
+      </div>
+      <p className="small dim" style={{ margin: '6px 0 0' }}>{t('order.benchHint')}</p>
+    </div>
   );
 }
 
@@ -276,6 +304,7 @@ export default function OrderTab() {
   const game = useCurrentGame();
   const nameOf = usePlayerName();
   const [subSlot, setSubSlot] = useState(null);
+  const playerById = (id) => state.players.find((p) => p.id === id);
   // 選手交代(まとめて)。行を押したときは、その打順の控えを広げて開く
   const [change, setChange] = useState(null); // { focus: 打順 | null }
   // 打順は▲▼でその場で入れ替える(確認の画面は出さない)。すでに記録した打席も動くので、
@@ -421,8 +450,10 @@ export default function OrderTab() {
         {game.lineup.map((slot, i) => (
           <div className="row" key={slot.order}>
             <span className="rank-badge">{slot.order}</span>
+            <MiniField player={playerById(slot.playerId)} />
             <div className="grow" onClick={() => setChange({ focus: slot.order })} role="button">
               <b>{nameOf(slot.playerId)}</b>
+              <FitMark player={playerById(slot.playerId)} pos={slot.position} />
               <NameButton playerId={slot.playerId} game={game} className="pill" />
               {i === game.batterIndex && <span className="pill blue" style={{ marginLeft: 6 }}>{t('order.nextBatter')}</span>}
               {game.retiredPlayerIds.includes(slot.playerId) && <span className="pill amber" style={{ marginLeft: 6 }}>{t('order.reentry')}</span>}
@@ -433,7 +464,7 @@ export default function OrderTab() {
               <button className="small" disabled={i === game.lineup.length - 1} aria-label={t('order.down')} onClick={() => swapNow(slot.order, slot.order + 1)}>▼</button>
             </div>
             <select
-              className="small"
+              className={`small pg pg-${posGroup(slot.position)}`}
               style={{ width: 72 }}
               value={slot.position}
               onChange={(e) => dispatch({ type: 'SET_POSITION', gameId: game.id, order: slot.order, position: e.target.value })}
@@ -452,6 +483,8 @@ export default function OrderTab() {
           </div>
         )}
       </div>
+
+      <BenchCard game={game} />
 
       <DhCard game={game} />
 
