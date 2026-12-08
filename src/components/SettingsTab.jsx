@@ -828,15 +828,6 @@ export default function SettingsTab() {
           onChange={(e) => dispatch({ type: 'UPDATE_SETTINGS', patch: { geminiApiKey: e.target.value } })}
           placeholder={t('set.geminiPlaceholder')}
         />
-        <div className="flex mt12">
-          <span className="grow small">{t('set.voiceAiToggle')}</span>
-          <button
-            className={`small ${state.settings.useLLM ? 'primary' : ''}`}
-            onClick={() => dispatch({ type: 'UPDATE_SETTINGS', patch: { useLLM: !state.settings.useLLM } })}
-          >
-            {state.settings.useLLM ? 'ON' : 'OFF'}
-          </button>
-        </div>
         <div className="flex mt8">
           <span className="grow small">{t('set.maskToggle')}</span>
           <button

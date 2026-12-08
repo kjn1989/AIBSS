@@ -21,7 +21,6 @@ import RunnerEventSheet from './RunnerEventSheet.jsx';
 import { opponentTeams, lastOppRoster, normalizeName } from '../lib/matchup.js';
 import Sheet from './Sheet.jsx';
 import AttendanceSheet from './AttendanceSheet.jsx';
-import VoiceControl from './VoiceControl.jsx';
 import { SubstituteSheet } from './OrderTab.jsx';
 import HighlightSheet from './HighlightSheet.jsx';
 import DefenseCheckView from './DefenseCheckView.jsx';
@@ -992,7 +991,6 @@ export default function ScoreTab() {
                 <span className="small">{t('opp.pitchChange')}</span>
               </button>
               {game.oppPitcherLetter && <OppHandToggle game={game} which="pitcher" letter={game.oppPitcherLetter} />}
-              <span className="sit-voice-slot" id="scoretab-voice-slot" />
             </div>
           </div>
         )
@@ -1034,7 +1032,6 @@ export default function ScoreTab() {
             </button>
             {/* 守備の交代はここから(図で組む)。スコア画面の縦は増やさない */}
             <button className="pill blue def-change-btn" onClick={() => setDefenseCheck({ playerIds: [] })}>{t('score.defChange')}</button>
-            <span className="sit-voice-slot" id="scoretab-voice-slot" />
           </div>
           <PitcherStats game={game} playerId={game.currentPitcherId} />
         </div>
@@ -1223,7 +1220,6 @@ export default function ScoreTab() {
         {game.playLogs.length === 0 && <div className="dim small">{t('score.noPlays')}</div>}
       </div>
 
-      <VoiceControl game={game} />
       {showProgress && <GameProgressView game={game} onClose={() => setShowProgress(false)} />}
       {sheet?.kind === 'liveRules' && <LiveRulesSheet game={game} onClose={() => setSheet(null)} />}
       {sheet?.kind === 'flowView' && <FlowView game={game} onClose={() => setSheet(null)} />}
