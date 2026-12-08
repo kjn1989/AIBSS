@@ -49,7 +49,7 @@
 
 <h1>プライバシーポリシー</h1>
 <p class="dim">AI-BASE DIAMOND（以下「本アプリ」）<br>
-制定日: 2026年9月12日 ／ 最終更新: 2026年9月28日</p>
+制定日: 2026年9月12日 ／ 最終更新: 2026年12月8日</p>
 
 <div class="box warn">
 <p class="todo" style="margin:0 0 6px">⚠️ 連絡先が未設定です</p>
@@ -89,19 +89,24 @@
   <tr><td>AI選手名鑑の文章</td><td>寸評・キャッチフレーズ等</td><td>名鑑の表示</td></tr>
   <tr><td>試合記録</td><td>スコア、打席結果、プレイログ、相手チーム名・相手選手名</td><td>記録の共有</td></tr>
 </table>
-<p>保存先は Supabase Inc. の提供するクラウドサービスです。データは行レベルセキュリティにより、<b>所属するチームのメンバーだけが参照できる</b>よう制御しています。</p>
+<p>このほか、記録係の交代（記録の引き継ぎ）のために、<b>端末ごとに入力する記録係の表示名</b>を試合の記録と一緒に保存します。</p>
+<p>保存先は Supabase Inc. の提供するクラウドサービスです。データは行レベルセキュリティにより、<b>所属するチームのメンバーだけが参照できる</b>よう制御しています（次の3-3の観戦リンクを作成した場合を除きます）。</p>
 
 <h3>3-2. AI機能（任意・利用者自身のAPIキー）</h3>
-<p>AIスポーツ新聞、AI選手名鑑、AIヘッドコーチ、音声発話のAI解釈などの機能です。利用者が自分で取得した Google Gemini のAPIキーを入力した場合にのみ動作します。</p>
+<p>AIスポーツ新聞、AI選手名鑑、AIヘッドコーチ、メモの記録変換などの機能です。利用者が自分で取得した Google Gemini のAPIキーを入力した場合にのみ動作します。</p>
 <ul>
   <li>送信先は Google LLC の Gemini API です。送信は<b>利用者自身のAPIキー</b>で行われ、当方のサーバーを経由しません。当方は送信内容を取得しません。</li>
   <li>送信内容の取り扱いは、利用者と Google との間の利用規約に従います。</li>
-  <li><b>音声発話のAI解釈では、送信前に登録選手名を「選手」に置き換えます。</b>一方、AI選手名鑑・AIスポーツ新聞・スタメン提案は、機能の性質上、選手名を含んだまま送信されます。</li>
+  <li>設定で「選手名を伏せる」をオンにすると、<b>メモの記録変換では、送信前に登録選手名を「選手」に置き換えます。</b>一方、AI選手名鑑・AIスポーツ新聞・スタメン提案は、機能の性質上、選手名を含んだまま送信されます。</li>
 </ul>
 
-<h3>3-3. 音声入力（任意）</h3>
-<p>音声入力を使用した場合、<b>音声データがOSまたはブラウザの提供元（Apple または Google）のサーバーへ送信され、文字に変換されます</b>。ブラウザ版ではブラウザの標準機能（Web Speech API）を、iOS／Androidのアプリ版ではOSの音声認識機能を使います。当方はこの音声データを取得しません。取り扱いは各社のプライバシーポリシーに従います。</p>
-<p class="dim">アプリ版では、初めて音声入力を使うときにマイクと音声認識の許可を求めます。許可しなくても、テキスト入力ですべての記録ができます。許可は端末の設定からいつでも取り消せます。</p>
+<h3>3-3. ライブ観戦リンク・応援スタンプ（任意）</h3>
+<p>チームのメンバーが「ライブ観戦リンク」を作成した場合、<b>リンクを知っている人は誰でも、ログインなしで</b>そのチームの試合のスコア、打席の結果、選手名（登録名）、応援スタンプの集計を閲覧できます。リンクはチームのメンバーがいつでも停止でき、停止すると閲覧できなくなります。</p>
+<ul>
+  <li><b>観戦中の人数</b>を表示するため、観戦ページを開いた端末ごとの使い捨ての番号と、最後に開いた時刻を記録します。名前・メールアドレス・位置情報は含みません。1時間開かれなかった端末の記録は削除します。</li>
+  <li><b>応援スタンプ</b>を送ると、スタンプの種類、送った時刻、上記の端末の番号、対象のプレーと選手を記録します。文章は送れません。</li>
+  <li>応援コインはアプリの中だけの点数で、<b>お金は一切動きません</b>。</li>
+</ul>
 
 <h3>3-4. 旧方式のクラウド同期（任意・上級者向け）</h3>
 <p>利用者が自ら用意した Firebase プロジェクトの設定を入力した場合、記録は<b>利用者自身が管理するFirebaseプロジェクト</b>へ送信されます。当方はその保存先にアクセスできません。</p>
@@ -111,7 +116,6 @@
 <ul>
   <li><b>Supabase Inc.</b>（公式クラウド同期の保存先）</li>
   <li><b>Google LLC</b>（Gemini API。利用者自身のAPIキーによる利用）</li>
-  <li><b>Apple Inc. / Google LLC</b>（ブラウザおよびOSの音声認識機能）</li>
 </ul>
 <p>これら以外へ個人情報を提供することはありません。ただし、法令に基づく開示請求があった場合はこの限りではありません。</p>
 
@@ -155,7 +159,7 @@
 
 <h1 id="en">Privacy Policy</h1>
 <p class="dim">AI-BASE DIAMOND ("the App")<br>
-Effective: 2026-09-12 / Last updated: 2026-09-28<br>
+Effective: 2026-09-12 / Last updated: 2026-12-08<br>
 This is a reference translation. The Japanese text above prevails in case of any discrepancy.</p>
 
 <div class="box warn">
@@ -180,20 +184,24 @@ This is a reference translation. The Japanese text above prevails in case of any
 <p>All of the following are <b>optional</b>. The App is fully usable offline.</p>
 
 <h3>3-1. Official cloud sync (optional)</h3>
-<p>If you create an account and connect a team, the following is stored in the cloud (Supabase): your email address and password (stored hashed); team name and edition; player names, uniform numbers, batting/throwing handedness, positions, year of entry (used to derive school grade), and team roles; <b>player face photos</b> you add to the AI player profiles; AI profile text; and game records including opponent team and player names. Row-level security restricts access to members of your own team.</p>
+<p>If you create an account and connect a team, the following is stored in the cloud (Supabase): your email address and password (stored hashed); team name and edition; player names, uniform numbers, batting/throwing handedness, positions, year of entry (used to derive school grade), and team roles; <b>player face photos</b> you add to the AI player profiles; AI profile text; and game records including opponent team and player names. The scorer display name you enter on each device is saved with game records so scoring can be handed over. Row-level security restricts access to members of your own team (except when a live watch link is created; see 3-3).</p>
 
 <h3>3-2. AI features (optional, your own API key)</h3>
-<p>AI features run only if you enter your own Google Gemini API key. Requests go directly from your device to Google LLC using <b>your</b> key; they do not pass through our servers and we do not receive their contents. <b>For voice interpretation, registered player names are replaced with a generic word before sending.</b> AI player profiles, the AI newspaper, and lineup suggestions necessarily include player names.</p>
+<p>AI features run only if you enter your own Google Gemini API key. Requests go directly from your device to Google LLC using <b>your</b> key; they do not pass through our servers and we do not receive their contents. When “mask player names” is on, <b>registered player names in free-text notes are replaced with a generic word before sending.</b> AI player profiles, the AI newspaper, and lineup suggestions necessarily include player names.</p>
 
-<h3>3-3. Voice input (optional)</h3>
-<p>When you use voice input, <b>audio is sent to the operating system or browser vendor (Apple or Google) for transcription</b>. The browser version uses the browser's Web Speech API; the iOS/Android app versions use the operating system's speech recognition. We do not receive this audio.</p>
-<p class="dim">The app versions ask for microphone and speech-recognition permission the first time you use voice input. Everything can be recorded by typing instead, and you can withdraw the permission at any time in your device settings.</p>
+<h3>3-3. Live watch link and cheer stamps (optional)</h3>
+<p>If a team member creates a live watch link, <b>anyone with the link can view, without logging in,</b> that team's game scores, at-bat results, player names (as registered) and cheer stamp totals. Team members can stop the link at any time; once stopped, it can no longer be viewed.</p>
+<ul>
+  <li>To show <b>how many people are watching</b>, we record a throwaway number for each device that opens the watch page and the time it was last open. It contains no name, email address or location. Records for devices not open for an hour are deleted.</li>
+  <li>When someone sends a <b>cheer stamp</b>, we record the stamp type, the time, the device number above, and the play and player it was sent to. No text can be sent.</li>
+  <li>Cheer coins are points inside the App only. <b>No money changes hands.</b></li>
+</ul>
 
 <h3>3-4. Legacy cloud sync (optional, advanced)</h3>
 <p>If you supply your own Firebase project configuration, records are sent to <b>your own</b> Firebase project. We have no access to it.</p>
 
 <h2>4. Processors</h2>
-<p>Supabase Inc. (official cloud storage), Google LLC (Gemini API, under your own key), Apple Inc. / Google LLC (browser and operating-system speech recognition). We disclose information to no one else, except where required by law.</p>
+<p>Supabase Inc. (official cloud storage), Google LLC (Gemini API, under your own key). We disclose information to no one else, except where required by law.</p>
 
 <h2>5. About player information (important)</h2>
 <p><b>Most information entered into the App describes other people — your teammates — rather than the person using the App.</b> Before entering player names or face photos and enabling cloud sync, you must obtain the consent of each player, or of a parent or guardian where the player is a minor. This is particularly important for youth and junior-high teams, where players are minors. Face photos are optional; without one, the player's initial is shown instead.</p>

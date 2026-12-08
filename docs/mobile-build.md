@@ -40,34 +40,16 @@ npm install -D @capacitor/assets
 npx capacitor-assets generate --iconBackgroundColor '#0d1117' --splashBackgroundColor '#0d1117'
 ```
 
-### 3. 音声入力 — ネイティブではOSの認識器を使います
+### 3. 音声入力 — v1.0 で外しました
 
-**現在の状態**: アプリ版は `@capgo/capacitor-speech-recognition`(iOS: `SFSpeechRecognizer` / Android: `SpeechRecognizer`)
-を `src/lib/nativeSpeech.js` 経由で使います。詳細は `AIBSS_KNOWLEDGE.md` §8。以下は経緯です。
+音声入力は v1.0 で機能ごと外しました(画面・設定・ネイティブの音声認識プラグイン `@capgo/capacitor-speech-recognition`・
+iOS の `NSMicrophoneUsageDescription` / `NSSpeechRecognitionUsageDescription`・Android の `RECORD_AUDIO` と音声認識サービスの宣言)。
+理由: 試合では記録係がタップで記録していた/騒がしいグラウンドでの認識精度/審査の負担(マイク許可の説明・プライバシー申告)。
 
-#### 経緯: Web Speech API はネイティブWebViewでは動かない
-
-これがこのアプリのCapacitor化における**最大の技術的注意点**です。
-
-- 現在の音声入力は `window.SpeechRecognition` / `window.webkitSpeechRecognition`(Web Speech API)に依存しています。
-- これは **iOS の WKWebView / Android の System WebView(＝Capacitorアプリの中身)では利用できません**。
-  Web Speech APIはSafari/Chromeという「フルブラウザ」だけが公開している機能で、埋め込みWebViewには公開されないためです。
-- **以前この文書には「`speechAvailable()` が `false` を返すので自動でフォールバックする」と書いてありましたが、
-  それは誤りでした。** WebKitの既知の不具合([bug 239816](https://bugs.webkit.org/show_bug.cgi?id=239816))のとおり、
-  WKWebViewは `webkitSpeechRecognition` を**露出したまま**動作しません。存在チェックだけの旧実装では
-  `true` が返り、音声UIが出てくるのに押しても無反応、という一番たちの悪い壊れ方をしていました。
-- **対処済み**: `speechAvailable()` は `window.Capacitor.isNativePlatform()` を見て、ネイティブラッパーの中では
-  一律 `false` を返します(`createRecognizer()` も同条件で `null`)。これで既存のフォールバック
-  (`src/components/VoiceControl.jsx` の「またはテキストで実況を入力」+ 警告表示)に確実に切り替わり、
-  「常時」ボタンは無効化されます。判定は純関数 `speechSupported(window)` に切り出してあり、
-  `tests/unit.mjs` が4ケースで固定しています。
-- ただし「手放しで音声入力」という目玉機能が、ネイティブアプリ版では**事実上使えなくなります**。
-
-**対応するには**(→ 対応済み。プラグインは SPM 対応の `@capgo/capacitor-speech-recognition` に変更):
-`@capacitor-community/speech-recognition` のようなネイティブブリッジプラグイン(iOS: `SFSpeechRecognizer` /
-Android: `SpeechRecognizer` を呼ぶ)を導入し、`lib/speech.js` の `createRecognizer()` をネイティブ実行時は
-そちらに差し替える。既存の `createContinuousRecognizer`(常時リスニング)や確認フローはそのまま使い回せる設計に
-なっているため、差し替えコスト自体は限定的です。
+- 音声まわりのコード(`src/components/VoiceControl.jsx`, `src/lib/speech.js`, `nativeSpeech.js`, `continuousSpeech.js`, `voiceParser.js`)は
+  リポジトリに残してあり、画面からは参照していない(ビルドに含まれない)。`voiceParser.js` の一部(`playLabel` など)は記録の表示で使っている。
+- 戻すときは、プラグインの再導入・許可の説明文・プライバシーポリシー(音声データの送信先)の3つをそろえること。
+  **プラグインだけ戻して許可の説明文を入れないと、アップロード時の自動チェックで差し戻される。**
 
 ### 4. データ保存について(朗報)
 
@@ -107,7 +89,7 @@ Android Studioが開くので、Gradle同期後に実機/エミュレータで�
   Web版のデプロイ先で `https://<デプロイ先>/privacy.html` がそのままストア申請用のURLになる。
   設定タブ(ビルド情報の下)からもリンク済み。
   **公開前に、オレンジ色の箇所(制定日・運営者名・問い合わせ先メールアドレス)を埋めること。**
-  内容はコードを実際に読んで書いてある(送信先は Supabase / Gemini / ブラウザの音声認識の3つだけ、
+  内容はコードを実際に読んで書いてある(送信先は Supabase / Gemini の2つだけ、
   解析・広告SDKなし)。機能を足したら、ここも合わせて直す
 - **App Privacy申告(iOS)・`PrivacyInfo.xcprivacy`(作成済み)**: `ios/App/App/PrivacyInfo.xcprivacy`。
   Xcodeプロジェクトのリソースにも登録済み(置くだけでは同梱されないため)。
@@ -117,8 +99,7 @@ Android Studioが開くので、Gradle同期後に実機/エミュレータで�
   追加したら、そのプラグインが使うAPIの申告が要らないか確認すること
 - **少年野球エディションを「子供向け」カテゴリに登録しない**: 登録すると審査基準が大幅に厳しくなる
 - **iOS 4.2(Minimum Functionality)対策**: 「ただのWebラッパー」と判定されると却下されるリスクがある。
-  ネイティブの戻るボタン制御(実装済み)に加え、ネイティブ音声認識(§3)やカメラ統合など、Web版に無い
-  ネイティブならではの機能を用意できると審査上有利
+  オフラインで全機能が動くこと、チームでの記録の引き継ぎ、ライブ観戦など、アプリとしての実質的な機能を審査メモで説明する
 - **開発者アカウント**: Apple Developer Program(年間$99)/ Google Play Developer(初回$25)が別途必要
 - **Gemini BYOK**: 一般配布時はユーザー自身のAPIキー入力が障壁になりやすい。有料プラン等で運営側キー経由の
   AIプロキシを用意する設計(`docs/monetization-and-backend-design.md`)と合わせて検討を
