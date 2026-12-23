@@ -735,6 +735,12 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--a
   padding: 10px 0;
   box-shadow: 0 -8px 16px rgba(13, 17, 23, 0.7);
 }
+/* シートの下の余白の分だけ、ボタンの下に中身が透けて見えていた。帯を画面のいちばん下まで伸ばす */
+.sheet > .sheet-actions:last-child {
+  bottom: calc(-18px - var(--safe-bottom));
+  margin-bottom: calc(-18px - var(--safe-bottom));
+  padding-bottom: calc(18px + var(--safe-bottom));
+}
 /* シート表示中は背景のスクロールをロック(iOS Safariの背景スクロール抜け対策) */
 body.sheet-open .main { overflow: hidden; touch-action: none; }
 
@@ -1482,6 +1488,33 @@ body.sheet-open .main { overflow: hidden; touch-action: none; }
   .scoresheet-root .ss-cell.outres, .scoresheet-root .ss-cell.other { color: #57606a !important; }
   .scoresheet-root .ss-mp { color: #9a6700 !important; }
 }
+/* ---- PDF にするときの紙面 ----
+   lib/sheetPdf.js が画面の外に組み、線と文字を写し取る。見た目は印刷(上の @media print)に合わせる。
+   写し取る側が読めるよう、色は変数や color-mix を使わず、そのまま書く。 */
+.scoresheet-root.ss-paper {
+  position: absolute; left: -9999px; top: 0; box-sizing: border-box;
+  background: #fff; color: #000; border: 0; border-radius: 0; padding: 0;
+}
+.ss-paper button { all: unset; color: inherit; font: inherit; }
+.ss-paper .ss-title b { font-size: 18px; }
+.ss-paper .ss-title span, .ss-paper .ss-footer { color: #444; }
+.ss-paper .ss-table, .ss-paper .ss-matrix, .ss-paper .ss-table.ss-line { font-size: 12px; margin-bottom: 14px; }
+.ss-paper .ss-table th, .ss-paper .ss-table td { border: 1px solid #777; color: #000; background: #fff; padding: 5px 4px; }
+.ss-paper .ss-table th { color: #333; background: #f1f3f5; }
+.ss-paper .ss-table tr.ss-sub td { background: #f4f8ff; }
+.ss-paper .ss-table .ss-name, .ss-paper .ss-table .ss-team { text-overflow: clip; }
+.ss-paper .ss-matrix th:nth-child(2), .ss-paper .ss-matrix td:nth-child(2) { width: 10%; }
+.ss-paper .ss-matrix th:nth-child(3), .ss-paper .ss-matrix td:nth-child(3) { width: 20%; }
+.ss-paper .ss-table .ss-pos { color: #0b5cad; }
+.ss-paper .ss-table .ss-move, .ss-paper .ss-sep { color: #57606a; }
+.ss-paper .ss-team-head { color: #000; border-left-color: #0b5cad; font-size: 13px; padding-left: 7px; }
+.ss-paper .ss-cell.hit { color: #1a7f37; }
+.ss-paper .ss-cell.walk { color: #0969da; }
+.ss-paper .ss-cell.error { color: #bc4c00; }
+.ss-paper .ss-cell.sac { color: #6639ba; }
+.ss-paper .ss-cell.intf, .ss-paper .ss-mp { color: #9a6700; }
+.ss-paper .ss-cell.outres, .ss-paper .ss-cell.other { color: #57606a; }
+
 .pc-body { display: flex; gap: 10px; align-items: flex-start; margin-top: 8px; }
 .pc-body .mini-diamond { flex-shrink: 0; margin-top: 2px; }
 .mini-count { flex-shrink: 0; font-size: 10px; color: var(--text-dim); line-height: 1.6; }
@@ -2038,7 +2071,7 @@ button.manage-open {
 .cpad-rowhead {
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
   font-size: 9.5px; font-weight: 700; color: var(--text-dim); line-height: 1.2;
-  white-space: nowrap;
+  text-align: center; word-break: keep-all; /* 英語の「Ground Out」は2行にする。1行だと隣のボタンに重なる */
 }
 .cpad-rowhead svg { display: block; }
 .cpad-cell {
@@ -2633,6 +2666,12 @@ button.manage-open {
 .mode-opt span { font-size: 12px; line-height: 1.5; color: var(--text-dim); font-weight: 400; }
 .mode-opt.sel { border-color: var(--accent); background: rgba(47,129,247,.16); }
 .mode-opt.sel b { color: #fff; }
+/* 選ばずに「試合開始」を押したとき */
+.mode-pick.ask .mode-opt { border-color: #e3b341; animation: mode-ask 0.7s ease-in-out 2; }
+.mode-ask { margin: 0 0 6px; font-size: 14px; font-weight: 700; color: #e3b341; }
+html[data-outdoor] .mode-ask { color: #8a5a00; }
+@keyframes mode-ask { 50% { box-shadow: 0 0 0 4px rgba(227, 179, 65, 0.45); } }
+@media (prefers-reduced-motion: reduce) { .mode-pick.ask .mode-opt { animation: none; } }
 
 /* ---- 記録のバトン ---- */
 .baton-box { border: 1px solid var(--accent); background: rgba(47,129,247,.10); border-radius: 12px; padding: 12px 14px; margin: 8px 0; }

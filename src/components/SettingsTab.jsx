@@ -833,15 +833,6 @@ export default function SettingsTab() {
           placeholder={t('set.geminiPlaceholder')}
         />
         <div className="flex mt8">
-          <span className="grow small">{t('set.maskToggle')}</span>
-          <button
-            className={`small ${state.settings.maskAiNames ? 'primary' : ''}`}
-            onClick={() => dispatch({ type: 'UPDATE_SETTINGS', patch: { maskAiNames: !state.settings.maskAiNames } })}
-          >
-            {state.settings.maskAiNames ? 'ON' : 'OFF'}
-          </button>
-        </div>
-        <div className="flex mt8">
           <span className="grow small">{t('set.aiSend')}</span>
           <button
             className={`small ${aiOk ? 'primary' : ''}`}

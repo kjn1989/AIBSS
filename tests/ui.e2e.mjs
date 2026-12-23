@@ -4,6 +4,7 @@
 //  - 設定は選手登録が一番上で、ふだん触らない設定は畳まれている
 //  - 長い説明は「？」を押すまで出ない
 //  - 2試合目は「前回と同じ打順で始める」で1タップで始まる
+//  - タブを移ったとき・試合を始めたときは、いつも画面の上から見える
 import { chromium } from 'playwright-core';
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
@@ -56,7 +57,15 @@ try {
   // ---- 説明は「？」の中 ----
   await p.fill('.add-form input[placeholder="選手名"]', '青木'); await p.click('.add-form button.primary'); await W(200);
   await p.fill('.add-form input[placeholder="選手名"]', '井上'); await p.click('.add-form button.primary'); await W(200);
+  // 下まで送ってから別のタブへ移っても、移った先は上から見える
+  const top = () => p.evaluate(() => Math.round(document.querySelector('.main').scrollTop));
+  await p.evaluate(() => { document.querySelector('.main').scrollTop = 99999; }); await W(150);
+  ok('(前提)設定を下まで送った', (await top()) > 200, String(await top()));
   await p.click('nav button:has-text("スコア入力")'); await W(400);
+  ok('下まで送ってからタブを移っても、上から見える', (await top()) === 0, String(await top()));
+  await p.evaluate(() => { document.querySelector('.main').scrollTop = 200; }); await W(150);
+  await p.click('nav button:has-text("スコア入力")'); await W(900);
+  ok('いま開いているタブをもう一度押すと、上へ戻る', (await top()) === 0, String(await top()));
   const hintText = '押している方をもう一度押すと未指定に戻ります';
   ok('試合種別の説明は最初は出ない', !(await p.locator('.main').innerText()).includes(hintText));
   await p.locator('.hint-btn').first().click(); await W(200);
@@ -67,6 +76,7 @@ try {
   await p.fill('input[placeholder="対戦相手名"]', '一戦目');
   await p.click('button:has-text("試合開始")'); await W(600);
   await p.click('.sheet-actions button.primary'); await W(600);
+  ok('試合を始めたら、上(スコアボード)から見える', (await top()) === 0, String(await top()));
   ok('1試合目には「前回と同じ」は出ない', (await p.locator('button:has-text("前回と同じ打順で始める")').count()) === 0);
   await p.click('button:has-text("登録選手から打順を自動セット")'); await W(500);
   await p.click('button:has-text("試合終了")'); await W(800);

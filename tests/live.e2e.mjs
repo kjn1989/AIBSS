@@ -151,7 +151,7 @@ try {
   await a.click('nav button:has-text("スコア入力")'); await W(400);
   await a.click('.mode-opt:has-text("かんたん")');
   await a.fill('input[placeholder="対戦相手名"]', 'バンコクFC');
-  await a.fill('input[placeholder="例: 中島"]', 'さくら');
+  await a.fill('input[placeholder="例: 田中"]', 'さくら');
   await a.click('button:has-text("試合開始")'); await W(600);
   await a.click('.sheet-actions button.primary'); await W(600);
   await a.click('button:has-text("登録選手から打順を自動セット")'); await W(500);

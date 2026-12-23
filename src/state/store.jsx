@@ -75,7 +75,6 @@ export const initialState = {
     anthropicApiKey: '', // 廃止(GeminiへAI機能を一本化)。旧データ互換のため残置・未使用
     useLLM: false,
     geminiApiKey: '', // AI選手名鑑のスカウト寸評生成(任意)
-    maskAiNames: true, // AI送信前に選手名を「選手」に伏せる(メモ変換・音声解釈に適用。既定ON)
     lastBackupAt: null, // 最後にJSONバックアップを保存した時刻(データ消失対策のリマインド用)
     yearStartMonth: 4, // 年度の開始月。日本の年度に合わせて4月始まりが既定(1=暦年 / 9=北米式)
     adultType: null, // 'kusa'|'shakaijin'。草野球エディションの中の区分。未設定は草野球

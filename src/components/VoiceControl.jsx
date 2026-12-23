@@ -79,7 +79,7 @@ export default function VoiceControl({ game }) {
     // 信頼度が低ければ LLM 拡張(APIキー設定時のみ)
     const top = cands[0];
     if ((!top || top.confidence < LLM_THRESHOLD) && state.settings.useLLM && state.settings.geminiApiKey) {
-      const llm = await interpretUtterance(state.settings.maskAiNames ? maskNames(text, state.players.map((p) => p.name)) : text, state.settings.geminiApiKey);
+      const llm = await interpretUtterance(maskNames(text, state.players.map((p) => p.name)), state.settings.geminiApiKey);
       if (llm && llm.kind !== 'unknown') {
         const cand = {
           kind: llm.kind,
@@ -388,7 +388,7 @@ export default function VoiceControl({ game }) {
     let usedLLM = false;
     const top = cands[0];
     if ((!top || top.confidence < LLM_THRESHOLD) && state.settings.useLLM && state.settings.geminiApiKey) {
-      const llm = await interpretUtterance(state.settings.maskAiNames ? maskNames(text, state.players.map((p) => p.name)) : text, state.settings.geminiApiKey);
+      const llm = await interpretUtterance(maskNames(text, state.players.map((p) => p.name)), state.settings.geminiApiKey);
       if (llm && llm.kind !== 'unknown') {
         const cand = {
           kind: llm.kind,

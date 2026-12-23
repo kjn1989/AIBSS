@@ -87,6 +87,8 @@ const VARIANT_CHARS = {
   '瀨': '瀬', '淸': '清', '靑': '青', '晴': '晴', '隆': '隆', '神': '神', '福': '福',
 };
 const VARIANT_RE = new RegExp(`[${Object.keys(VARIANT_CHARS).join('')}]`, 'gu');
+// 異体字だけをふつうの字にそろえる(空白や大文字小文字はそのまま)
+export const foldVariants = (s) => String(s || '').replace(VARIANT_RE, (c) => VARIANT_CHARS[c] || c);
 export function nameVariantKey(name) {
   return String(name || '')
     .normalize('NFKC')

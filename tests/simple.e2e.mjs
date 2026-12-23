@@ -59,8 +59,13 @@ try {
     (await simpleBtn.getAttribute('aria-pressed')) === 'false' && (await detailBtn.getAttribute('aria-pressed')) === 'false');
   ok('それぞれに説明が付いている',
     (await simpleBtn.innerText()).includes('2〜3タップ') && (await detailBtn.innerText()).includes('1球ごと'));
-  ok('選ぶまで試合を始められない', await p.locator('button:has-text("試合開始")').isDisabled());
+  // 選ばずに押したら、始めずに、選ぶ所まで戻して光らせる(灰色のまま黙っていない)
+  await p.locator('button:has-text("試合開始")').click(); await W(900);
+  ok('選ぶまで試合は始まらない', (await p.locator('.sheet').count()) === 0 && (await p.locator('.mode-pick').count()) === 1);
+  ok('選ばずに押すと、選ぶ所まで戻って光る', (await p.locator('.mode-pick.ask').count()) === 1 && (await p.locator('.mode-ask').innerText()).includes('どちらか')
+    && await simpleBtn.evaluate((el) => { const r = el.getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight; }));
   await detailBtn.click(); await W(200);
+  ok('選ぶと、光るのをやめる', (await p.locator('.mode-pick.ask').count()) === 0 && (await p.locator('.mode-ask').count()) === 0);
   ok('くわしくでは記録員を聞く', (await p.locator('.main').innerText()).includes('記録員'));
   await simpleBtn.click(); await W(200);
   ok('選ぶと始められる', await p.locator('button:has-text("試合開始")').isEnabled());

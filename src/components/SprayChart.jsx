@@ -172,8 +172,8 @@ export default function SprayChart({ atBats, title, bats }) {
               d={`M${chartPoint(0, 0.02).join(',')} L${chartPoint(-45, 0.276).join(',')} L${chartPoint(0, 0.39).join(',')} L${chartPoint(45, 0.276).join(',')} Z`}
               fill="none" stroke="rgba(242,237,228,.42)" strokeWidth="1.2"
             />
-            <line x1="50" y1="90" x2={chartPoint(-45, 1).at(0)} y2={chartPoint(-45, 1).at(1)} stroke="rgba(242,237,228,.42)" strokeWidth="1" />
-            <line x1="50" y1="90" x2={chartPoint(45, 1).at(0)} y2={chartPoint(45, 1).at(1)} stroke="rgba(242,237,228,.42)" strokeWidth="1" />
+            <line x1="50" y1="90" x2={chartPoint(-45, 1)[0]} y2={chartPoint(-45, 1)[1]} stroke="rgba(242,237,228,.42)" strokeWidth="1" />
+            <line x1="50" y1="90" x2={chartPoint(45, 1)[0]} y2={chartPoint(45, 1)[1]} stroke="rgba(242,237,228,.42)" strokeWidth="1" />
 
             {view === 'zone'
               ? counts.map((c, idx) => {
