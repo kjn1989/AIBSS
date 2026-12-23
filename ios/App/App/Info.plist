@@ -12,8 +12,9 @@
 		<string>ja</string>
 		<string>en</string>
 	</array>
+	<!-- ホーム画面のアイコンの下に出る名前。長いと途中で「…」と切れるので短くする(Web版の short_name と同じ) -->
 	<key>CFBundleDisplayName</key>
-	<string>AI-BASE DIAMOND</string>
+	<string>AI-BASE</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>
