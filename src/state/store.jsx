@@ -1250,7 +1250,8 @@ function reduce(state, action) {
         clearVacancy(slot);
         if (outgoing && !g.retiredPlayerIds.includes(outgoing)) g.retiredPlayerIds.push(outgoing);
         if (!g.usedPlayerIds.includes(x.playerId)) g.usedPlayerIds.push(x.playerId);
-        if (x.kind === 'pr') {
+        // 塁上の人が退いたら、入った人がその走者になる(代打・守備と記録されていても同じ)
+        if (!final.some((l) => l.playerId === outgoing && !l.gone)) {
           for (const b of [1, 2, 3]) {
             if (g.runners[b]?.playerId === outgoing) g.runners[b] = { ...g.runners[b], playerId: x.playerId };
           }
@@ -1295,6 +1296,7 @@ function reduce(state, action) {
         }));
       }
       if (hadDH && !hasDH(g)) g.dhDissolved = { inning: g.inning, isTop: g.isTop };
+      clearMound(g);
       settleBatter(g, true);
       g.updatedAt = Date.now();
       return { ...state, lastSub, games: { ...state.games, [g.id]: g }, history: pushHistory(state, action) };
@@ -1310,6 +1312,11 @@ function reduce(state, action) {
         ? markBack(g, mine, action.order, action.position, action.label)
         : markLeft(g, mine, action.order, action.label);
       if (!done) return state;
+      if (mine) {
+        const slot = g.lineup.find((l) => l.order === action.order);
+        if (action.back && slot.position === '投' && !g.currentPitcherId) takeMoundFromLineup(g, slot.playerId, action.label);
+        clearMound(g);
+      }
       g.updatedAt = Date.now();
       return { ...state, games: { ...state.games, [g.id]: g }, history: pushHistory(state, action) };
     }
@@ -2667,6 +2674,12 @@ function setStarter(g, playerId, label) {
 // ------------------------------------------------------------
 const sideOf = (g, mine) => (mine ? g.lineup : g.oppLineup) || [];
 
+// 投げていた人が抜けて、代わりの投手がまだ決まっていない。前の投手のままにすると、
+// もう居ない人の球数と失点が増え続けるので「未定」にする(次に守るとき、投手を選ぶまで記録を止める)
+function clearMound(g) {
+  if (g.currentPitcherId && isVacant(g.lineup.find((l) => l.playerId === g.currentPitcherId))) g.currentPitcherId = null;
+}
+
 // 抜けた打順に人が入った(または本人が戻った)ので、とばすのをやめる
 function clearVacancy(slot) {
   if (slot) delete slot.vacant;
@@ -2725,8 +2738,10 @@ function syncVacancy(g, mine, order, was = '') {
     clearVacancy(slot);
     const free = was && !(UNIQUE_POSITIONS.has(was) && sideOf(g, mine).some((l) => l !== slot && !isVacant(l) && l.position === was));
     if (mine && free) slot.position = was;
+    if (mine && slot.position === '投' && !g.currentPitcherId) g.currentPitcherId = who;
     g[retired] = g[retired].filter((x) => x !== who);
   }
+  if (mine) clearMound(g);
   settleBatter(g, mine);
 }
 

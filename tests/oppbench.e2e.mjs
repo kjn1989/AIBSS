@@ -54,14 +54,35 @@ ok('控えに2人入る', bench.length===2, JSON.stringify(bench));
 ok('入力欄が空に戻る', (await inp.inputValue())==='', await inp.inputValue());
 ok('記号が自動で付く', /J/.test(bench[0])&&/K/.test(bench[1]), JSON.stringify(bench));
 
-// 交代シートで名前が選べる
+// 交代シート: 名前を入れておいた控えは、押すだけで入る。名前が無い人も「新しい選手が入る」の1回で入る
 await p.locator('.card .row button:has-text("交代")').first().click(); await p.waitForTimeout(600);
-const opts=await p.locator('.sheet select option').allInnerTexts();
-const groups=await p.locator('.sheet select optgroup').evaluateAll(gs=>gs.map(g=>g.label));
-ok('控えのまとまりがある', groups.includes('控え選手'), JSON.stringify(groups));
-ok('名前で選べる', opts.some(o=>o.includes('新井')), JSON.stringify(opts.slice(0,6)));
-ok('先頭に控えが来る', opts.findIndex(o=>o.includes('新井')) < opts.findIndex(o=>/^L$|^M$/.test(o.trim())), JSON.stringify(opts.slice(0,8)));
-await p.locator('.sheet-actions button:has-text("キャンセル")').click().catch(()=>{}); await p.waitForTimeout(300);
+const sheet=p.locator('.sheet').last();
+const names=await sheet.locator('.opp-lineup-grid button').allInnerTexts();
+ok('控えの名前がボタンで並ぶ', names.some(o=>o.includes('新井')) && names.some(o=>o.includes('小池')), JSON.stringify(names));
+ok('記号を選ばせる欄はない', (await sheet.locator('select').count())===0);
+ok('「新しい選手が入る」と「代わりなし(とばす)」がある', (await sheet.locator('.opp-next button.primary').count())===1 && (await sheet.locator('.opp-sub-other button.warn').count())===1, await sheet.innerText());
+await sheet.locator('.opp-lineup-grid button:has-text("新井")').click(); await p.waitForTimeout(600);
+ok('名前を押すだけで1番に入る', (await p.locator('.card .row').filter({hasText:'新井'}).first().innerText()).trim().startsWith('1'), await p.locator('.card .row').first().innerText());
+ok('決めた内容が下に出る', (await p.locator('.sub-toast').innerText().catch(()=>'')).includes('新井'));
+await p.locator('.sub-toast button:has-text("取り消す")').click(); await p.waitForTimeout(500);
+ok('その場で取り消せる', (await p.locator('.opp-row-name').first().innerText()).startsWith('A'), await p.locator('.opp-row-name').first().innerText());
+// 名前も記号も分からない人: 1回押すだけ
+await p.locator('.card .row button:has-text("交代")').first().click(); await p.waitForTimeout(500);
+await p.locator('.sheet .opp-next button.primary').click(); await p.waitForTimeout(600);
+const first=await p.locator('.opp-row-name').first().innerText();
+ok('新しい選手は、空いている記号が自動で付いて入る', /^[J-Z]/.test(first) && !/^[JK] *\s*$/.test(first), first);
+await p.locator('.sub-toast button:has-text("取り消す")').click(); await p.waitForTimeout(500);
+// 途中で抜けて代わりがいない打順はとばす。戻ったら元に戻る
+await p.locator('.card .row button:has-text("交代")').nth(1).click(); await p.waitForTimeout(500);
+await p.locator('.sheet .opp-sub-other button.warn').click(); await p.waitForTimeout(600);
+ok('代わりなしの打順は「とばす」と出る', (await p.locator('.opp-gone').count())===1 && (await p.locator('.opp-gone').innerText()).includes('とばす'));
+await p.locator('.opp-gone button:has-text("戻った")').click(); await p.waitForTimeout(500);
+ok('「戻った」で元に戻る', (await p.locator('.opp-gone').count())===0);
+// 相手の打つ人数(全員打ち・9人そろわない相手)
+await p.locator('.opp-size button').last().click(); await p.waitForTimeout(400);
+ok('相手の打順を10人にできる', (await p.locator('.opp-size').innerText()).includes('10') && (await p.locator('.card .row:has(select) .opp-row-name').count())===10, await p.locator('.opp-size').innerText());
+await p.locator('.opp-size button').first().click(); await p.waitForTimeout(400);
+ok('9人に戻せる', (await p.locator('.card .row:has(select) .opp-row-name').count())===9, await p.locator('.opp-size').innerText());
 
 // 控えから外せる
 await p.keyboard.press('Escape'); await p.waitForTimeout(400);

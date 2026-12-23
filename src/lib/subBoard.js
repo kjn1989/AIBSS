@@ -266,14 +266,15 @@ export function pitcherBats(d0, order) {
 
 // いまの下書きで気をつけること
 //   short: 人が足りずに空くのが正常な位置の数 / open: 空いている位置 /
-//   needFill: 足りているのに空いている(守る人の決め忘れ) / dup: 2人いる位置(古い記録の食い違い)
+//   needFill: 足りているのに空いている(守る人の決め忘れ)。投手だけは、何人でも空けられない /
+//   dup: 2人いる位置(古い記録の食い違い)
 export function checksOf(d) {
   const open = missingOf(d);
   const act = activeOf(d).filter((s) => s.position !== 'DH');
   const outside = d.mound && !act.some((s) => s.playerId === d.mound) ? 1 : 0;
   const short = Math.max(0, 9 - act.length - outside);
   const dup = FIELD9.concat('DH').filter((p) => d.slots.filter((s) => !s.gone && s.position === p).length > 1);
-  return { open, short, needFill: open.length > short, dup };
+  return { open, short, needFill: open.length > short || open.includes('投'), dup };
 }
 
 // 変わったところ

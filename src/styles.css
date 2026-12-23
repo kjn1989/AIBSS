@@ -3094,9 +3094,9 @@ html[data-outdoor] .sb .sb-plate.chg { border-color: #c28a00; background: #fff4d
 html[data-outdoor] .sb .sb-plate.sel, html[data-outdoor] .sb .sb-seat.sel { background: #dbeafe; }
 html[data-outdoor] .sub-toast .st-row button { min-height: 42px; }
 /* 打者の名前。押すと「実際の打者に合わせる」 */
-.sit-main .nm-btn { min-height: 0; margin: 0; padding: 4px 0; background: transparent; border: 0; border-radius: 0; color: inherit; max-width: 100%; white-space: nowrap; }
-.sit-main .nm-btn i { font-style: normal; font-size: 11px; color: var(--text-dim); margin-left: 3px; vertical-align: 2px; }
-html[data-outdoor] .sit-main .nm-btn { min-height: 0; font-size: 19px; border-width: 0; }
+.sit-main .nm-btn { display: inline-flex; align-items: center; gap: 3px; min-width: 0; min-height: 0; margin: 0; padding: 4px 0; background: transparent; border: 0; border-radius: 0; color: inherit; max-width: 100%; white-space: nowrap; }
+.sit-main .nm-btn i { flex: none; font-style: normal; font-size: 11px; font-weight: 400; color: var(--text-dim); }
+html[data-outdoor] .sit-main .nm-btn { min-height: 0; border-width: 0; }
 /* 日本語の文の途中で、言葉が割れないように改行する(対応するブラウザだけ) */
 .sub-big p, .sub-toast p, .sb-say p { word-break: auto-phrase; }
 /* 途中で抜けた打順・相手の打順の人数・相手の交代シートの下段 */

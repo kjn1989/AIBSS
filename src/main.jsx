@@ -7,7 +7,7 @@ import LiveWatch from './components/LiveWatch.jsx';
 import { StoreProvider } from './state/store.jsx';
 import { recoverIfNeeded, requestPersistentStorage } from './lib/durableStore.js';
 import { ensureRegistry, getActiveProfileId, profileStorageKey, LEGACY_DATA_KEY } from './lib/profiles.js';
-import { initNativeChrome } from './lib/nativeBridge.js';
+import { initNativeChrome, isNative } from './lib/nativeBridge.js';
 import { applyDocumentLang } from './lib/documentLang.js';
 import { resolveLang, storedLang, langFromUrl, saveLang } from './lib/langStore.js';
 import { keepAlivePing } from './lib/officialCloud.js';
@@ -79,7 +79,8 @@ recoverIfNeeded(LEGACY_DATA_KEY)
 // PWA: Service Worker 登録(本番ビルドのみ)
 // 新しいSWが有効化されたら自動で1回リロードして最新版へ切り替える
 // (これまで「直したのに反映されない=古いキャッシュ表示」が頻発していた対策)。
-if ('serviceWorker' in navigator && import.meta.env.PROD) {
+// ストア版は、ファイルが最初からアプリの中に入っていて更新もストア経由なので、登録しない
+if ('serviceWorker' in navigator && import.meta.env.PROD && !isNative()) {
   const hadController = !!navigator.serviceWorker.controller;
   let reloaded = false;
   navigator.serviceWorker.addEventListener('controllerchange', () => {

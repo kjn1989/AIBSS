@@ -4,7 +4,9 @@
 //   - AIヘッドコーチ(スタメン提案)
 //   - AIスポーツ新聞(試合記事)
 // APIキーは設定画面で任意入力。未設定/オフライン時は呼ばない(呼び出し元でフォールバック)。
+// 記録を社外へ送ることになるので、最初の1回は本人の許可を得る(lib/aiConsent.js)。
 // ============================================================
+import { askAiConsent } from './aiConsent.js';
 
 // 無料枠(レート上限)はモデルごとに別枠で、しかもモデルによって大きく違う。
 // エイリアス(-latest)は上限の厳しいプレビュー系を指すことがあり、ほとんど使って
@@ -124,6 +126,7 @@ const errRank = (st) => (st === 429 ? 4 : st >= 500 ? 3 : st === 404 ? 1 : 2);
 
 async function callGeminiJSON(apiKey, prompt, { maxOutputTokens = 1024, temperature = 0.9 } = {}) {
   if (!apiKey || !navigator.onLine) return null;
+  if (!askAiConsent()) return null;
 
   const found = await availableModels(apiKey);
   const base = [...found, ...MODEL_CANDIDATES.filter((m) => !found.includes(m))];

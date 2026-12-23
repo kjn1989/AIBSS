@@ -8,17 +8,23 @@ import { Capacitor } from '@capacitor/core';
 
 export const isNative = () => Capacitor.isNativePlatform();
 
-// ステータスバー・スプラッシュスクリーンの初期化(ネイティブのみ)。
-// main.jsxから起動時に1回呼ぶ。失敗しても致命的ではないため握りつぶす。
-export async function initNativeChrome() {
+// 時計や電池の文字の色。Style.Dark = 暗い画面用(白い文字)、Style.Light = 明るい画面用(黒い文字)。
+// 屋外モード(白い画面)で白い文字のままだと、時計も電池も見えなくなる
+export async function setStatusBar(outdoor) {
   if (!isNative()) return;
   try {
     const { StatusBar, Style } = await import('@capacitor/status-bar');
-    await StatusBar.setStyle({ style: Style.Dark });
-    await StatusBar.setBackgroundColor({ color: '#0d1117' });
+    await StatusBar.setStyle({ style: outdoor ? Style.Light : Style.Dark });
+    await StatusBar.setBackgroundColor({ color: outdoor ? '#ffffff' : '#0d1117' }); // Androidだけ。iPhoneでは無視される
   } catch {
     /* プラットフォーム未対応・権限なし等は無視 */
   }
+}
+
+// スプラッシュスクリーンの後始末(ネイティブのみ)。ステータスバーの色は App.jsx が決める。
+// main.jsxから起動時に1回呼ぶ。失敗しても致命的ではないため握りつぶす。
+export async function initNativeChrome() {
+  if (!isNative()) return;
   try {
     const { SplashScreen } = await import('@capacitor/splash-screen');
     await SplashScreen.hide();

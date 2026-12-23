@@ -240,7 +240,8 @@ export default function SubBoard({ game, focus = null, fresh = [], soft = false,
     for (const [id, name] of Object.entries(people)) {
       if (!used.has(id)) continue;
       made[id] = name || blank.shift();
-      dispatch({ type: 'ADD_PLAYER', id, name: made[id], provisional: true });
+      // 名前が空のまま渡すと「名前がまだの選手」として登録され、あとで名前を入れ忘れない(仮の名前は同じ順で付く)
+      dispatch({ type: 'ADD_PLAYER', id, name, provisional: true });
     }
     const nm = (id) => made[id] || regName(id);
     const a = actionOf(d);

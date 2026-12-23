@@ -30,7 +30,7 @@ function resolveChromium() {
   for (const c of candidates) if (fs.existsSync(c) && fs.statSync(c).isFile()) return c;
   return undefined;
 }
-const PORT = 4205;
+const PORT = 4216;
 const URL_ = `http://localhost:${PORT}/`;
 const server = spawn('npx', ['vite', 'preview', '--port', String(PORT), '--strictPort'], { cwd: root, stdio: 'ignore' });
 for (let i = 0; i < 60; i++) { try { if ((await fetch(URL_)).ok) break; } catch { /* 起動待ち */ } await new Promise((r) => setTimeout(r, 500)); }

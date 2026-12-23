@@ -4,6 +4,7 @@ import { connectCloud } from '../lib/cloud.js';
 import Scoreboard from './Scoreboard.jsx';
 import Diamond from './Diamond.jsx';
 import { renderPlayLog } from '../lib/playLogText.js';
+import { webBaseUrl } from '../lib/webOrigin.js';
 
 // URLの ?watch=1&team=<チームコード>&cfg=<base64のfirebaseConfig> を読み取って
 // 読み取り専用でFirestoreを購読し、試合速報だけを表示する観戦者向けページ。
@@ -18,8 +19,7 @@ export function decodeConfig(cfgParam) {
 
 export function encodeWatchLink({ configText, teamCode, lang }) {
   const cfg = btoa(unescape(encodeURIComponent(configText)));
-  const url = new URL(window.location.href);
-  url.search = '';
+  const url = new URL(webBaseUrl());
   url.searchParams.set('watch', '1');
   url.searchParams.set('team', teamCode);
   url.searchParams.set('cfg', cfg);
@@ -33,8 +33,7 @@ export function encodeWatchLink({ configText, teamCode, lang }) {
 // 書き込み可能なメンバーとして参加できる。観戦(閲覧専用)リンクとは別物。
 export function encodeInviteLink({ configText, teamCode, lang }) {
   const cfg = btoa(unescape(encodeURIComponent(configText)));
-  const url = new URL(window.location.href);
-  url.search = '';
+  const url = new URL(webBaseUrl());
   url.searchParams.set('invite', '1');
   url.searchParams.set('team', teamCode);
   url.searchParams.set('cfg', cfg);

@@ -6,6 +6,8 @@
 // だから設定画面から切り出して、どこからでも呼べるようにしてある。
 // ============================================================
 
+import { saveFile } from './share.js';
+
 // 保存する中身。リブランド後も旧バージョンのアプリで復元できるよう、
 // 識別子は旧名のまま維持する
 export function backupPayload(state) {
@@ -27,17 +29,12 @@ export const backupFileName = (now = new Date()) =>
   `aibss-backup_${now.toISOString().slice(0, 10)}.json`;
 
 // 書き出して、成否を返す。呼び出し側が「保存した日時」を記録できるように
-// 例外を投げずに false を返す(落ちている最中に呼ばれることがある)
-export function downloadBackup(state) {
+// 例外を投げずに false を返す(落ちている最中に呼ばれることがある)。
+// ストア版ではOSの共有シートが開き、「"ファイル"に保存」などを選ぶ。選ばずに閉じたら false
+export async function downloadBackup(state) {
   try {
     const blob = new Blob([JSON.stringify(backupPayload(state))], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = backupFileName();
-    a.click();
-    URL.revokeObjectURL(url);
-    return true;
+    return await saveFile(blob, backupFileName(), 'AI-BASE DIAMOND');
   } catch {
     return false;
   }

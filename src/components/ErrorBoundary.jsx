@@ -55,7 +55,7 @@ export default class ErrorBoundary extends React.Component {
         <button
           className="primary"
           style={{ width: '100%' }}
-          onClick={() => this.setState({ saved: downloadBackup(this.props.stateRef?.current) })}
+          onClick={async () => this.setState({ saved: await downloadBackup(this.props.stateRef?.current) })}
         >
           {t('crash.backup')}
         </button>

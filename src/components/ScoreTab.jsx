@@ -979,7 +979,7 @@ export default function ScoreTab() {
               <div className="sit-batter">
                 <div className="sit-main">
                   {/* 名前を押すと、実際の打者に合わせる(交代ではない)。右の「交代」は代打・代走ほか */}
-                  <button className="nm nm-btn" aria-label={t('sheet.batterTitle')} onClick={() => setSheet({ kind: 'batter' })}>{nameOf(batter.playerId)}<i aria-hidden>▾</i></button>
+                  <button className="nm-btn" aria-label={`${nameOf(batter.playerId)} — ${t('sheet.batterTitle')}`} onClick={() => setSheet({ kind: 'batter' })}><span className="nm">{nameOf(batter.playerId)}</span><i aria-hidden>▾</i></button>
                   <span className="pos">{positionLabel(batter.position, lang)}</span>
                   <NameButton playerId={batter.playerId} game={game} className="pill" />
                 </div>
@@ -1008,7 +1008,7 @@ export default function ScoreTab() {
               {oppBatter
                 ? (
                   <div className="sit-main">
-                    <button className="nm nm-btn" aria-label={t('sheet.batterTitle')} onClick={() => setSheet({ kind: 'oppBatter' })}>{oppNameOf(game, oppBatter.letter)}<i aria-hidden>▾</i></button>
+                    <button className="nm-btn" aria-label={`${oppNameOf(game, oppBatter.letter)} — ${t('sheet.batterTitle')}`} onClick={() => setSheet({ kind: 'oppBatter' })}><span className="nm">{oppNameOf(game, oppBatter.letter)}</span><i aria-hidden>▾</i></button>
                     {oppPositionOf(game, oppBatter.letter) && <span className="pos">{oppPositionOf(game, oppBatter.letter)}</span>}
                   </div>
                 )

@@ -6,6 +6,7 @@ import {
 } from '../lib/year.js';
 import { buildYearArchive, yearSummary, gamesInYear, archiveFileName } from '../lib/yearArchive.js';
 import { atBatCSV, downloadCSV } from '../lib/csv.js';
+import { saveFile } from '../lib/share.js';
 
 // ============================================================
 // 年度を締める
@@ -62,24 +63,18 @@ export default function YearCloseView({ year, onClose }) {
   const absent = active.filter((p) => !gradIds.has(p.id) && !playedThisYear.has(p.id));
   const staying = active.filter((p) => !gradIds.has(p.id) && playedThisYear.has(p.id));
 
-  const doExport = (kind) => {
+  const doExport = async (kind) => {
+    let saved = true;
     if (kind === 'json' || kind === 'both') {
-      const data = buildYearArchive(state, year);
-      const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = archiveFileName(year, 'archive.json');
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      const name = archiveFileName(year, 'archive.json');
+      const blob = new Blob([JSON.stringify(buildYearArchive(state, year), null, 2)], { type: 'application/json' });
+      saved = await saveFile(blob, name, name);
     }
-    if (kind === 'csv' || kind === 'both') {
+    if (saved && (kind === 'csv' || kind === 'both')) {
       const nameOf = (id) => state.players.find((p) => p.id === id)?.name || id;
-      downloadCSV(archiveFileName(year, 'atbats.csv'), atBatCSV(gamesInYear(state.games, year, startMonth), nameOf, state.settings.lang || 'ja'));
+      saved = await downloadCSV(archiveFileName(year, 'atbats.csv'), atBatCSV(gamesInYear(state.games, year, startMonth), nameOf, state.settings.lang || 'ja'));
     }
-    setExported(true);
+    if (saved) setExported(true); // 保存先を選ばずに閉じたら、まだ保存していない
   };
 
   const commit = () => {

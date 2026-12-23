@@ -60,9 +60,12 @@ const crashGuard = async (where) => {
 async function pickPitcherIfLocked(page) {
   if (!(await page.locator('.input-locked').count())) return;
   await page.locator('.needs-pitcher button').click(); await page.waitForTimeout(400);
-  const chip = page.locator('.sheet .lc-chips button').first();
-  if (await chip.count()) { await chip.click(); await page.waitForTimeout(200); await page.locator('.sheet-actions button.primary').click(); }
-  else await page.locator('.sheet .big-btn').first().click();
+  const sb = page.locator('.sb'); // 自チームは交代ボード(「投」を選んだ状態で開く)、相手は「○番手 に交代」のボタン
+  if (await sb.count()) {
+    const seat = sb.locator('.sb-seat');
+    await ((await seat.count()) ? seat : sb.locator('.sb-plate[data-order]')).first().click(); await page.waitForTimeout(300);
+    await sb.locator('.sb-go').click();
+  } else await page.locator('.sheet .big-btn').first().click();
   await page.waitForTimeout(500);
 }
 

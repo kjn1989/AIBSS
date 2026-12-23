@@ -3,6 +3,7 @@ import { useStore, useT } from '../state/store.jsx';
 import { liveShareGet, liveShareCreate, liveShareRevoke, liveUrl, createInvite, inviteUrl } from '../lib/officialCloud.js';
 import QRCode from './QRCode.jsx';
 import Sheet from './Sheet.jsx';
+import { canShare, shareText, copyText } from '../lib/share.js';
 
 // ライブ観戦リンクの作成・コピー・停止(supabase/live_share.sql)。
 // リンクを開いた人は、ログインなしで、そのチームの試合のスコアと打席を見られる(読み取り専用)。
@@ -28,11 +29,10 @@ export default function LiveLinkPanel({ teamId }) {
     try { await fn(); } catch (e) { setErr(e.message || String(e)); } finally { setBusy(false); }
   };
   const url = token ? liveUrl(token, lang) : '';
-  const copy = () => {
-    const done = () => { setCopied(true); setTimeout(() => setCopied(false), 1800); };
-    if (navigator.clipboard?.writeText) navigator.clipboard.writeText(url).then(done, () => {});
+  const copy = async () => {
+    if (await copyText(url)) { setCopied(true); setTimeout(() => setCopied(false), 1800); }
   };
-  const share = () => navigator.share?.({ title: t('livelink.shareTitle'), text: t('livelink.shareText'), url }).catch(() => {});
+  const share = () => shareText({ title: t('livelink.shareTitle'), text: t('livelink.shareText'), url });
 
   return (
     <div className="live-link">
@@ -55,11 +55,11 @@ export default function LiveLinkPanel({ teamId }) {
           <input readOnly value={url} onFocus={(e) => e.target.select()} aria-label={t('livelink.title')} />
           <div className="grid2 mt8">
             <button className="primary" onClick={copy}>{copied ? t('livelink.copied') : t('livelink.copy')}</button>
-            {navigator.share
+            {canShare()
               ? <button onClick={share}>{t('livelink.share')}</button>
               : <button onClick={() => setShowQr(!showQr)}>{showQr ? t('occ.hideQr') : t('occ.showQr')}</button>}
           </div>
-          {navigator.share && <button className="small mt8" onClick={() => setShowQr(!showQr)}>{showQr ? t('occ.hideQr') : t('occ.showQr')}</button>}
+          {canShare() && <button className="small mt8" onClick={() => setShowQr(!showQr)}>{showQr ? t('occ.hideQr') : t('occ.showQr')}</button>}
           <div className="warn-box mt8">{t('livelink.warn')}</div>
           <button
             className="small ghost danger mt8"
@@ -100,11 +100,10 @@ export function ScorerInviteSheet({ teamId, onClose }) {
     createInvite(teamId, 'scorer').then((tk) => alive && setUrl(inviteUrl(tk, lang)), (e) => alive && setErr(e.message || String(e)));
     return () => { alive = false; };
   }, [teamId, lang]);
-  const copy = () => {
-    const done = () => { setCopied(true); setTimeout(() => setCopied(false), 1800); };
-    if (navigator.clipboard?.writeText) navigator.clipboard.writeText(url).then(done, () => {});
+  const copy = async () => {
+    if (await copyText(url)) { setCopied(true); setTimeout(() => setCopied(false), 1800); }
   };
-  const share = () => navigator.share?.({ title: t('scorerlink.title'), text: t('scorerlink.shareText'), url }).catch(() => {});
+  const share = () => shareText({ title: t('scorerlink.title'), text: t('scorerlink.shareText'), url });
   return (
     <Sheet title={t('scorerlink.title')} onClose={onClose}>
       <p className="small dim" style={{ marginTop: 0 }}>{t('scorerlink.desc')}</p>
@@ -119,7 +118,7 @@ export function ScorerInviteSheet({ teamId, onClose }) {
           <input readOnly value={url} onFocus={(e) => e.target.select()} aria-label={t('scorerlink.title')} />
           <div className="grid2 mt8">
             <button className="primary" onClick={copy}>{copied ? t('livelink.copied') : t('livelink.copy')}</button>
-            {navigator.share && <button onClick={share}>{t('livelink.share')}</button>}
+            {canShare() && <button onClick={share}>{t('livelink.share')}</button>}
           </div>
           <div className="warn-box mt8">{t('scorerlink.warn')}</div>
         </>

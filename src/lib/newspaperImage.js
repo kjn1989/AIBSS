@@ -11,6 +11,7 @@
 // ============================================================
 import { computeBoxScore } from './boxscore.js';
 import { translate } from './i18n.js';
+import { shareFile } from './share.js';
 
 const W = 840;
 const M = 48; // 余白
@@ -373,23 +374,7 @@ function line(ctx, x1, y1, x2, y2) {
   ctx.stroke();
 }
 
-// 画像を共有(Web Share) / 不可ならダウンロード
+// 画像を共有(できない端末ではダウンロード)
 export async function shareNewspaperImage(blob, game, lang = 'ja') {
-  const T = (k, pr) => translate(lang, k, pr);
-  if (!blob) return;
-  const file = new File([blob], `${T('npi.fileName')}_${game.date}.png`, { type: 'image/png' });
-  if (navigator.canShare?.({ files: [file] })) {
-    try {
-      await navigator.share({ files: [file], title: T('np.title') });
-      return;
-    } catch {
-      return;
-    }
-  }
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = file.name;
-  a.click();
-  URL.revokeObjectURL(url);
+  if (blob) await shareFile(blob, `${translate(lang, 'npi.fileName')}_${game.date}.png`, translate(lang, 'np.title'));
 }

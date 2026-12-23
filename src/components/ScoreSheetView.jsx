@@ -12,6 +12,7 @@ import FlowView from './FlowView.jsx';
 import DefenseFixSheet from './DefenseFixSheet.jsx';
 import PitchingFixSheet from './PitchingFixSheet.jsx';
 import LiveRulesSheet from './LiveRulesSheet.jsx';
+import { isNative } from '../lib/nativeBridge.js';
 
 // 打席結果の超短縮表記(スコアシートのセル用): 例「中安」「遊ゴ」「左本」「四球」/ 英語は "LF1B" 等。
 // editionが少年野球のときは 併殺→ゲ, エラー→エ の親しみ表記。
@@ -187,7 +188,8 @@ export default function ScoreSheetView({ game, onClose, readOnly = false }) {
       <header className="fullscreen-header no-print">
         <button className="ghost small" onClick={onClose}>{t('action.back')}</button>
         <h2>{t('ss.title')}</h2>
-        <button className="ghost small" onClick={() => window.print()}>{t('ss.print')}</button>
+        {/* 印刷はブラウザの機能。ストア版の中の画面からは呼べない */}
+        {!isNative() && <button className="ghost small" onClick={() => window.print()}>{t('ss.print')}</button>}
         {!readOnly && (
           <button
             className={`small ss-editbtn${editing ? ' on' : ''}`}
