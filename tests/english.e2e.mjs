@@ -191,7 +191,7 @@ try {
 
   // ---- 端末の言語からの推定(B1) ----
   // 何も設定が無い初回だけ効く。日本語が無ければ英語に倒す
-  const phCtx = await browser.newContext({ viewport: { width: 390, height: 844 }, locale: 'en-PH' });
+  const phCtx = await browser.newContext({ viewport: { width: 390, height: 844 }, locale: 'en-PH', timezoneId: 'Asia/Manila' });
   const ph = await phCtx.newPage();
   await ph.goto(URL_, { waitUntil: 'load' });
   await ph.waitForTimeout(1000);
@@ -200,21 +200,43 @@ try {
   const phTabs = await ph.evaluate(() => [...document.querySelectorAll('.tabbar button')].map((b) => b.innerText.trim()).join(' '));
   check('英語圏の端末はタブも英語', !JA.test(phTabs), phTabs);
 
-  // 回数の確認。既定(7回制)のまま黙って始まらないよう、日本語以外の端末には
-  // ホームで1回だけ出す。押すまで出続け、押したら消えることまで見る。
+  // 日本の既定(7回制90分)のまま黙って始まらないよう、海外の端末にはホームで1回だけ
+  // 「何をしますか？」を出す。押すまで出続け、押したら消え、最初の試合のルールがそれになるまでを見る。
   const region = ph.locator('.region-setup');
-  check('英語圏の端末には回数の確認が出る', await region.count() > 0);
+  check('海外の端末には「何をしますか」が出る', (await region.count()) === 1 && (await region.innerText()).includes('What do you play?'), (await region.innerText().catch(() => 'なし')).slice(0, 120));
   if (await region.count()) {
     const txt = await region.innerText();
-    check('回数の確認が英語で出ている', !JA.test(txt), txt.slice(0, 80));
-    await region.getByRole('button').first().click(); // 9回制にする
+    check('その確認が英語で出ている', !JA.test(txt), txt.slice(0, 80));
+    check('少年・高校・大人・ソフトボール2種の5つから選べる', (await region.getByRole('button').count()) === 5, txt);
+    await region.locator('button:has-text("Little League")').click();
     await ph.waitForTimeout(500);
     check('選ぶと確認は消える', await ph.locator('.region-setup').count() === 0);
     await ph.reload({ waitUntil: 'load' });
     await ph.waitForTimeout(800);
     check('選んだあとは再訪しても出ない', await ph.locator('.region-setup').count() === 0);
+    await ph.locator('.tabbar button').nth(1).click(); await ph.waitForTimeout(500);
+    const sel = ph.locator('select').filter({ hasText: 'Little League' }).first();
+    check('最初の試合のルールが、リトルリーグ(6回・85球)になっている', (await sel.inputValue()) === 'us-ll12', await sel.inputValue());
+    check('ルールの並びは、アメリカ → ソフトボール → 日本', (await sel.locator('optgroup').evaluateAll((els) => els.map((e) => e.label))).join(' / ') === 'Baseball (U.S.) / Softball / Baseball (Japan)');
+    const desc = await ph.locator('.card').filter({ has: sel }).innerText();
+    check('選んだルールの中身が英語で読める', desc.includes('6-inn') && desc.includes('85-pitch limit') && desc.includes('mercy 15+ after 3'), desc.slice(0, 400));
+    await sel.selectOption('soft7-us'); await ph.waitForTimeout(200);
+    check('ソフトボールを選ぶと、延長のタイブレークまで付く', (await ph.locator('.card').filter({ has: sel }).innerText()).includes('tiebreak from 8'));
   }
   await phCtx.close();
+
+  // 英語の画面でも、日本の時刻で動いている端末(日本にいるチーム)は、日本のルールのまま。回数だけを聞く
+  {
+    const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, locale: 'en-US', timezoneId: 'Asia/Tokyo' });
+    const p = await ctx.newPage();
+    await p.goto(URL_, { waitUntil: 'load' }); await p.waitForTimeout(900);
+    check('日本にある英語の端末には、回数だけを聞く', (await p.locator('.region-setup').innerText()).includes('How many innings'));
+    await p.locator('.region-setup button').first().click(); await p.waitForTimeout(300); // 9回制にする
+    check('答えると消える', (await p.locator('.region-setup').count()) === 0);
+    await p.locator('.tabbar button').nth(1).click(); await p.waitForTimeout(500);
+    check('日本の野球が先に並ぶ', (await p.locator('select optgroup').first().getAttribute('label')) === 'Baseball (Japan)', String(await p.locator('select optgroup').first().getAttribute('label')));
+    await ctx.close();
+  }
 
   // 日本語の端末には出さない(既定がそのまま正しいので、ただの邪魔になる)
   {
@@ -275,6 +297,13 @@ try {
     if (await go.count()) { await go.click(); await g.waitForTimeout(1200); }
     await gscan('スコア入力(試合中)');
 
+    // 「今日のメンバー」で選んだ人が、そのまま打順の画面に並ぶ(デモで試している人にも)
+    await g.locator('.tabbar button').nth(2).click(); await g.waitForTimeout(500);
+    const wizTxt = await g.locator('.main').innerText();
+    check('打順の画面に、出席にした選手が並ぶ(デモは日本語で入れたので、名前は日本語)', !wizTxt.includes('Please register players') && wizTxt.includes('佐藤') && (wizTxt.match(/#\d+/g) || []).length === 12, wizTxt.replace(/\n+/g, ' / ').slice(0, 900));
+    await gscan('打順を組む画面');
+    await g.locator('.tabbar button').nth(1).click(); await g.waitForTimeout(500);
+
     const auto = g.locator('button:has-text("Auto-set lineup from players")').first();
     check('オーダーの自動セットが英語で出ている', (await auto.count()) > 0);
     if (await auto.count()) { await auto.click(); await g.waitForTimeout(1000); }
@@ -292,6 +321,13 @@ try {
     });
     await g.waitForTimeout(700);
     await gscan('オーダー(試合中)');
+
+    // 交代ボードを開いただけの時点では「入れ替えました」と言わない(先発投手が自動で決まっていても)
+    await g.locator('.lc-open').click(); await g.waitForTimeout(500);
+    const led = await g.locator('.sb').innerText();
+    check('開いただけの交代ボードは「Tap two players」と案内する', led.includes('Tap two players') && !led.includes('Swapped'), led.replace(/\n+/g, ' / ').slice(0, 300));
+    await gscan('交代ボード');
+    await g.locator('.sb-x').click(); await g.waitForTimeout(400);
 
     await g.locator('.tabbar button').nth(1).click();
     await g.waitForTimeout(900);

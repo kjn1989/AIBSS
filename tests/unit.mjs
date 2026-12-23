@@ -3,7 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { proposeMoves, judgeAdvance, batterDestOptions } from '../src/lib/plays.js';
-import { gameEndCheck, initialPresetIdFor, defaultPresetIdForEdition, presetById, describeRules, rulesAtInning, currentRules, fieldCountAt, isTiebreakInning, diffLiveRules, describeRulePatch, runnersPlaced, placedRunsScored, halfKeyOf, DEFAULT_TIEBREAK, ALL_BAT_MAX, TIEBREAK_RUNNERS, allBatSize, lineupSlotsFor } from '../src/lib/rules.js';
+import { gameEndCheck, initialPresetIdFor, defaultPresetIdForEdition, presetById, describeRules, rulesAtInning, currentRules, fieldCountAt, isTiebreakInning, diffLiveRules, describeRulePatch, runnersPlaced, placedRunsScored, halfKeyOf, DEFAULT_TIEBREAK, ALL_BAT_MAX, TIEBREAK_RUNNERS, allBatSize, lineupSlotsFor, RULE_PRESETS, presetGroups, rulesRegion, liveFromRules } from '../src/lib/rules.js';
 import { aggregateFielding, rankFielding, aggregateBatting, aggregatePitching, battingMetrics, pitchingMetrics, titleLeaders, DETAIL_METRICS, detailRanking, defaultInningBasis, teamHighlights } from '../src/lib/stats.js';
 import { translate } from '../src/lib/i18n.js';
 import { newspaperPrompt, editionForPrompt, interpretUtterance, pickFlashModels } from '../src/lib/gemini.js';
@@ -33,7 +33,7 @@ import { aggregateScorersOver, swingScale, OPEN_MIN_SWING, OPEN_REACT_SWING } fr
 import { aggregateContrib, rankContrib, formatContrib } from '../src/lib/contrib.js';
 import { LEVEL_K, LEVEL_MIN, LEVEL_MAX, stateKey, buildRunExpectancy, flowSeries, flowRuns, judgeFlowTags, movePlays, formatRate, weShape, weSeries, stateOfKey, BASE_RE, reOf, KOSHIEN_RE, KOSHIEN_WEIGHTS, KOSHIEN_LEVEL, isKoshienMeasured, baseReFor } from '../src/lib/flow.js';
 import { teamPower, mostOff, formatPower } from '../src/lib/teamPower.js';
-import { RESULTS as RESULTS_FOR_OUT, OUT_TYPES, outTypeLabel, infieldFlyPossible, newGame, allowsFoul, newPlayer, FIELD_POSITIONS, playablePosition, positionCoverage, uncoveredPositions, attendeesOf, lastAttendees, autoLineupFrom, lineupFromPast, playErrorOf, finePlayOf, editionLabel, subRank, resultLabelOf, isIntentionalBB } from '../src/lib/model.js';
+import { RESULTS as RESULTS_FOR_OUT, OUT_TYPES, outTypeLabel, infieldFlyPossible, newGame, allowsFoul, newPlayer, FIELD_POSITIONS, playablePosition, positionCoverage, uncoveredPositions, attendeesOf, playablePlayers, lastAttendees, autoLineupFrom, lineupFromPast, playErrorOf, finePlayOf, editionLabel, subRank, resultLabelOf, isIntentionalBB } from '../src/lib/model.js';
 import { buildOppLineupRows, oppBattingByLetter, oppPitcherLetters, oppPitchingStats, oppNameOf, logTextOf, oppLettersInGame, oppBaserunning } from '../src/lib/oppBox.js';
 import { remapPlayerInGame, fillPlayerGaps } from '../src/lib/mergePlayers.js';
 import { computeBoxScore, halfPlayed } from '../src/lib/boxscore.js';
@@ -2551,6 +2551,15 @@ test('FIELD_POSITIONS: DH・打・控は選手の属性ではないので登録�
 });
 
 // ---- 今日のメンバー ----
+test('playablePlayers: 卒業・退部した人は出さない。デモの選手は、本物が1人もいないときだけ出す', () => {
+  const demo = [{ id: 'demo-p1' }, { id: 'demo-p2' }];
+  assert.deepEqual(playablePlayers(demo).map((p) => p.id), ['demo-p1', 'demo-p2'], '入れたばかりの人は、デモの選手で試せる');
+  const real = [{ id: 'a' }, { id: 'b', archivedAt: 1700000000000 }];
+  assert.deepEqual(playablePlayers([...demo, ...real]).map((p) => p.id), ['a'], '本物がいれば、デモは混ぜない');
+  assert.deepEqual(playablePlayers([...demo, real[1]]).map((p) => p.id), ['demo-p1', 'demo-p2']);
+  assert.deepEqual(playablePlayers(undefined), []);
+});
+
 test('attendeesOf: 未設定と空配列は「全員」。決めていないことと0人は別物ではない', () => {
   const ps = [{ id: 'a' }, { id: 'b' }, { id: 'c' }];
   assert.equal(attendeesOf({ attendees: null }, ps).length, 3, '古い試合は全員が来ていた扱い');
@@ -5247,6 +5256,71 @@ test('学校区分: 前の試合のプリセットは同じエディションの
   // 別のエディションのものは持ち込まない。区分の既定に戻る
   assert.equal(initialPresetIdFor('gakudo6', 'ブカツ(中高大)', 'university'), 'daigaku9');
   assert.equal(initialPresetIdFor(null, 'ブカツ(中高大)', 'junior'), 'chu7');
+});
+
+// ---- 海外のルールとソフトボール ----
+test('ルールの型: どれも番号が重ならず、日本語と英語の名前があり、数字の形が正しい', () => {
+  const ids = RULE_PRESETS.map((p) => p.id);
+  assert.equal(new Set(ids).size, ids.length);
+  for (const p of RULE_PRESETS) {
+    assert.ok(p.label && p.en, p.id);
+    assert.ok(!/[぀-ヿ一-龯]/.test(p.en), `${p.id} の英語名に日本語が混ざっている`);
+    assert.ok(p.rules.innings >= 6 && p.rules.innings <= 9, p.id);
+    // コールドは、回が進むほど小さい点差で成立する(逆だと、先の条件が意味を持たない)
+    p.rules.mercy.reduce((prev, m) => { assert.ok(!prev || (m.after > prev.after && m.diff < prev.diff), p.id); return m; }, null);
+    if (p.rules.pitchLimit) assert.ok(p.rules.pitchLimit.warnAt < p.rules.pitchLimit.perGame, p.id);
+    assert.ok(p.edition || p.region === 'softball', `${p.id}: エディションが無いのはソフトボールだけ`);
+  }
+});
+
+test('ルールの型: 日本語の画面は日本の野球が先で、アメリカの型は出さない', () => {
+  const g = presetGroups('jp');
+  assert.deepEqual(g.map((x) => x.key), ['jp', 'softball']);
+  assert.equal(g[0].presets[0].id, 'kusa7', '並びの先頭は今までと同じ');
+  assert.ok(!g.flatMap((x) => x.presets).some((p) => p.region === 'us' || p.only === 'us'));
+  assert.deepEqual(g[1].presets.map((p) => p.id), ['soft7', 'slow7']);
+});
+
+test('ルールの型: 英語の画面はアメリカの野球が先。日本の時刻の端末なら日本のまま', () => {
+  assert.equal(rulesRegion('en', 'America/Chicago'), 'us');
+  assert.equal(rulesRegion('en', 'Asia/Tokyo'), 'jp');
+  assert.equal(rulesRegion('ja', 'America/Chicago'), 'jp');
+  assert.deepEqual(presetGroups('us').map((x) => x.key), ['us', 'softball', 'jp']);
+  assert.equal(defaultPresetIdForEdition('少年野球', undefined, 'us'), 'us-ll12');
+  assert.equal(defaultPresetIdForEdition('ブカツ(中高大)', 'high', 'us'), 'us-hs7');
+  assert.equal(defaultPresetIdForEdition('ブカツ(中高大)', 'university', 'us'), 'us-adult9');
+  assert.equal(defaultPresetIdForEdition('草野球', 'kusa', 'us'), 'us-adult9');
+  // リトルリーグの1日の球数: 9〜10歳は75、11〜12歳は85
+  assert.equal(presetById('us-ll10').rules.pitchLimit.perGame, 75);
+  assert.equal(presetById('us-ll12').rules.pitchLimit.perGame, 85);
+});
+
+test('ソフトボール: 3回15点・4回10点・5回7点。延長は8回から無死二塁で、前の打者が走者になる', () => {
+  const rules = presetById('soft7').rules;
+  const g = (inning, my, opp) => ({ status: 'ongoing', isTop: true, isHome: false, inning, myScore: my, oppScore: opp, rules });
+  assert.equal(gameEndCheck(g(4, 15, 0))?.type, 'mercy', '3回を終えて15点差');
+  assert.equal(gameEndCheck(g(4, 14, 0)), null, '3回を終えて14点差は続く');
+  assert.equal(gameEndCheck(g(5, 10, 0))?.type, 'mercy');
+  assert.equal(gameEndCheck(g(6, 7, 0))?.type, 'mercy');
+  assert.equal(gameEndCheck(g(6, 6, 0)), null);
+  // 選んだだけで、延長のタイブレークまで決まっている
+  assert.deepEqual(liveFromRules(rules).tiebreak, { fromInning: 8, runners: '2', order: 'cont', outs: 0 });
+  const plan = tiebreakPlacement({
+    status: 'ongoing', inning: 8, isTop: true, isHome: false, rules, ruleChanges: [], playLogs: [], runners: {}, outs: 0,
+    batterIndex: 3, oppBatterIndex: 0, lineup: Array.from({ length: 9 }, (_, i) => ({ order: i + 1, playerId: `p${i + 1}`, position: '投' })), oppLineup: [],
+  });
+  assert.equal(plan.runners[2].playerId, 'p3', '4番から始まる回なら、3番が二塁に立つ');
+  assert.ok(!plan.runners[1] && !plan.runners[3]);
+  // 前の試合がソフトボールなら、どのエディションでもそのまま引き継ぐ
+  assert.equal(initialPresetIdFor('soft7', '少年野球'), 'soft7');
+  assert.equal(initialPresetIdFor('us-ll12', '草野球', 'kusa'), 'kusa7', '別のエディションの型は持ち込まない');
+});
+
+test('スローピッチ: 10人が守り、10人とも打つ', () => {
+  const live = liveFromRules(presetById('slow7').rules);
+  assert.equal(live.fieldCount, 10);
+  assert.deepEqual(live.allBat, { size: 10 });
+  assert.deepEqual(liveFromRules(null), { tiebreak: null, fieldCount: 9, allBat: null }, '型を選んでいなければ、ふつうの試合');
 });
 
 test('区分: エディションごとに選べるものが違う', () => {

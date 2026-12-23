@@ -7,6 +7,8 @@ import CurrentBatter from './CurrentBatter.jsx';
 import FlowLine, { FlowNow, useGameFlow } from './LiveFlow.jsx';
 import { useViewerCheer, CheerBar, CheerOverlay, CheerCounts, CheerTop, CheerPlayers, ViewerCount, playersFromLogs } from './Cheer.jsx';
 import ScoreSheetView from './ScoreSheetView.jsx';
+import GameBoxScore from './GameBoxScore.jsx';
+import Sheet from './Sheet.jsx';
 import { renderPlayLog, shownLogs } from '../lib/playLogText.js';
 import { webBaseUrl } from '../lib/webOrigin.js';
 
@@ -14,6 +16,7 @@ import { webBaseUrl } from '../lib/webOrigin.js';
 // 数秒おきに live_view(supabase/live_share.sql) を呼んで、試合の最新の状態を表示する。
 // 受け取った試合と選手はこのページのメモリにだけ置き、端末には保存しない(main.jsx で保存を止めている)。
 const POLL_MS = 4000;
+const RECENT = 15; // 最初に出すプレーの数。残りは押したら全部出る
 
 export default function LiveWatch({ token }) {
   const { state, dispatch } = useStore();
@@ -25,6 +28,8 @@ export default function LiveWatch({ token }) {
   const [status, setStatus] = useState('connecting'); // connecting | on | error | stopped
   const [at, setAt] = useState(null);
   const [sheetOpen, setSheetOpen] = useState(false); // スコアシート(読み取り専用)
+  const [boxOpen, setBoxOpen] = useState(false); // 両チームの成績(読み取り専用)
+  const [allPlays, setAllPlays] = useState(false); // 1回からの全プレーを出しているか
   const last = useRef({ gameId: null, since: 0 });
   const pickRef = useRef(null);
   pickRef.current = pick;
@@ -86,6 +91,7 @@ export default function LiveWatch({ token }) {
   const game = info?.gameId ? state.games[info.gameId] : null;
   const ongoing = game?.status === 'ongoing';
   const others = (info?.list || []).filter((g) => g.id !== info?.gameId);
+  const plays = game ? shownLogs(game) : [];
 
   return (
     <div className="watch-view">
@@ -111,10 +117,14 @@ export default function LiveWatch({ token }) {
           <Diamond game={game} onBaseTap={() => {}} />
           <CurrentBatter game={game} />
           <FlowLine game={game} flow={flow} byLog={cheer.feed?.byLog || game.cheers?.byLog || null} />
-          <button className="live-sheet-btn" onClick={() => setSheetOpen(true)}>{t('live.scoresheet')}</button>
+          {/* 全プレー・全員の成績・スコアシートは、観戦する人にそのまま見せる(お金もログインも要らない) */}
+          <div className="live-btns">
+            <button className="live-sheet-btn" onClick={() => setBoxOpen(true)}>{t('live.box')}</button>
+            <button className="live-sheet-btn" onClick={() => setSheetOpen(true)}>{t('live.scoresheet')}</button>
+          </div>
           <div className="card">
             <h2>{t('watch.playLog')}</h2>
-            {shownLogs(game).slice(-15).reverse().map((l) => (
+            {(allPlays ? [...plays] : plays.slice(-RECENT)).reverse().map((l) => (
               <div className="log-line" key={l.id}>
                 <b>{t('score.logInning', { inning: l.inning, half: t(l.isTop ? 'half.top' : 'half.bottom') })}</b>{' '}
                 {renderPlayLog(game, l, { lang, t, nameOf, edition: state.settings.edition })}
@@ -122,6 +132,11 @@ export default function LiveWatch({ token }) {
               </div>
             ))}
             {game.playLogs.length === 0 && <div className="dim small">{t('score.noPlays')}</div>}
+            {plays.length > RECENT && (
+              <button className="small live-all" onClick={() => setAllPlays((v) => !v)}>
+                {allPlays ? t('live.playsLess') : t('live.playsAll', { n: plays.length })}
+              </button>
+            )}
           </div>
         </>
       )}
@@ -141,6 +156,14 @@ export default function LiveWatch({ token }) {
       <CheerOverlay floats={cheer.floats} hype={cheer.hype} />
 
       {sheetOpen && game && <ScoreSheetView game={game} readOnly onClose={() => setSheetOpen(false)} />}
+      {boxOpen && game && (
+        <Sheet title={t('live.boxTitle')} onClose={() => setBoxOpen(false)}>
+          <GameBoxScore game={game} readOnly />
+          <div className="sheet-actions">
+            <button className="primary" onClick={() => setBoxOpen(false)}>{t('action.close')}</button>
+          </div>
+        </Sheet>
+      )}
 
       {others.length > 0 && (
         <div className="card">

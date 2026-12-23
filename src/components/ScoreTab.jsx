@@ -30,14 +30,14 @@ import { OppSubstituteSheet } from './OppOrderCard.jsx';
 import { oppNameOf, oppPositionOf, oppHasName, oppPitcherLabel } from '../lib/oppBox.js';
 import { renderPlayLog, shownLogs } from '../lib/playLogText.js';
 import GameProgressView from './GameProgressView.jsx';
-import { POSITIONS, OPP_LETTERS, resultCategory, multiOutLabel, positionLabel, attendeesOf, autoLineupFrom, isSimpleGame, gameUntouched } from '../lib/model.js';
+import { POSITIONS, OPP_LETTERS, resultCategory, multiOutLabel, positionLabel, attendeesOf, playablePlayers, autoLineupFrom, isSimpleGame, gameUntouched } from '../lib/model.js';
 import { playLabel } from '../lib/voiceParser.js';
 import { batterDrift } from '../lib/battersRebuild.js';
 import { convertMemoToPlay, guessPlayFromMemo } from '../lib/gemini.js';
 import { namesInGame } from '../lib/nameCloak.js';
 import { canWriteCloud } from '../lib/officialCloud.js';
 import { kindOf } from '../lib/editionKind.js';
-import { RULE_PRESETS, presetById, presetLabel, describeRules, initialPresetIdFor, gameEndCheck, pitchLimitCheck, timeLimitCheck, lineupSlotsFor } from '../lib/rules.js';
+import { presetById, presetGroups, presetLabel, rulesRegion, liveFromRules, describeRules, initialPresetIdFor, gameEndCheck, pitchLimitCheck, timeLimitCheck, lineupSlotsFor } from '../lib/rules.js';
 import LiveRulesSheet from './LiveRulesSheet.jsx';
 import FlowView from './FlowView.jsx';
 import ScorerPicker from './ScorerPicker.jsx';
@@ -156,10 +156,11 @@ function liveSummary(live, t) {
 }
 
 // ルール選択UI(プリセット選択+カスタム入力+説明)。作成時・変更時で共用。
-function RulePicker({ presetId, custom, edition, onPresetChange, setCustom, allowReentry, setAllowReentry }) {
+function RulePicker({ presetId, custom, live, edition, onPresetChange, setCustom, allowReentry, setAllowReentry }) {
   const t = useT();
   const { state } = useStore();
   const lang = state.settings.lang || 'ja';
+  const rules = resolveRulesFrom(presetId, custom);
   return (
     <>
       {setAllowReentry && (
@@ -173,8 +174,12 @@ function RulePicker({ presetId, custom, edition, onPresetChange, setCustom, allo
       )}
       <label className="small dim" style={{ display: 'block' }}>{t('score.rules')}</label>
       <select value={presetId} onChange={(e) => onPresetChange(e.target.value)}>
-        {RULE_PRESETS.map((p) => (
-          <option key={p.id} value={p.id}>{presetLabel(p, lang)}{p.edition === edition ? '' : ` (${lang === 'en' ? t(`edition.${p.edition}`) : p.edition})`}</option>
+        {presetGroups(rulesRegion(lang)).map((g) => (
+          <optgroup key={g.key} label={t(`score.rulesGroup.${g.key}`)}>
+            {g.presets.map((p) => (
+              <option key={p.id} value={p.id}>{presetLabel(p, lang)}{g.key !== 'jp' || p.edition === edition ? '' : ` (${t(`edition.${p.edition}`)})`}</option>
+            ))}
+          </optgroup>
         ))}
         <option value="custom">{t('score.rulesCustom')}</option>
         <option value="none">{t('score.rulesNone')}</option>
@@ -208,7 +213,7 @@ function RulePicker({ presetId, custom, edition, onPresetChange, setCustom, allo
         </div>
       )}
       <p className="small dim mt8">
-        {describeRules(resolveRulesFrom(presetId, custom), lang)}
+        {describeRules(rules ? { ...rules, ...live } : null, lang)}
         {presetId !== 'none' && <Hint>{t('score.rulesNote')}</Hint>}
       </p>
     </>
@@ -226,8 +231,8 @@ function GameSetup() {
   const [gameType, setGameType] = useState(null); // 公式戦/練習試合。既定は未指定
   const edition = state.settings.edition || '草野球';
   // ルール選択: 前回の選択を記憶(ただしエディションが一致する場合のみ)。初回はエディションの既定プリセット
-  const [presetId, setPresetId] = useState(initialPresetIdFor(
-    state.settings.lastRulePresetId, edition, kindOf(state.settings),
+  const [presetId, setPresetId] = useState(() => initialPresetIdFor(
+    state.settings.lastRulePresetId, edition, kindOf(state.settings), rulesRegion(state.settings.lang || 'ja'),
   ));
   const [custom, setCustom] = useState(EMPTY_CUSTOM);
   // リエントリー(再出場)を認める試合か。前回の選択を初期値にする
@@ -267,7 +272,8 @@ function GameSetup() {
   const [carryOver, setCarryOver] = useState(true);
   const [att, setAtt] = useState(false); // 「今日のメンバー」を開いているか
   // タイブレーク・守備人数・全員打ちは試合前に決めておける(当日その場で変わったら試合中にも変えられる)
-  const [live, setLive] = useState({ tiebreak: null, fieldCount: 9, allBat: null });
+  // ソフトボールの型は、延長のタイブレークまで決まっているので、選んだ型の中身から始める
+  const [live, setLive] = useState(() => liveFromRules(presetById(presetId)?.rules));
   const [liveOpen, setLiveOpen] = useState(false);
   const matched = pastOpponents.find((o) => o.key === normalizeName(opponent));
 
@@ -275,6 +281,7 @@ function GameSetup() {
     setPresetId(id);
     // カスタム選択時は、直前のプリセット内容を初期値として引き継ぐ
     if (id === 'custom') setCustom(customFromRules(presetById(presetId)?.rules));
+    else setLive(liveFromRules(presetById(id)?.rules));
   };
 
   // 参加メンバーを決めてから試合を作る。ここを通らないと開始しない。
@@ -368,6 +375,8 @@ function GameSetup() {
 
         <RulePicker
           presetId={presetId} custom={custom} edition={edition}
+          // くわしく付けるときは、すぐ下の「試合中のルール」に同じことが出るので、ここでは繰り返さない
+          live={recordMode === 'detail' ? liveFromRules(null) : live}
           onPresetChange={onPresetChange} setCustom={setCustom}
           allowReentry={allowReentry} setAllowReentry={recordMode === 'detail' ? setAllowReentry : null}
         />
@@ -936,9 +945,9 @@ export default function ScoreTab() {
     if (pid) dispatch({ type: 'SET_PITCHER', gameId: game.id, playerId: pid, label: t('pt.starterLog', { name: nameOf(pid) }) });
   };
   const quickLineup = () => {
-    const active = state.players.filter((p) => !p.id.startsWith('demo-'));
-    const here = attendeesOf(game, active.length ? active : state.players);
-    const pool = here.length ? here : state.players;
+    const roster = playablePlayers(state.players);
+    const here = attendeesOf(game, roster);
+    const pool = here.length ? here : roster;
     // 全員打ちなら打順は9人より多い。守備に付かない人は「控」ではなく「打」
     const max = lineupSlotsFor(game, pool.length);
     const { lineup } = autoLineupFrom(pool, { max, benchPosition: max > 9 ? '打' : '控' });

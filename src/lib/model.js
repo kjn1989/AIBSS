@@ -265,6 +265,15 @@ export function newPlayer(name, number = '', opts = {}) {
   };
 }
 
+// 試合に出せる選手。卒業・退部した人は出さない。
+// デモの選手は、本物が1人も登録されていないとき(入れたばかりの人が、デモで試しているとき)だけ出す。
+// 画面ごとに決めると「出席者は12人、打順の画面では0人」のように食い違うので、ここだけで決める
+export function playablePlayers(players) {
+  const active = (players || []).filter((p) => p && !p.archivedAt);
+  const real = active.filter((p) => !isDemo(p));
+  return real.length ? real : active;
+}
+
 // その試合に来ているメンバーだけを返す。
 // 参加メンバーを記録していない試合(この項目より前のデータ)は、全員が来ていた扱い。
 // 空配列は「1人も来ていない」ではなく「まだ決めていない」なので、これも全員扱いにする。

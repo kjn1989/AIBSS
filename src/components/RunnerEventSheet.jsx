@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import Sheet from './Sheet.jsx';
 import { useStore, useT, usePlayerName, isMyTeamBatting } from '../state/store.jsx';
+import { playablePlayers } from '../lib/model.js';
 
 // 塁タップで開く走者イベントシート
 // 盗塁・盗塁死・暴投・捕逸・牽制死などの簡易パターンをワンタップ反映
@@ -119,8 +120,8 @@ export default function RunnerEventSheet({ game, base, onClose, onPinchRunner, o
             <div className="mb8">
               <p className="small dim">{t('runner.courtesyHint', { name })}</p>
               <div className="grid2">
-                {state.players
-                  .filter((p) => !p.id.startsWith('demo-') && ![1, 2, 3].some((b) => game.runners[b]?.playerId === p.id))
+                {playablePlayers(state.players)
+                  .filter((p) => ![1, 2, 3].some((b) => game.runners[b]?.playerId === p.id))
                   .map((p) => (
                     <button
                       key={p.id}

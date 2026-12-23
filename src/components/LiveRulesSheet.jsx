@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { useStore, useT } from '../state/store.jsx';
-import { attendeesOf } from '../lib/model.js';
+import { attendeesOf, playablePlayers } from '../lib/model.js';
 import {
   currentRules, diffLiveRules, describeRulePatch, runnersPlaced, DEFAULT_TIEBREAK, lineupSlotsFor,
   FIELD_COUNT_MIN, FIELD_COUNT_MAX, ALL_BAT_MIN, ALL_BAT_MAX,
@@ -116,7 +116,7 @@ export default function LiveRulesSheet({ game, draft, onDraft, onClose, defaultI
   };
 
   // 全員打ちにしたとき、打順に足りるのは何人か。宣言だけして打順が9人のままにはしない
-  const here = game ? attendeesOf(game, (state.players || []).filter((p) => !p.archived)) : [];
+  const here = game ? attendeesOf(game, playablePlayers(state.players)) : [];
   const inLineup = new Set((game?.lineup || []).map((l) => l.playerId).filter(Boolean));
   const willAdd = allBat && game
     ? Math.max(0, Math.min(

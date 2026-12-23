@@ -2758,6 +2758,15 @@ html[data-outdoor] .app-header .outdoor-toggle.on { background: #1f6feb; border-
 .live-qr .small { color: #4d5b53; text-align: center; }
 
 .live-sheet-btn { width: 100%; margin: 10px 0; min-height: 52px; font-weight: 700; }
+.live-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 10px 0; }
+.live-btns .live-sheet-btn { margin: 0; padding: 0 8px; }
+.live-all { width: 100%; min-height: 44px; margin-top: 10px; }
+
+/* 海外の人の最初の1回「何をしますか？」 */
+.region-pick { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
+.region-pick button { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 52px; padding: 8px 16px; text-align: left; }
+.region-pick b { font-size: 16px; }
+.region-pick span { color: var(--text-dim); font-size: 14px; white-space: nowrap; }
 
 /* 観戦ページの「試合の流れ」(LiveFlow.jsx)。帯(lf-now) = いま、線(live-flow) = ここまで */
 .lf-now { margin: 8px 0; padding: 9px 12px 7px; }

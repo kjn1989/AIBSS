@@ -201,11 +201,19 @@ try {
   ok('三振で、流れが下がる', (await bar())[0] < w1[0] && /▼\d+%[\s\S]*井上/.test(await v.locator('.lf-last').innerText()), `${JSON.stringify(await bar())} ${await v.locator('.lf-last').innerText()}`);
 
   // ---- 観戦ページからスコアシートが見られる(読み取り専用) ----
-  await v.click('button:has-text("スコアシートを見る")'); await v.waitForTimeout(800);
+  await v.click('.live-btns button:has-text("スコアシート")'); await v.waitForTimeout(800);
   const sheetTxt = await v.locator('.scoresheet-root').innerText();
   ok('スコアシートが開き、記録した打者が出る', sheetTxt.includes('青木'), sheetTxt.slice(0, 200));
   ok('スコアシートに「修正する」が出ない', (await v.locator('button:has-text("修正する")').count()) === 0);
   await v.click('.fullscreen-header button:has-text("戻る")'); await v.waitForTimeout(400);
+
+  // ---- 観戦ページから、全員の成績が見られる(読み取り専用。お金もログインも要らない) ----
+  await v.click('.live-btns button:has-text("全員の成績")'); await v.waitForTimeout(500);
+  const boxTxt = await v.locator('.sheet').innerText();
+  ok('成績の一覧に、打った選手の成績が出る', /青木[^上]*1打数 1安打/.test(boxTxt) && /井上[^田]*1打数 0安打/.test(boxTxt), JSON.stringify(boxTxt.slice(0, 300)));
+  ok('観戦では、名前を書き換える入口も、その説明も出ない', (await v.locator('.sheet .bx-edit, .sheet .opp-name-btn, .sheet button.bx-card').count()) === 0 && !boxTxt.includes('タップ'), boxTxt.slice(0, 300));
+  await v.click('.sheet-actions button:has-text("閉じる")');
+  await v.waitForTimeout(400);
 
   // ---- 観戦ページは何も保存しない ----
   const stored = await v.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('bbscorer.v1.profile.')).map((k) => localStorage.getItem(k).includes('バンコクFC')));
@@ -271,6 +279,15 @@ try {
   cloud.token = 'tok' + 'y'.repeat(40);
   await v.goto(`${URL_}?live=${cloud.token}`, { waitUntil: 'load' }); await v.waitForTimeout(2500);
   ok('終わった試合は、確率の帯を出さず、流れの線だけを残す', (await v.locator('.lf-bar').count()) === 0 && (await v.locator('.lf-line').count()) === 1 && (await v.locator('.lf-line text.cheer').count()) === 1, await v.locator('.live-flow').innerText().catch(() => 'なし'));
+
+  // ---- 長い試合: はじめは最近の15件。押すと1回からの全プレーが出る ----
+  const base = saved.playLogs.find((l) => l.kind === 'atbat');
+  cloud.game.set(saved.id, { ...saved, playLogs: Array.from({ length: 22 }, (_, i) => ({ ...base, id: `long-${i}`, inning: 1 + Math.floor(i / 4) })), updatedAt: Date.now() + 1000 });
+  await v.goto(`${URL_}?live=${cloud.token}`, { waitUntil: 'load' }); await v.waitForTimeout(2500);
+  ok('はじめは最近の15件だけ出る', (await v.locator('.log-line').count()) === 15, String(await v.locator('.log-line').count()));
+  await v.click('button:has-text("すべてのプレーを見る(22)")'); await v.waitForTimeout(300);
+  ok('押すと、22件すべてが出る', (await v.locator('.log-line').count()) === 22, String(await v.locator('.log-line').count()));
+  ok('いちばん下が1回のプレーになる', (await v.locator('.log-line').last().innerText()).startsWith('1回'), await v.locator('.log-line').last().innerText());
 
 } catch (e) {
   console.log('ERROR:', e.message); fail++;

@@ -61,7 +61,91 @@ export const RULE_PRESETS = [
     rules: { innings: 9, mercy: [{ after: 5, diff: 10 }, { after: 7, diff: 7 }], pitchLimit: null, timeLimitMin: null },
   },
   { id: 'daigaku9', label: '大学 9回制', en: 'Univ 9-inn', edition: 'ブカツ(中高大)', rules: { innings: 9, mercy: [], pitchLimit: null, timeLimitMin: null } },
+
+  // ---- ソフトボール(region: 'softball')。どのエディションからでも選べるので edition は持たない ----
+  // 7回制。延長は8回から無死二塁のタイブレーク。得点差は 3回15点・4回10点・5回以降7点
+  // (日本ソフトボール協会のルールに準ずる大会と、アジア競技大会の大会規程が同じ数字)
+  {
+    id: 'soft7', label: 'ソフトボール 7回制', en: 'Fastpitch · 7 inn (15/10/7 run rule)', region: 'softball',
+    rules: {
+      innings: 7, mercy: [{ after: 3, diff: 15 }, { after: 4, diff: 10 }, { after: 5, diff: 7 }], pitchLimit: null, timeLimitMin: null,
+      tiebreak: { fromInning: 8, runners: '2', order: 'cont', outs: 0 },
+    },
+  },
+  {
+    // アメリカのファストピッチの大会で多い 12/10/8
+    id: 'soft7-us', label: 'ソフトボール 7回制(アメリカ)', en: 'Fastpitch · 7 inn (12/10/8 run rule)', region: 'softball', only: 'us',
+    rules: {
+      innings: 7, mercy: [{ after: 3, diff: 12 }, { after: 4, diff: 10 }, { after: 5, diff: 8 }], pitchLimit: null, timeLimitMin: null,
+      tiebreak: { fromInning: 8, runners: '2', order: 'cont', outs: 0 },
+    },
+  },
+  {
+    // スローピッチは守りが10人。10人とも打順に入る。1時間で切るリーグが多い
+    id: 'slow7', label: 'スローピッチ 7回制・60分(10人)', en: 'Slow-pitch · 7 inn (10 players)', region: 'softball',
+    rules: {
+      innings: 7, mercy: [{ after: 4, diff: 15 }, { after: 5, diff: 10 }], pitchLimit: null, timeLimitMin: 60,
+      fieldCount: 10, allBat: { size: 10 },
+    },
+  },
+
+  // ---- アメリカの野球(region: 'us')。英語の画面でだけ出す ----
+  {
+    id: 'us-ll12', label: 'リトルリーグ 11〜12歳', en: 'Little League 11–12 · 6 inn · 85 pitches', edition: '少年野球', region: 'us',
+    rules: { innings: 6, mercy: [{ after: 3, diff: 15 }, { after: 4, diff: 10 }], pitchLimit: { perGame: 85, warnAt: 75 }, timeLimitMin: null },
+  },
+  {
+    id: 'us-ll10', label: 'リトルリーグ 9〜10歳', en: 'Little League 9–10 · 6 inn · 75 pitches', edition: '少年野球', region: 'us',
+    rules: { innings: 6, mercy: [{ after: 3, diff: 15 }, { after: 4, diff: 10 }], pitchLimit: { perGame: 75, warnAt: 65 }, timeLimitMin: null },
+  },
+  {
+    id: 'us-travel', label: 'トラベルボール', en: 'Travel ball · 7 inn (12/10/8 run rule)', edition: '少年野球', region: 'us',
+    rules: { innings: 7, mercy: [{ after: 3, diff: 12 }, { after: 4, diff: 10 }, { after: 5, diff: 8 }], pitchLimit: null, timeLimitMin: null },
+  },
+  {
+    // 10点差のコールドは州の協会が採用するかを決める(テキサス・フロリダ・ニュージャージーなどは採用)
+    id: 'us-hs7', label: '高校(アメリカ)', en: 'High school · 7 inn (10-run rule after 5)', edition: 'ブカツ(中高大)', region: 'us',
+    rules: { innings: 7, mercy: [{ after: 5, diff: 10 }], pitchLimit: null, timeLimitMin: null },
+  },
+  {
+    id: 'us-adult9', label: '大人のリーグ 9回制(アメリカ)', en: 'Adult league / college · 9 inn', edition: '草野球', region: 'us',
+    rules: { innings: 9, mercy: [], pitchLimit: null, timeLimitMin: null },
+  },
+  {
+    id: 'us-adult7', label: '大人のリーグ 7回制(アメリカ)', en: 'Adult league · 7 inn', edition: '草野球', region: 'us',
+    rules: { innings: 7, mercy: [], pitchLimit: null, timeLimitMin: null },
+  },
 ];
+
+// どの国のルールを先に出すか。英語の画面でも、日本の時刻で動いている端末なら日本のルールのまま
+export function rulesRegion(lang, timeZone) {
+  let tz = timeZone;
+  if (tz === undefined) { try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone; } catch { tz = ''; } }
+  return lang === 'en' && tz !== 'Asia/Tokyo' ? 'us' : 'jp';
+}
+
+// 選ぶときの並び。その国の野球 → ソフトボール → (英語なら)日本の野球
+export function presetGroups(region = 'jp') {
+  const of = (r) => RULE_PRESETS.filter((p) => (p.region || 'jp') === r && (!p.only || p.only === region));
+  const groups = region === 'us'
+    ? [{ key: 'us', presets: of('us') }, { key: 'softball', presets: of('softball') }, { key: 'jp', presets: of('jp') }]
+    : [{ key: 'jp', presets: of('jp') }, { key: 'softball', presets: of('softball') }];
+  return groups;
+}
+
+// 海外の人が最初に1回だけ押す「何をしますか？」。押した答えで、エディションと最初の試合のルールが決まる
+export const US_STARTS = [
+  { key: 'youth', preset: 'us-ll12', patch: { edition: '少年野球' } },
+  { key: 'high', preset: 'us-hs7', patch: { edition: 'ブカツ(中高大)', schoolType: 'high' } },
+  { key: 'adult', preset: 'us-adult9', patch: { edition: '草野球' } },
+  { key: 'fast', preset: 'soft7-us', patch: {} },
+  { key: 'slow', preset: 'slow7', patch: {} },
+];
+
+// ルールの型が持っている、試合中にも変えられる分(タイブレーク・守備人数・全員打ち)。無いものは「ふつう」
+export function liveFromRules(rules) {
+  return { tiebreak: rules?.tiebreak || null, fieldCount: rules?.fieldCount || 9, allBat: rules?.allBat || null };
+}
 
 export function presetById(id) {
   return RULE_PRESETS.find((p) => p.id === id) || null;
@@ -180,8 +264,8 @@ export function describeRulePatch(patch = {}, lang = 'ja') {
   }
   if ('allBat' in patch) {
     parts.push(patch.allBat
-      ? (en ? `Bat-around lineup of ${patch.allBat.size}` : `全員打ち ${patch.allBat.size}人打順`)
-      : (en ? 'Bat-around off' : '全員打ちをやめた'));
+      ? (en ? `Everyone bats (${patch.allBat.size} in the order)` : `全員打ち ${patch.allBat.size}人打順`)
+      : (en ? 'Everyone bats: off' : '全員打ちをやめた'));
   }
   return parts.join(en ? ' / ' : '／');
 }
@@ -210,7 +294,11 @@ export function presetLabel(p, lang) {
 
 // ブカツは中学・高校・大学で回数もコールドも球数制限も違う。
 // 学校区分を決めてあるなら、そこから既定を選ぶ(毎回選び直さずに済む)。
-export function defaultPresetIdForEdition(edition, kind) {
+export function defaultPresetIdForEdition(edition, kind, region = 'jp') {
+  if (region === 'us') {
+    if (edition === 'ブカツ(中高大)') return kind === 'university' ? 'us-adult9' : 'us-hs7';
+    return edition === '少年野球' ? 'us-ll12' : 'us-adult9';
+  }
   if (edition === 'ブカツ(中高大)') {
     return { junior: 'chu7', high: 'koko9', university: 'daigaku9' }[kind] || 'koko9';
   }
@@ -222,12 +310,13 @@ export function defaultPresetIdForEdition(edition, kind) {
 // 記憶したプリセットは「同じエディションのプリセット」か「明示指定(custom/none)」の場合のみ
 // 引き継ぎ、それ以外はエディションの既定に戻す。
 // (例: 草野球の試合に、以前使った学童の球数制限が漏れて付くのを防ぐ)
-export function initialPresetIdFor(lastId, edition, kind) {
-  if (!lastId) return defaultPresetIdForEdition(edition, kind);
+// ソフトボールはエディションを持たないので、選んだチームではそのまま引き継ぐ。
+export function initialPresetIdFor(lastId, edition, kind, region = 'jp') {
+  if (!lastId) return defaultPresetIdForEdition(edition, kind, region);
   if (lastId === 'custom' || lastId === 'none') return lastId;
   const p = presetById(lastId);
-  if (p && p.edition === edition) return lastId;
-  return defaultPresetIdForEdition(edition, kind);
+  if (p && (p.region === 'softball' || p.edition === edition)) return lastId;
+  return defaultPresetIdForEdition(edition, kind, region);
 }
 
 // ルール内容の1行説明(選択UI・確認表示用)。lang='en'で英語表記。
@@ -240,7 +329,7 @@ export function describeRules(rules, lang = 'ja') {
   if (rules.pitchLimit?.perGame) parts.push(en ? `${rules.pitchLimit.perGame}-pitch limit` : `球数${rules.pitchLimit.perGame}球制限`);
   if (rules.tiebreak) parts.push(en ? `tiebreak from ${rules.tiebreak.fromInning}` : `${rules.tiebreak.fromInning}回からタイブレーク`);
   if (rules.fieldCount && rules.fieldCount !== 9) parts.push(en ? `${rules.fieldCount} fielders` : `守備${rules.fieldCount}人`);
-  if (rules.allBat) parts.push(en ? `bat-around ${rules.allBat.size}` : `全員打ち${rules.allBat.size}人`);
+  if (rules.allBat) parts.push(en ? `${rules.allBat.size} batters` : `全員打ち${rules.allBat.size}人`);
   return parts.join(en ? ' · ' : '・');
 }
 

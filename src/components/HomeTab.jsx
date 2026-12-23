@@ -3,6 +3,7 @@ import { useStore, useT } from '../state/store.jsx';
 import { currentYear, labelOfYear, DEFAULT_YEAR_START_MONTH } from '../lib/year.js';
 import { yearSummary } from '../lib/yearArchive.js';
 import { kindOf, kindPatch, DEFAULT_ADULT_TYPE } from '../lib/editionKind.js';
+import { rulesRegion, US_STARTS, presetById } from '../lib/rules.js';
 import YearCloseView from './YearCloseView.jsx';
 import ProvisionalNames from './ProvisionalNames.jsx';
 
@@ -126,7 +127,22 @@ export default function HomeTab({ onNavigate }) {
 
       {/* 日本の既定のまま始めようとしている海外のチームに、1回だけ選ばせる。
           「設定を見に行け」ではなく、ここで押せば終わる形にする */}
-      {needsRegionSetup && (
+      {needsRegionSetup && rulesRegion(lang) === 'us' && (
+        <div className="card region-setup">
+          <h2>{t('region.usTitle')}</h2>
+          <p className="small">{t('region.usBody')}</p>
+          <div className="region-pick">
+            {US_STARTS.map((s) => (
+              <button key={s.key} onClick={() => dispatch({ type: 'UPDATE_SETTINGS', patch: { ...s.patch, lastRulePresetId: s.preset, regionSetupDone: true } })}>
+                <b>{t(`region.us.${s.key}`)}</b>
+                <span>{t('region.inn', { n: presetById(s.preset).rules.innings })}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+      {/* 英語の画面でも、日本にいるチームは日本のルールのまま。回数だけを聞く */}
+      {needsRegionSetup && rulesRegion(lang) !== 'us' && (
         <div className="card region-setup">
           <h2>{t('region.title')}</h2>
           <p className="small">{t('region.body')}</p>
