@@ -96,6 +96,7 @@ A pinch hitter or a new pitcher takes three taps: pick two players, confirm. Sen
 ■ 来られない人も、その場で応援
 ・観戦リンクを送るだけ。見る人は、アプリも登録もいりません
 ・得点、走者、打席の結果、試合の流れが、記録に合わせて画面に出ます
+・両チーム全員の成績、1回からの全プレー、スコアシートも見られます
 ・応援スタンプは、その選手への応援として、試合結果に残ります
 
 
@@ -116,6 +117,7 @@ A pinch hitter or a new pitcher takes three taps: pick two players, confirm. Sen
 ・電波がなくても記録できます
 ・名簿は、連絡用の文章を貼り付けるだけ。打順と守備位置を読み取ります
 ・1球ずつ付ける「くわしく」と、結果だけを付ける「かんたん」を選べます
+・野球とソフトボールのルールの型を用意（回数、コールド、タイブレーク、球数と時間の制限）。試合ごとに変えられます
 ・日なたで見やすい明るい画面に、1回押すだけで切り替わります
 
 
@@ -156,6 +158,7 @@ The nine players in the field and everyone on the bench are on one screen. Tap t
 FRIENDS CAN CHEER FROM ANYWHERE
 • Just send a watch link. No app or sign-up needed to watch
 • The score, runners, results and the flow of the game appear as you record them
+• The box score for both teams, every play and the score sheet are there too
 • Cheers are saved with the game, player by player
 
 
@@ -176,6 +179,7 @@ BUILT FOR THE BALLPARK
 • Works with no signal
 • Paste a roster message and the app reads the batting order and positions
 • Score every pitch, or only the results
+• Rule presets for baseball and softball: innings, run rule, extra-inning runner, pitch and time limits. Change them for any game
 • One tap switches to a bright screen for sunlight
 
 
@@ -237,7 +241,7 @@ scorebook,scorekeeper,box score,lineup,batting,pitching,stats,amateur,youth,leag
 AI-BASE DIAMOND is a scorekeeping app for amateur baseball teams. It works offline and without an account. No purchases, no ads, no tracking.
 
 TRY IT WITHOUT SIGNING IN (about 3 minutes)
-1. On the first screen tap "まずはデモデータで試してみる" / "Try it with demo data first". Three finished sample games are added.
+1. If the first screen asks "What do you play?", tap any answer (it only sets the default rules). Then tap "まずはデモデータで試してみる" / "Try it with demo data first". Three finished sample games are added.
 2. Results tab (試合結果) > "スコアシートを開く・直す" / "Open & edit score sheet" > "PDF" at the top. The PDF is created on the device and opens in the share sheet.
 3. Results tab > "試合の流れを見る" / "See the game flow". This shows the win-chance line.
 4. Score tab (スコア入力) > choose "くわしく" / "Detailed" > type any opponent > Start Game > Start with these 12 > "登録選手から打順を自動セット" / "Auto-set lineup from players".
@@ -308,16 +312,23 @@ AI に送る内容は、利用者が自分のキーで Google に送るもので
 | 欄 | 入れるもの |
 |---|---|
 | 価格 | 無料(App 内課金なし) |
-| 配信する国・地域 | 最初は **日本** と、使ってもらいたい **アジアの国・地域**(フィリピン、タイ、ベトナム、台湾、香港、シンガポール、インドネシア、マレーシア、カンボジア、ミャンマー、韓国など) |
+| 配信する国・地域 | 日本 |
+| | アジア: フィリピン、タイ、ベトナム、台湾、香港、シンガポール、インドネシア、マレーシア、カンボジア、ミャンマー、韓国 |
+| | カナダ、オーストラリア、ニュージーランド |
+
+評価は国ごとに別なので、日本の評価に響かずに英語版を試せます。英語が通じて、野球のスコアアプリがまだ広まっていないフィリピンが、海外の最初の目標です。
 
 最初の版では外しておく所と、その理由。どこも、あとからいつでも足せます。
 
-| 外す所 | 理由 |
-|---|---|
-| 米国 | テキサス州(2026年6月4日〜)、ユタ州、ルイジアナ州で、アプリ側にも年齢の確認などの対応が求められている([Apple 6/3の告知](https://developer.apple.com/news/?id=sg176nne)、[2/24の告知](https://developer.apple.com/news/?id=f5zj08ey)) |
-| ブラジル | 同じく年齢の確認([2/24の告知](https://developer.apple.com/news/?id=f5zj08ey)) |
-| EU・EEA・英国・スイス | Gemini の無料のキーが使えない地域([Google の規約](https://ai.google.dev/gemini-api/terms))。EU では、さらに「取引業者かどうか」の届け出が要る |
-| 中国本土 | 現地の届け出番号(ICP)が要る |
+| 外す所 | いつ足すか | 理由 |
+|---|---|---|
+| 米国 | 2027年2月末まで(春のシーズン前) | テキサス州(2026年6月4日〜)、ユタ州(5月6日〜)、ルイジアナ州(7月1日〜)で、アプリ側にも年齢の確認や保護者の同意への対応が求められている([Apple 6/3の告知](https://developer.apple.com/news/?id=sg176nne)、[2/24の告知](https://developer.apple.com/news/?id=f5zj08ey))。ストアは州ごとには分けられない |
+| 中南米(メキシコ、ドミニカ共和国など) | スペイン語を足すとき | 首位のアプリも英語だけなので、言葉をそろえてから出すほうが勝てる |
+| ブラジル | 米国と同じ対応のあと | 年齢の確認([2/24の告知](https://developer.apple.com/news/?id=f5zj08ey)) |
+| EU・EEA・英国・スイス | 未定 | Gemini の無料のキーが使えない地域([Google の規約](https://ai.google.dev/gemini-api/terms))。EU では、さらに「取引業者かどうか」の届け出が要り、業者に当たると住所や電話がストアに出る |
+| 中国本土 | 未定 | 現地の届け出番号(ICP)が要る |
+
+韓国の追加情報(事業者番号など)は、韓国に拠点がある開発者だけが対象です([Apple の説明](https://developer.apple.com/help/app-store-connect/manage-compliance-information/manage-korea-compliance-information/))。
 
 ---
 
@@ -326,4 +337,6 @@ AI に送る内容は、利用者が自分のキーで Google に送るもので
 - **「ずっと無料」とは書かない**。のちに一部を有料にするとき、「急に有料になった」という低評価の元になる
   (ほかの野球アプリのレビューに、実際に多い)。
 - ほかのアプリやサービスの名前、選手個人の名前、球団名は書かない。
-- 「早稲田式」「ソフトボールの公式記録」には対応していないので、書かない。
+- 「早稲田式」には対応していないので、書かない。
+- **ソフトボールは「ルールの型」まで**。投手以外に付くDH(DP/FLEX)と、10人目の守備位置の名前がまだ無い。それ以上に対応していると読める書き方はしない
+  (検索キーワードにも入れない)。

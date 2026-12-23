@@ -16,8 +16,11 @@ test('文面: 値段・ほかのサービスの名前・対応していないも
   const blocks = readBlocks(read('docs/app-store-listing.md'));
   assert.deepEqual(blocks.map((b) => b.id).sort(), [...EXPECTED].sort());
   for (const b of blocks.filter((x) => !x.id.endsWith('.review'))) {
-    assert.doesNotMatch(b.text, /無料|0円|\bfree\b|instagram|早稲田|ソフトボール|softball|大谷|最高|no\.? ?1\b|日本一/i, b.id);
+    assert.doesNotMatch(b.text, /無料|0円|\bfree\b|instagram|早稲田|大谷|最高|no\.? ?1\b|日本一/i, b.id);
     assert.doesNotMatch(b.text, /LINE|X\(|Twitter/, b.id); // 「勝つ確率の line」と混ざるので、大文字だけ
+    // ソフトボールは「ルールの型」まで。投手以外に付くDH(DP/FLEX)と10人目の守備位置の名前が無いので、
+    // ルールの話のほかでは書かない(検索キーワードにも入れない)
+    for (const l of b.text.split('\n')) if (/ソフトボール|softball/i.test(l)) assert.match(l, /ルールの型|rule presets/i, `${b.id}: ${l}`);
   }
 });
 

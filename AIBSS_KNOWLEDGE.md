@@ -2,18 +2,18 @@
 
 > このプロジェクトを引き継ぐ人(別のAIセッション / 開発者)のための知識集約。
 > 「何ができるか」だけでなく「なぜそうしたか」を残すことを優先している。
-> 最終更新: 2026-09-11(英語対応の完了時点)
+> 最終更新: 2026-12-24(App Store 申請の直前)
 
 ---
 
 ## 0. いま何が起きているか(最初に読む)
 
-- 本体は**完成して動いている**。https://aibss.vercel.app で稼働中、`main` へのpushでVercelが自動デプロイ。
-- **ストア申請の準備中**。Capacitorでネイティブ化済み(`ios/` `android/`)。プライバシーポリシー・
-  プライバシーマニフェスト・アカウント削除は実装済み。残りは §10 を参照。
-- **フィリピン代表チームでの利用が検討されている**。**英語対応は完了した**(§9)。
-  残っているのは音声認識エンジンの英語版だけで、これは翻訳ではなく新規開発。
-  英語でもテキスト入力で全機能が使える。
+- 本体は**動いている**。https://aibss.vercel.app 。`main` への push で Vercel が自動デプロイ。
+- **App Store 申請の直前**。残りは Apple の開発者登録・問い合わせ先・本物の iPhone での確認(§10)。
+  手順は `docs/mobile-build.md`、文面と質問への答えは `docs/app-store-listing.md`。足りないものは `npm run store:check` が一覧で出す。
+- いちばんの売りは**選手交代の速さ**(§2「交代ボード」)。次が**登録なしの観戦と応援**。ここを遅く・分かりにくくする変更はしない。
+- **音声入力は v1.0 で外した**。コードは残してある(§8)。
+- 海外へも出す。英語の画面は完了(§9)。最初に試す国はフィリピン、アメリカは年齢確認の対応を入れてから。
 
 ---
 
@@ -50,8 +50,8 @@ AI機能の可否**に波及する。区分の保存先が `settings.schoolType`
 ### 基本ワークフロー
 
 設定タブで選手登録 → スコア入力タブで試合開始(ルールプリセット選択)→ 打順セット →
-1球単位 or 結果だけをタップ/音声で記録 → 試合終了 → 成績タブでランキング・個人ページ →
-ハイライト画像/AIスポーツ新聞/CSVで共有。
+1球単位 or 結果だけをタップで記録 → 試合終了 → 成績タブでランキング・個人ページ →
+ハイライト画像/スコアシートのPDF/AIスポーツ新聞/CSVで共有。
 
 タブは5つ: 🏆ホーム / ⚾スコア入力 / 📋オーダー / 📊成績 / 🏟️試合結果。
 
@@ -84,9 +84,28 @@ AI機能の可否**に波及する。区分の保存先が `settings.schoolType`
   (四球=4球、三振=3球)
 - **走者**: ダイヤモンドの塁をタップして盗塁/盗塁死/暴投/捕逸/牽制死/進塁を記録。
   打席確定時は `moves: [{from, to}]` でまとめて適用(4=生還)。3塁走者から順に処理
-- **交代**: 代打・代走・守備交代・投手交代・再出場警告(公式ルールでは再出場不可という
-  注意表示のみ。記録は続行できる)
+- **交代**: 下の「交代ボード」。再出場は警告を出すだけで、記録は続行できる
 - **DH制**: 指名打者を使う場合も、投手は守備位置の選択肢に出る
+
+### 交代ボード(`SubBoard.jsx` / `src/lib/subBoard.js`)
+
+代打・代走・守備交代・投手交代・DH解除を、**1枚の画面と1つの操作**にまとめた。
+操作は「**2人を順に押すと入れ替わる**」だけで、どちらを先に押しても同じ。
+
+- 組み合わせで意味が決まる(`subBoard.js` の冒頭に一覧)。打順+控え=交代、打順+打順=守備位置の入れ替え、
+  打順の外の投手+控え=投手交代、打順の外の投手+打順=DH解除、空いた守備位置+選手=そこに就く
+- **入れ替えしか無いので、「同じ守備位置に2人」「同じ人が2つの打順に」は作れない**。入力の検査で防ぐのではなく、形で防ぐ
+- 決定するまで試合のデータは変えない(下書き `draftFrom`)。決定で `LINEUP_CHANGES` を**1回だけ**送るので、何人替えても取り消しは1回
+- 打順は変わらない。打順の間違いを直すのは別の道具(下の「試合中の打順修正」)
+- 開く入口で最初の1人を選んでおく(打者の横の「交代」=いまの打者、投手の横=いまの投手)。**代打と投手交代は3回**で終わる
+- `sayLines` が、決める前に内容を文章で出す。「球審に見せる」も同じ文
+- 守備につくたびに `DefenseConfirmSheet` で守備位置を確認する(代打・代走のあとは必ず)
+- 見た目は独自に作ってある。ほかのゲームの絵・色・配置は使わない(§7)
+- テストは `tests/substitution.mjs`(計算)と `tests/subs.e2e.mjs`・`realsub.e2e.mjs`・`dh.e2e.mjs`(画面)
+
+**試合に出せる選手**は `playablePlayers(players)`(model.js)で決める。卒業・退部した人(`archivedAt`)を除き、
+本物の選手が1人でもいればデモの選手も除く。**画面ごとに自分で絞らないこと**(以前は画面によって人数が違い、
+デモで試している人の打順の画面だけ0人になっていた)。
 
 ### ひとつのプレイに複数の記録が付く場合
 
@@ -119,15 +138,10 @@ AI機能の可否**に波及する。区分の保存先が `settings.schoolType`
 相手打者の結果も同じResultPadで記録し、自チーム投手の成績に反映される。
 継投を跨ぐ失点は「責任投手ダイアログ」で帰属先を選ぶ。
 
-### 音声入力
+### 音声入力(v1.0 で外した)
 
-「中堅に単打」「四球」「盗塁成功」等の**日本語**実況をオフラインのルールエンジン
-(`src/lib/voiceParser.js`)が解釈し、信頼度付きの確認カードを表示 → タップで確定。
-低信頼時のみ任意でGeminiによるLLM解釈を併用(設定でAPIキー)。
-常時リスニングモードあり(`continuousSpeech.js`。2.5秒のオプトアウト猶予で自動確定)。
-
-ネイティブアプリ版はOSの認識器(`@capgo/capacitor-speech-recognition`)を `lib/nativeSpeech.js` 経由で使う
-(§8のハマりどころを必ず読むこと)。
+試合では記録係が手で押していた。騒がしいグラウンドでの聞き取りと、マイクの許可で増える審査の手間に見合わない。
+コードは残してあるが、画面からは呼ばない。戻す手順は `docs/mobile-build.md` の最後、ハマりどころは §8。
 
 ### かんたん記録(`game.recordMode === 'simple'`)
 
@@ -160,6 +174,10 @@ e2e は `tests/simple.e2e.mjs`。既存の e2e は「くわしく」を押して
   **実 Postgres 16(auth.uid() と anon/authenticated を模した)で、権限・漏洩・止める動作を確認済み**
 - **クライアント**: `officialCloud.js` の `liveShare*` / `fetchLive`、観戦ページ `LiveWatch.jsx`(4秒ごとのポーリング。
   anon は Realtime を購読できないため)、作る口 `LiveLinkPanel.jsx`(クラウドのカードと、スコア入力の「📺 観戦リンク」)
+- **見えるもの**: 得点・走者・打席ごとの速報、直近15のプレー(ボタンで1回から全部)、両チーム全員の成績(`GameBoxScore` の `readOnly`)、
+  スコアシート、試合の流れ(`LiveFlow.jsx`)、応援。**お金を取らないと決めている所**なので、ここに制限を足さない
+- 応援は `supabase/live_cheer.sql`。決まった5種類のスタンプだけで、文章は送れない。試合結果に残る(`cheerSummary.js`)
+- ⚠️ 名前はそのまま見える。子どもの名前を隠す設定は、サーバー側(`live_view`)から直す必要がある(§12)
 - **観戦ページは何も保存しない**: `main.jsx` が `?live=` のとき `window.__AIBSS_NO_PERSIST__` を立て、`persist()` と
   チーム登録の書き換えを止める(この端末に自分のチームがあっても混ぜない)
 - リンクは1チーム1本で、そのチームの全試合(最新20件)が見える。止めると即無効。作り直せば別のリンク
@@ -217,9 +235,13 @@ RISP・進塁打・クラッチ判定・流れの計算はすべてこのスナ�
 
 ### 試合ルールエンジン(`src/lib/rules.js`)
 
-`rules = { innings, mercy: [{after, diff}], pitchLimit: {perGame, warnAt}|null, timeLimitMin|null }`
+`rules = { innings, mercy: [{after, diff}], pitchLimit: {perGame, warnAt}|null, timeLimitMin|null, tiebreak, fieldCount, allBat }`
 
 エディション+区分別のプリセット + カスタム。**数値は代表例**で、大会要項に合わせて調整できる。
+
+型には地域がある(`region`: 日本 / `us` / `softball`)。英語で、日本の外にいる端末では、アメリカとソフトボールの型を先に並べる(`rulesRegion`)。
+海外の端末で初めて開いたときだけ、ホームで「What do you play?」と1回聞き、最初の試合の型を決める(`US_STARTS`)。
+**ソフトボールは型まで**。投手以外に付くDH(DP/FLEX)と、10人目の守備位置の名前は無い。
 
 **強制終了しないのが思想**。規定回数終了/サヨナラ/コールド成立/時間切れ(草野球の
 「時間切れ後は新しい回に入らない」慣例)を検知して**提案バナーを出すだけ**。記録の主導権は
@@ -461,7 +483,7 @@ Tailwind不使用)。状態管理は **React標準の useReducer + Context の�
 - `src/state/store.jsx` — 全リデューサ(**`CONFIRM_PLAY` が心臓部**: 投球確定・走者適用・
   得点/自責点・AtBat/PlayLog生成・チェンジ処理を一手に担う)。UNDOは試合の深いコピーを積む方式
 - `src/lib/i18n.js` — **フラットなキー辞書 `MESSAGES{ja,en}`**。`useT()` → `t(key, params)`。
-  現在 **2184キー**。表示言語の決め方は `lib/langStore.js`(§9)。`scripts/check-i18n.mjs` が ja/en のキー一致・二重定義・使用キーの実在を強制
+  表示言語の決め方は `lib/langStore.js`(§9)。`scripts/check-i18n.mjs` が ja/en のキー一致・二重定義・使用キーの実在を強制
 - `src/lib/model.js` — スキーマ定義兼ファクトリ、`RESULTS`、`POSITIONS`、`positionLabel(pos, lang)`、
   `editionLabel`、`playErrorOf` / `finePlayOf`、`normalizeEdition`
 - `src/lib/stats.js` — 集計エンジン(§3)
@@ -474,7 +496,12 @@ Tailwind不使用)。状態管理は **React標準の useReducer + Context の�
 - `src/lib/durableStore.js` — IndexedDBミラーによるデータ消失対策
 - `src/lib/officialCloud.js` + `officialConfig.js` — 公式クラウド(Supabase)
 - `src/lib/cloud.js` — 旧方式(ユーザー自前のFirebase config)。上級者向けに併存
-- `src/lib/speech.js` / `continuousSpeech.js` / `tts.js` — 音声(**§8のハマりどころ必読**)
+- `src/lib/speech.js` / `continuousSpeech.js` / `tts.js` — 音声(いまは画面から呼ばれない。§8)
+- `src/lib/subBoard.js` / `posFit.js` — 交代ボード(§2)
+- `src/lib/sheetPdf.js` — スコアシートをPDFにする(iPhone版では印刷の画面が開かないため、端末の中で作って共有する)
+- `src/lib/nameCloak.js` — AIに送る前に、選手名を仮の名前へ置きかえ、返ってきた文で元に戻す
+- `src/lib/fileMirror.js` — ストア版だけの、端末の中のもう1つの控え
+- `src/lib/webOrigin.js` — ストア版から配るリンクの元のURL(アプリの中のURLは外から開けない)
 - `src/lib/gemini.js` — Gemini連携。AI選手名鑑/AIスタメン/AIスポーツ新聞/CSV補完
 - `src/lib/nativeBridge.js` — Capacitorネイティブ時のみ動く薄いブリッジ(Web版では常にno-op)
 - `src/components/CloudSync.jsx` — ヘッドレス同期。公式優先。受信=MERGE_REMOTE
@@ -483,7 +510,7 @@ Tailwind不使用)。状態管理は **React標準の useReducer + Context の�
 
 ### 処理の流れ(1打席)
 
-PitchCounterのタップ → `ADD_PITCH` → 結果選択(ResultPad/音声/自動検知) →
+PitchCounterのタップ → `ADD_PITCH` → 結果選択(ResultPad/自動検知) →
 PlaySheetで走者・打点確認 → **`CONFIRM_PLAY`** → 走者移動適用・得点/linescore/自責点・
 AtBat+PlayLog生成・3アウトでチェンジ → 永続化(150msデバウンス) → CloudSyncが差分push。
 
@@ -499,8 +526,8 @@ AtBat+PlayLog生成・3アウトでチェンジ → 永続化(150msデバウン�
   名前は任意で、入れた場合も表示時解決にとどめる
 - **ルールエンジンは「提案のみ」**: 現場の記録は例外だらけ。自動終了はデータを壊すリスクの方が大きい
 - **エディションは単一エンジン+フラグ切替**(別アプリ2〜3本は不採用): ソロ開発で複数ストア申請・
-  保守は持続不可能。機能の大半(入力/音声/統計/流れ)は共通
-- **AIスタメン・AI選手名鑑は草野球・社会人限定**: パワプロ風の際どい寸評が未成年・部活の文脈に
+  保守は持続不可能。機能の大半(入力/統計/流れ)は共通
+- **AIスタメン・AI選手名鑑は草野球・社会人限定**: 際どい寸評が未成年・部活の文脈に
   不適切なため。エディションでUIごと非表示
 - **AI補完(CSV)は元データを絶対に上書きしない**: 空欄のみ埋める。メモの具体的記述と線スコアの
   整合性だけを根拠にし、創作を明示的に禁止するプロンプト
@@ -518,7 +545,7 @@ AtBat+PlayLog生成・3アウトでチェンジ → 永続化(150msデバウン�
 
 ## 8. ハマりどころと解決策
 
-### 音声(最重要)
+### 音声(v1.0 で外した。戻すときに読む)
 
 - **iOSのWKWebViewは `webkitSpeechRecognition` を露出したまま動かない**
   ([WebKit bug 239816](https://bugs.webkit.org/show_bug.cgi?id=239816))。
@@ -548,8 +575,8 @@ AtBat+PlayLog生成・3アウトでチェンジ → 永続化(150msデバウン�
 - **e2eセレクタ**: `button:has-text("追加")` のような曖昧セレクタはUI追加で壊れる。
   カードで修飾する(`.card:has(h2:has-text("選手登録")) button:has-text("追加")`)
 - **Playwrightの `networkidle`**: Supabase Realtimeの常時接続があると永遠に来ない。`waitUntil: 'load'` を使う
-- **デモ選手はLineupWizardから除外される**(`!p.id.startsWith('demo-')`)。e2eでは実選手を登録すること。
-  同様に**ResultTabはデモ試合を表示しない**
+- **デモの選手が候補に出るのは、本物の選手が1人もいないときだけ**(`playablePlayers`)。e2eでは実選手を登録すること。
+  ResultTab はデモの試合も出すが、本物の試合のうしろに「デモ」と付けて並べる
 - **テストが黙って通っていないか疑う**: `if (rates.length === 2)` のような条件付きチェックは
   条件を満たさないと素通りする。**タイル数そのものを検査項目にする**。新しいテストは
   必ず一度**わざと壊して落ちることを確認**する
@@ -657,7 +684,7 @@ AtBat+PlayLog生成・3アウトでチェンジ → 永続化(150msデバウン�
   (役割や禁止事項の指示であって出力ではない)が、何も言わないとモデルはプロンプトの言語に
   引きずられる。**JSONのキー名は解析に使うので英語のまま**、**選手名・チーム名は記録された
   綴りのまま**(勝手に音訳されると名簿と照合できない)を明示している
-- **音声 — UIは対応済み / 認識エンジンは日本語のまま**: `voiceParser.js`(96行)と
+- **音声(v1.0 で外した)— UIは対応済み / 認識エンジンは日本語のまま**: `voiceParser.js`(96行)と
   `correctionParser.js`(68行)は日本語の言い回し専用のルールベース解析器で、これを英語向けに
   作るのは翻訳ではなく新規開発なので手を付けていない。
   一方で**UI・読み上げ・フォールバックのテキスト入力は英語化した**。
@@ -720,7 +747,7 @@ AtBat+PlayLog生成・3アウトでチェンジ → 永続化(150msデバウン�
 
 1. **エディションが日本の学校制度前提**。代表チームは消去法で「社会人・クラブ」を選ぶことになり、
    ヘッダーに *for Amateur & Club* と出る
-2. **ルール既定が日本のアマチュア前提**(7回制90分等)。国際試合・代表戦向けプリセットが無い
+2. **ルールの既定** — ✅ アメリカとソフトボールの型を足した(§2 試合ルールエンジン)。代表戦向けの型はまだ無い
 3. **得点期待値の土台がNPB**。設計上は実測が貯まれば寄るが、導入初期はNPBベースで動くことを
    先方に説明できる形にしておく
 4. **年度が4月始まり**(`settings.yearStartMonth` で変更可)
@@ -754,26 +781,29 @@ AtBat+PlayLog生成・3アウトでチェンジ → 永続化(150msデバウン�
 
 ## 10. ストア申請の状況
 
+手順は `docs/mobile-build.md`、文面と質問への答えは `docs/app-store-listing.md`。`npm run store:check` が、足りないものを一覧で出す。
+
 ### 済んでいること
 
-- Capacitorでネイティブ化(`ios/` `android/`)。ステータスバー・スプラッシュ・Android戻るボタン配線済み
-- **音声のWKWebView問題を修正**(§8)。ネイティブではテキスト入力へ確実に倒れる(のちにOSの認識器で音声対応)
+- Capacitor でネイティブ化(`ios/` `android/`)。バンドルID `app.aibase.diamond`、iPhone だけ・縦だけ・iOS 15.0 から
+- **GitHub の Mac で、申請と同じ形の組み立てと、シミュレータでの起動を確認**(`.github/workflows/ios-check.yml`)。
+  署名と、本物の iPhone での確認はまだ
+- アイコン・起動画面(`node scripts/make-native-assets.mjs`)、ストア画像(`npm run store:shots` → `store/ja` `store/en`)
 - **アカウント削除**(App Store 5.1.1(v))。設定タブ → 公式クラウド。
   メールアドレスの一致入力+確認ダイアログの二段階。実削除はRPC `delete_my_account()`
-- **プライバシーポリシー** `public/privacy.html`(ja/en)。`public/` にあるのでWeb版のデプロイ先の
-  `/privacy.html` がそのまま申請用URLになり、アプリ版にも同梱される。設定タブからリンク済み
-- **`ios/App/App/PrivacyInfo.xcprivacy`**。Xcodeプロジェクトのリソースにも登録済み
-  (置くだけでは同梱されない)。申告はメールアドレス/氏名/写真/その他ユーザーコンテンツの4項目、
-  いずれも Linked=true・Tracking=false
+- **プライバシーポリシー** `public/privacy.html`、**サポート** `public/support.html`(どちらも ja/en)。
+  Web版のデプロイ先がそのまま申請用URLになる
+- **`ios/App/App/PrivacyInfo.xcprivacy`**。申告はメールアドレス/氏名/写真/その他ユーザーコンテンツ/ユーザーIDの5項目、
+  いずれも Linked=true・Tracking=false。理由の要る機能は CA92.1 と C617.1
+- ストア版だけで壊れていた所(配るリンク、書き出し、印刷、起動時の白い光)。`tests/native.e2e.mjs` が見張る
 
 ### 残っていること
 
-- **`public/privacy.html` のプレースホルダ**(制定日・運営者名・問い合わせ先)を埋める
-- **`delete_my_account()` を本番Supabaseに適用**(SQL Editorで実行)。忘れるとボタンがエラーになる
-- **`appId` がプレースホルダ** `app.aibss.diamond`(一度登録すると変更不可)
-- **Gemini BYOK** — 審査員が自分のAPIキーを持っていないのでAI機能を試せない。
-  審査ノートに検証用キーを添えるのが最短
-- **Mac実機でのビルド・確認**(この開発環境では踏めない)
+- Apple Developer Program への登録
+- 問い合わせ先を入れる(`npm run store:contact`)。無いと却下される
+- 本番の Supabase に `delete_my_account()` があるかの確認(`docs/mobile-build.md` の「1」)
+- 本物の iPhone での確認(同「3」)
+- AI は、利用者が自分の Gemini のキーを入れる方式。Google の条件で18歳以上のため、少年野球・ブカツで出すかは決める必要がある
 - 少年野球エディションを**Kidsカテゴリに登録しない**(審査基準が大幅に厳しくなる)
 
 ### 注意
@@ -790,20 +820,21 @@ AtBat+PlayLog生成・3アウトでチェンジ → 永続化(150msデバウン�
 npm ci                         # 依存(node_modulesが消えることがある)
 npm run dev                    # 開発サーバ
 npm run build                  # 本番ビルド(コミット前に必ず通す)
-node scripts/check-i18n.mjs    # ja/en のキー整合・二重定義・使用キーの実在(現在2184キー)
-node --test tests/unit.mjs     # ユニット(現在433件)
-node tests/<name>.e2e.mjs      # e2e 個別
-npm test                       # 上記を一括
-node scripts/gen-icons.mjs     # ロゴSVGからPWAアイコン再生成
+npm run test:unit              # 計算・交代・申請の材料・日英の文言(数秒)
+npm run test:e2e               # 画面のテストを全部、4本ずつ同時に(ビルド込みで4分ほど)
+node scripts/run-e2e.mjs subs dh   # 名前を指定したものだけ(先に build が要る)
 npm run cap:sync               # ネイティブへ反映
 ```
 
 ### テスト構成
 
-- `tests/unit.mjs` — 純関数のユニット(node:test、依存追加なし)。**433件**
-- `tests/*.e2e.mjs` — playwright-core。**15スイート**(全スイートで `locale` を明示):
-  `golden voice roster scoresheet rules fixplay oppbench drift flow outtype crash dh fielding fixorder english`
-  - Chromiumは `executablePath: '/opt/pw-browsers/chromium'`
+- `tests/unit.mjs` ほか(node:test、依存追加なし)
+  - `substitution.mjs` 交代と reducer / `demo.mjs` デモ / `ai-names.mjs` AIに本名を送らない /
+    `pdf.mjs` PDF / `compat.mjs` 古い記録を開く / `store.mjs` 申請の材料
+- `scripts/check-i18n.mjs` — ja/en のキーと差し込みの一致・二重定義・使用キーの実在
+- `tests/*.e2e.mjs` — playwright-core。全部で30本(全部で `locale` を明示)。
+  Chromiumは `executablePath: '/opt/pw-browsers/chromium'`。`voice`・`nativevoice` は音声を外したので走らせない
+- **テストの最中に build しない**。同じフォルダの `dist/` を取り合って、関係ない所で落ちる
 - `e2e/stage1〜12*.mjs` — **旧世代の回帰テスト**。`npm test` には含まれない(歴史的資産)
 
 ### ブランチと手順
@@ -818,7 +849,10 @@ npm run cap:sync               # ネイティブへ反映
 
 ### 直近
 
-- **英語対応**(§9)。フィリピン代表の件で優先度が上がっている
+- **子どもの名前を隠す設定**(観戦ページ)。`live_view` が名前を返しているので、画面だけで隠しても意味が無い。
+  SQL を直して、運営者に流してもらう必要がある。アメリカへ出す前に入れる
+- **アメリカへ出す準備**: テキサス・ユタ・ルイジアナの年齢確認と保護者の同意(Apple の Declared Age Range など)
+- **ソフトボール**: 投手以外に付くDH(DP/FLEX)、10人目の守備位置の名前
 - **観戦(viewer)ロールのUI制御**: RLSで書き込みは拒否されるが、UI側はまだ入力可能に見える
   (pushが失敗してエラー表示になる)。viewer時は入力UIを隠す制御が未実装
 - 公式クラウドの**マジックリンクは補助扱い**(Supabase既定SMTPの頻度制限)。
@@ -842,7 +876,7 @@ npm run cap:sync               # ネイティブへ反映
   名前・ID・相手名・大会名・自由記述を落とし、日付は年月まで。取り出せる形は `tests/unit.mjs` が固定している。
   送る版で決めること: 同意の範囲(過去の試合も含めるか)、ゲームIDのハッシュ化(同じ試合を複数端末から
   送ったときの重複除去用。送る時にハッシュする)、送信先と保存期間
-- **収益化(¥980チーム買い切り)**: 設計資産が `docs/monetization-and-backend-design.md` と
+- **収益化**: v1.0 は課金なしで出す。昔の設計資産が `docs/monetization-and-backend-design.md` と
   `supabase/migrations/0001_init.sql` + `supabase/functions/revenuecat-webhook` にある(**未接続**)。
   ⚠️ ドキュメントは `src/lib/entitlement.js` を「実装済み」と書いているが、**そのファイルは存在しない**。
   RevenueCatも未導入。統合時は invites方式(現行)と join_team(code)方式(旧設計)の整合を取ること
