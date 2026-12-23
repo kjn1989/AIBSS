@@ -657,8 +657,9 @@ test('parseSlotBatters: 打順を指定した打者の訂正(「7回の8番は�
   // 打順が無い文、選手名が無い文は対象外
   assert.deepEqual(parseSlotBatters('7回は奥田です', PS), []);
   assert.deepEqual(parseSlotBatters('7回の8番は不明', PS), []);
-  // 打順は1〜9のみ
-  assert.deepEqual(parseSlotBatters('7回の12番は奥田です', PS), []);
+  // 打順は1〜20(全員打ちは10番以降がある)。それより大きい数は打順ではない
+  assert.deepEqual(parseSlotBatters('7回の12番は奥田です', PS).map((r) => r.order), [12]);
+  assert.deepEqual(parseSlotBatters('7回の21番は奥田です', PS), []);
 });
 
 test('parseInningRange: 「3-6回」「3回から6回」などの回の範囲を読む', () => {
@@ -6496,6 +6497,13 @@ test('Gemini: 1つのモデルが混雑(503)でも、待って再試行し、別
   // Node の navigator には onLine が無い(オフライン扱いになって呼ばれない)
   const realNav = Object.getOwnPropertyDescriptor(globalThis, 'navigator');
   Object.defineProperty(globalThis, 'navigator', { value: { onLine: true }, configurable: true });
+  // 社外のAIへ送る許可(lib/aiConsent.js)。はじめは断り、次に許す
+  const realWin = Object.getOwnPropertyDescriptor(globalThis, 'window');
+  const realLS = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
+  const kept = new Map();
+  const asked = []; let answer = false;
+  Object.defineProperty(globalThis, 'localStorage', { value: { getItem: (k) => kept.get(k) ?? null, setItem: (k, v) => kept.set(k, String(v)), removeItem: (k) => kept.delete(k) }, configurable: true });
+  Object.defineProperty(globalThis, 'window', { value: { confirm: (m) => { asked.push(m); return answer; } }, configurable: true, writable: true });
   const ok = { kind: 'play', result: 'single', confidence: 0.9 };
   globalThis.fetch = async (url) => {
     const model = (String(url).match(/models\/([^:?]+):/) || [])[1];
@@ -6505,12 +6513,20 @@ test('Gemini: 1つのモデルが混雑(503)でも、待って再試行し、別
     return new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text: JSON.stringify(ok) }] } }] }), { status: 200 });
   };
   try {
+    assert.equal(await interpretUtterance('ヒット', 'k'), null);
+    assert.deepEqual(calls, [], '許可が無いうちは、何も送らない');
+    assert.match(asked[0], /Google/);
+    answer = true;
     const r = await interpretUtterance('ヒット', 'k');
     assert.equal(r?.result, 'single');
     // 混んでいるモデルを1回だけ再試行し、そのあと次のモデルで通る
     assert.deepEqual(calls, ['gemini-2.5-flash', 'gemini-2.5-flash', 'gemini-2.5-flash-lite']);
+    await interpretUtterance('ヒット', 'k');
+    assert.equal(asked.length, 2, '一度許可したら、もう聞かない');
   } finally {
     globalThis.fetch = realFetch;
+    if (realWin) Object.defineProperty(globalThis, 'window', realWin); else delete globalThis.window;
+    if (realLS) Object.defineProperty(globalThis, 'localStorage', realLS); else delete globalThis.localStorage;
     if (realNav) Object.defineProperty(globalThis, 'navigator', realNav); else delete globalThis.navigator;
   }
 });

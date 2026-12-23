@@ -1,6 +1,7 @@
 // ============================================================
 // 試合ハイライトのSNS共有用画像(PNG)をCanvasで生成する
 // ============================================================
+import { shareFile } from './share.js';
 
 const W = 800;
 
@@ -103,23 +104,8 @@ export function generateHighlightImage(game, h, teamName) {
   return new Promise((resolve) => canvas.toBlob(resolve, 'image/png'));
 }
 
-// 画像を共有(Web Share API) / 不可ならダウンロードにフォールバック
+// 画像を共有(できない端末ではダウンロード)
 export async function shareHighlightImage(game, h, teamName) {
   const blob = await generateHighlightImage(game, h, teamName);
-  if (!blob) return;
-  const file = new File([blob], `試合結果_${game.date}.png`, { type: 'image/png' });
-  if (navigator.canShare?.({ files: [file] })) {
-    try {
-      await navigator.share({ files: [file], title: '試合結果' });
-      return;
-    } catch {
-      return; // ユーザーキャンセル
-    }
-  }
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = file.name;
-  a.click();
-  URL.revokeObjectURL(url);
+  if (blob) await shareFile(blob, `試合結果_${game.date}.png`, '試合結果');
 }

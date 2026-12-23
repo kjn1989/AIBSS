@@ -4,9 +4,11 @@ import { fetchLive } from '../lib/officialCloud.js';
 import Scoreboard from './Scoreboard.jsx';
 import Diamond from './Diamond.jsx';
 import CurrentBatter from './CurrentBatter.jsx';
+import FlowLine, { FlowNow, useGameFlow } from './LiveFlow.jsx';
 import { useViewerCheer, CheerBar, CheerOverlay, CheerCounts, CheerTop, CheerPlayers, ViewerCount, playersFromLogs } from './Cheer.jsx';
 import ScoreSheetView from './ScoreSheetView.jsx';
 import { renderPlayLog } from '../lib/playLogText.js';
+import { webBaseUrl } from '../lib/webOrigin.js';
 
 // ログイン不要のライブ観戦ページ(?live=<トークン>)。読み取り専用。
 // 数秒おきに live_view(supabase/live_share.sql) を呼んで、試合の最新の状態を表示する。
@@ -71,6 +73,7 @@ export default function LiveWatch({ token }) {
 
   const liveGame = info?.gameId ? state.games[info.gameId] : null;
   const cheer = useViewerCheer(status === 'stopped' ? null : token, liveGame);
+  const flow = useGameFlow(liveGame);
 
   if (status === 'stopped') {
     return (
@@ -104,8 +107,10 @@ export default function LiveWatch({ token }) {
       {game && (
         <>
           <Scoreboard game={game} />
+          <FlowNow game={game} flow={flow} />
           <Diamond game={game} onBaseTap={() => {}} />
           <CurrentBatter game={game} />
+          <FlowLine game={game} flow={flow} byLog={cheer.feed?.byLog || game.cheers?.byLog || null} />
           <button className="live-sheet-btn" onClick={() => setSheetOpen(true)}>{t('live.scoresheet')}</button>
           <div className="card">
             <h2>{t('watch.playLog')}</h2>
@@ -156,6 +161,13 @@ export default function LiveWatch({ token }) {
           )}
         </div>
       )}
+
+      {/* 見ている人の中には、相手チームの人や、別のチームの人もいる。ここから自分のチームで始められる */}
+      <section className="card live-cta">
+        <b>{t('live.ctaTitle')}</b>
+        <p className="small dim">{t('live.ctaBody')}</p>
+        <a href={`${webBaseUrl()}?lang=${lang}`}>{t('live.ctaBtn')}</a>
+      </section>
 
       <p className="small dim" style={{ textAlign: 'center', marginTop: 12 }}>
         {at ? t('live.updated', { time: at.toLocaleTimeString() }) : ''} {t('live.footer')}

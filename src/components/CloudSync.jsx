@@ -181,6 +181,7 @@ export default function CloudSync() {
       try {
         for (const g of Object.values(state.games)) {
           if (g.id.startsWith('demo-')) continue; // デモデータは共有しない
+          if (g._stub) continue; // まだ中身を読み込んでいない仮の試合。送ると、空の試合でみんなの記録を上書きする
           if ((g.updatedAt || 0) > (remoteVersions.current[g.id] || 0)) {
             await conn.pushGame(g);
             remoteVersions.current[g.id] = g.updatedAt || 0;

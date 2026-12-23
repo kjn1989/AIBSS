@@ -23,6 +23,9 @@ import RosterManageSheet from './RosterManageSheet.jsx';
 import RosterPasteSheet from './RosterPasteSheet.jsx';
 import MergePlayersSheet from './MergePlayersSheet.jsx';
 import { nameVariantKey } from '../lib/mergePlayers.js';
+import { copyText } from '../lib/share.js';
+import { isNative } from '../lib/nativeBridge.js';
+import { aiAllowed, setAiAllowed } from '../lib/aiConsent.js';
 
 // 同じ名前で二重登録された選手を検出して統合を促すカード。
 // 二重登録があると「同じ人」と判定できず、打順移動の表示や通算成績が分断される。
@@ -413,6 +416,7 @@ export default function SettingsTab() {
   const [newThrows, setNewThrows] = useState('');
   const [newBats, setNewBats] = useState('');
   const [showGeminiHelp, setShowGeminiHelp] = useState(false);
+  const [aiOk, setAiOk] = useState(aiAllowed());
   const [newGrade, setNewGrade] = useState('');
   const [rosterSort, setRosterSort] = useState('grade');
   const [gradeBulk, setGradeBulk] = useState(false);
@@ -837,6 +841,16 @@ export default function SettingsTab() {
             {state.settings.maskAiNames ? 'ON' : 'OFF'}
           </button>
         </div>
+        <div className="flex mt8">
+          <span className="grow small">{t('set.aiSend')}</span>
+          <button
+            className={`small ${aiOk ? 'primary' : ''}`}
+            aria-pressed={aiOk}
+            onClick={() => { setAiAllowed(!aiOk); setAiOk(!aiOk); }}
+          >
+            {aiOk ? 'ON' : 'OFF'}
+          </button>
+        </div>
         <p className="small dim mt8">
           {t('set.aiNote')}
         </p>
@@ -844,7 +858,8 @@ export default function SettingsTab() {
       {showGeminiHelp && <GeminiKeyHelpSheet onClose={() => setShowGeminiHelp(false)} />}
 
       <div id="official-cloud"><OfficialCloudCard /></div>
-      <CloudCard />
+      {/* 自前Firebaseの旧方式。ストア版では、前から使っている人にだけ出す(初めての人を迷わせない) */}
+      {(!isNative() || state.settings.firebaseConfigText) && <CloudCard />}
       <ExportCard />
       <BackupCard />
       {/* 全試合の削除・初期化はクラウドにも届く。クラウドのチームでは管理者(オーナー)だけ */}
@@ -1126,10 +1141,10 @@ function BackupCard() {
   const isStandalone =
     window.matchMedia?.('(display-mode: standalone)').matches || window.navigator.standalone === true;
 
-  const exportBackup = () => {
+  const exportBackup = async () => {
     // 中身と書き出しは lib/backup.js に置いてある。画面が落ちたときの受け皿
     // (ErrorBoundary)からも同じものを呼ぶので、ここで持たない
-    if (downloadBackup(state)) {
+    if (await downloadBackup(state)) {
       dispatch({ type: 'UPDATE_SETTINGS', patch: { lastBackupAt: Date.now() } });
     }
   };
@@ -1185,7 +1200,7 @@ function BackupCard() {
           />
         </label>
       </div>
-      {!isStandalone && (
+      {!isStandalone && !isNative() && (
         <p className="small dim" style={{ marginTop: 10 }}>
           {t('set.pwaHint')}
         </p>
@@ -1210,12 +1225,8 @@ function CloudCard() {
   const [qr, setQr] = useState(null); // 'watch' | 'invite' | null
 
   const copyLink = async (link, msg) => {
-    try {
-      await navigator.clipboard.writeText(link);
-      window.alert(msg);
-    } catch {
-      window.prompt(t('set.copyPrompt'), link);
-    }
+    if (await copyText(link)) window.alert(msg);
+    else window.prompt(t('set.copyPrompt'), link);
   };
   // リンクには作った人の言語を載せる。受け取る側はまだ設定を持っていない
   const watchLink = () => encodeWatchLink({ configText: s.firebaseConfigText, teamCode: s.teamCode, lang: s.lang });

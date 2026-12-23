@@ -7,8 +7,9 @@
 // ============================================================
 import { uid, normalizeEdition } from './model.js';
 import { translate, DEFAULT_LANG } from './i18n.js';
-import { storedLang, detectLang } from './langStore.js';
-import { idbAllKeys, idbLoad } from './durableStore.js';
+import { langFromUrl, storedLang, detectLang } from './langStore.js';
+import { idbAllKeys, idbLoad, idbSave } from './durableStore.js';
+import { mirrorRegistry, readTeamFile } from './fileMirror.js';
 
 // 下の文はそのまま alert に出る。React の外なので言語は端末の保存値から引く
 // (main.jsx が起動時に必ず書き込む)
@@ -34,8 +35,12 @@ function loadRegistry() {
 }
 
 function saveRegistry(reg) {
+  const json = JSON.stringify(reg);
+  // チームの一覧が消えると、選手や試合が残っていても、どのチームのものか分からず開けない。控えも残す
+  idbSave(REGISTRY_KEY, json);
+  mirrorRegistry(json);
   try {
-    localStorage.setItem(REGISTRY_KEY, JSON.stringify(reg));
+    localStorage.setItem(REGISTRY_KEY, json);
   } catch {
     /* 容量超過等は無視 */
   }
@@ -48,7 +53,7 @@ export function ensureRegistry() {
   if (reg && Array.isArray(reg.profiles) && reg.profiles.length && reg.activeId) return reg;
 
   const id = uid();
-  let name = 'マイチーム';
+  let name = translate(langFromUrl() || storedLang() || detectLang() || DEFAULT_LANG, 'app.teamFallback');
   let edition = '草野球';
   const legacyRaw = localStorage.getItem(LEGACY_DATA_KEY);
   if (legacyRaw) {
@@ -166,7 +171,7 @@ export async function listOrphanedProfiles() {
         id,
         name: b.settings?.teamName || 'チーム',
         edition: normalizeEdition(b.settings?.edition) || '草野球',
-        games: Object.keys(b.games || {}).length,
+        games: Array.isArray(b.gameIndex) ? b.gameIndex.length : Object.keys(b.games || {}).length,
         players: (b.players || []).length,
       });
     } catch {
@@ -179,7 +184,7 @@ export async function listOrphanedProfiles() {
 // 削除済みチームをIDBミラーから復元(localStorage復元+レジストリ再登録)
 export async function restoreProfile(id) {
   const key = profileStorageKey(id);
-  const snap = await idbLoad(key);
+  const snap = (await idbLoad(key)) || (await readTeamFile(id));
   if (!snap) throw new Error(tc('restore.noSnapshot'));
   localStorage.setItem(key, snap);
   const reg = loadRegistry() || { profiles: [], activeId: null };

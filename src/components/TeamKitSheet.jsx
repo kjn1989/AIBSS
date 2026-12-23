@@ -3,6 +3,7 @@ import { useStore, useT } from '../state/store.jsx';
 import { liveShareGet, liveShareCreate, liveUrl, createInvite, inviteUrl } from '../lib/officialCloud.js';
 import { buildTeamKit } from '../lib/teamKit.js';
 import Sheet from './Sheet.jsx';
+import { canShare, shareText, copyText } from '../lib/share.js';
 
 // チームに配る案内を作る(管理者だけ)。
 // 全員向け(観戦リンク)と記録係向け(ログイン情報＋記録員リンク)を分けて、LINEにそのまま貼れる文にする。
@@ -42,11 +43,10 @@ export default function TeamKitSheet({ teamId, onClose, onSent }) {
     email: email.trim(), password,
   });
 
-  const copy = (key, text) => {
-    const done = () => { setCopied(key); onSent?.(); setTimeout(() => setCopied(''), 1800); };
-    if (navigator.clipboard?.writeText) navigator.clipboard.writeText(text).then(done, () => {});
+  const copy = async (key, text) => {
+    if (await copyText(text)) { setCopied(key); onSent?.(); setTimeout(() => setCopied(''), 1800); }
   };
-  const share = (text) => navigator.share?.({ text }).then(() => onSent?.()).catch(() => {});
+  const share = async (text) => { if (await shareText({ text })) onSent?.(); };
 
   const block = (key, title, desc, text) => (
     <div className="kit-block">
@@ -55,7 +55,7 @@ export default function TeamKitSheet({ teamId, onClose, onSent }) {
       <textarea className="kit-text" readOnly value={text} rows={Math.min(14, text.split('\n').length + 1)} onFocus={(e) => e.target.select()} />
       <div className="grid2 mt8">
         <button className="primary" onClick={() => copy(key, text)}>{copied === key ? t('livelink.copied') : t('kit.copy')}</button>
-        {navigator.share ? <button onClick={() => share(text)}>{t('kit.share')}</button> : <span />}
+        {canShare() ? <button onClick={() => share(text)}>{t('kit.share')}</button> : <span />}
       </div>
     </div>
   );
@@ -82,7 +82,7 @@ export default function TeamKitSheet({ teamId, onClose, onSent }) {
             <textarea className="kit-text" readOnly value={kit.scorer} rows={Math.min(16, kit.scorer.split('\n').length + 1)} onFocus={(e) => e.target.select()} />
             <div className="grid2 mt8">
               <button className="primary" onClick={() => copy('scorer', kit.scorer)}>{copied === 'scorer' ? t('livelink.copied') : t('kit.copy')}</button>
-              {navigator.share ? <button onClick={() => share(kit.scorer)}>{t('kit.share')}</button> : <span />}
+              {canShare() ? <button onClick={() => share(kit.scorer)}>{t('kit.share')}</button> : <span />}
             </div>
             <div className="warn-box mt8">{t('kit.scorerWarn')}</div>
           </>

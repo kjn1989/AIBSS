@@ -15,6 +15,7 @@
 // ============================================================
 import { DIRECTIONS, resultLabelOf } from './model.js';
 import { resolveStarters } from './lineupBox.js';
+import { nextOrder, vacancyTracker, settleIndex } from './battingOrder.js';
 
 // 打席ログの表示テキストを組み立て直す(打者名が変わるため)
 function atBatText(nameOf, payload) {
@@ -79,11 +80,13 @@ function conflictsOf(game, assign) {
   return out;
 }
 
-// 打線の人数(通常9。DH等で増えることがあるので実データの最大打順を見る)
+// 打線の人数。打順が残っていればその人数を使う(8人で組んだ試合を9人とみなすと、
+// 「8番の次は1番」を並びのずれと誤って数え、正しい記録の振り直しを勧めてしまう)。
+// 打順が残っていない過去の試合は9人とみなす。打席の記録にそれより後ろの打順があれば合わせる
 function lineupSize(game) {
-  const orders = [9];
-  for (const l of game.startingLineup || []) if (l.order != null) orders.push(l.order);
-  for (const l of game.lineup || []) if (l.order != null) orders.push(l.order);
+  const orders = [...(game.startingLineup || []), ...(game.lineup || [])]
+    .map((l) => l.order).filter((o) => o != null);
+  if (!orders.length) orders.push(9);
   for (const ab of game.atBats || []) if (ab.order != null) orders.push(ab.order);
   return Math.max(...orders);
 }
@@ -93,13 +96,17 @@ const myAtBatLogs = (game) => (game.playLogs || []).filter((l) => l.kind === 'at
 
 // 打順は打席の並びで決まる(1→2→…→9→1→…)。この並びから外れている打席の数を返す。
 // 0でなければ、記録された打順が実際の並びとずれている(例: ある回で6番だけ3打席、4番が0打席)。
+// 途中で抜けた打順(代わりがいない)は、抜けたあとはとばすのが正しい並び。
 export function findOrderBreaks(game) {
   const n = lineupSize(game);
-  const logs = myAtBatLogs(game);
+  const { vacant, step } = vacancyTracker(game);
+  let prev = null;
   let breaks = 0;
-  for (let i = 1; i < logs.length; i++) {
-    const expect = (logs[i - 1].payload.order % n) + 1;
-    if (logs[i].payload.order !== expect) breaks += 1;
+  for (const log of game.playLogs || []) {
+    step(log);
+    if (log.kind !== 'atbat' || log.payload?.order == null) continue;
+    if (prev != null && log.payload.order !== nextOrder(prev, n, vacant)) breaks += 1;
+    prev = log.payload.order;
   }
   return breaks;
 }
@@ -118,19 +125,21 @@ export function canRebuildOrders(game) {
 // 戻り値: 直した打席数
 function rebuildOrders(game) {
   const n = lineupSize(game);
-  const logs = myAtBatLogs(game);
-  if (!logs.length) return 0;
   const abById = new Map((game.atBats || []).map((ab) => [ab.id, ab]));
-  let cur = logs[0].payload.order;
+  const { vacant, step } = vacancyTracker(game);
+  let prev = null;
   let changed = 0;
-  for (const log of logs) {
+  for (const log of game.playLogs || []) {
+    step(log);
+    if (log.kind !== 'atbat' || log.payload?.order == null) continue;
+    const cur = prev == null ? log.payload.order : nextOrder(prev, n, vacant);
     if (log.payload.order !== cur) {
       log.payload = { ...log.payload, order: cur };
       const ab = abById.get(log.payload.atBatId);
       if (ab) ab.order = cur;
       changed += 1;
     }
-    cur = (cur % n) + 1;
+    prev = cur;
   }
   return changed;
 }
@@ -226,7 +235,8 @@ function expectedIndexFrom(logs, lineup) {
   const lastOrder = logs[logs.length - 1].payload.order;
   const i = lineup.findIndex((l) => Number(l.order) === Number(lastOrder));
   if (i < 0) return null;
-  return (i + 1) % lineup.length;
+  // 直前に打った人が、その打席のあとで抜けていても「その次」から数える
+  return settleIndex(lineup, i + 1);
 }
 
 export function expectedBatterIndex(game) {
@@ -244,6 +254,7 @@ export function batterDrift(game, mine) {
   if (!game) return null;
   const expected = mine ? expectedBatterIndex(game) : expectedOppBatterIndex(game);
   if (expected == null) return null;
-  const cur = Number(mine ? game.batterIndex : game.oppBatterIndex) || 0;
+  const lineup = (mine ? game.lineup : game.oppLineup) || [];
+  const cur = settleIndex(lineup, Number(mine ? game.batterIndex : game.oppBatterIndex) || 0);
   return expected === cur ? null : expected;
 }

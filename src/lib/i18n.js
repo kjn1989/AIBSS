@@ -15,6 +15,47 @@ export const DEFAULT_LANG = 'ja';
 
 export const MESSAGES = {
   ja: {
+    // ---- 交代ボード(SubBoard) ----
+    'sb.title': '選手交代', 'sb.titlePre': 'スタメンを直す', 'sb.titleHalf': '守備位置の確認',
+    'sb.when': '{inning}回{half}・{side}', 'sb.offense': '攻撃中', 'sb.defense': '守備',
+    'sb.close': 'やめる', 'sb.later': 'あとで', 'sb.undo': '1つ戻す',
+    'sb.order': '打順', 'sb.people': '{n}人', 'sb.bench': 'ベンチ', 'sb.benchAvg': '今季の打率',
+    'sb.outside': '打順の外', 'sb.empty': '空き', 'sb.spotEmpty': '{pos}は空いています',
+    'sb.others': 'ほかの登録選手（{n}人）', 'sb.new': '＋ 名簿にない人', 'sb.newPh': '名前', 'sb.newAdd': '入れる', 'sb.newOne': '新しい人',
+    'sb.add': 'ここに加わる', 'sb.addAll': '加わる（全員打ち）', 'sb.noOrder': '打順はまだ決まっていません', 'sb.noBench': 'ベンチに選手がいません',
+    'sb.pitchN': '{n}球', 'sb.kindAria': '交代の種類',
+    'sb.tag.now': '打席', 'sb.tag.r1': '一塁', 'sb.tag.r2': '二塁', 'sb.tag.r3': '三塁', 'sb.tag.out': '退く', 'sb.tag.used': '出場済',
+    'sb.tag.re': '再出場', 'sb.tag.skip': 'とばす', 'sb.tag.join': '加わる', 'sb.tag.in': '入る', 'sb.tag.fresh': '今入った', 'sb.tag.pitch': '登板',
+    'sb.kind.ph': '代打', 'sb.kind.pr': '代走', 'sb.kind.def': '守備',
+    'sb.fit.main': '本来の守備位置', 'sb.fit.sub': '守れる', 'sb.fit.off': '本来の位置ではない',
+    'sb.g.start': '代えたい2人を順に押すと、入れ替わります', 'sb.g.more': '入れ替えました。続けるか、下の「決定」へ',
+    'sb.g.ph': '{name} の代打は？ ベンチから押す', 'sb.g.pr': '{name} の代走は？ ベンチから押す',
+    'sb.g.slot': '{pos} {name} と代わる人を押す', 'sb.g.pitcher': '{name} の次の投手を押す', 'sb.g.pitcherN': '{name}（{n}球）の次の投手を押す',
+    'sb.g.starter': '先発投手を押す', 'sb.g.bench': '{name} が入る所を押す', 'sb.g.empty': '{pos}に入る人を押す',
+    'sb.g.fresh': '代打・代走の人は、どこを守りますか？', 'sb.g.kept': '打順は動かせないため、{name}は{order}番のまま移りました',
+    'sb.why.gone': '抜けた打順です。入る人をベンチから押す', 'sb.why.idle': '2人とも守備についていません',
+    'sb.why.needSlot': '{name} はだれの打順に入りますか？', 'sb.open': '{list} が空いています', 'sb.dup': '{list} に2人います。どちらかを動かしてください',
+    'sb.short': '{n}人なので、{list}は空いたままで続けられます。', 'sb.leaveNote': 'アウト扱いの大会では、とばさず、その打席にアウトを記録',
+    'sb.a.leave': '代わりなし（とばす）', 'sb.a.drop': '打順から外す', 'sb.a.back': '{name} が戻って来た', 'sb.a.revert': '元に戻す',
+    'sb.a.dh': 'DH解除・投手が{order}番', 'sb.a.dhRule': 'DH解除: {name} が{order}番で打つ（公式の規則）', 'sb.a.align': '打者がちがう',
+    'sb.a.auto': '守備をおまかせで組む',
+    'sb.go': '決定（{n}件）', 'sb.goSame': 'この守備でOK', 'sb.goNone': '変更なし', 'sb.discard': '{n}件の変更をやめますか？',
+    'sb.leaveLog': '{order}番 {name} が抜けた(代わりなし・以後この打順はとばす)', 'sb.backLog': '{order}番 {name} が戻った', 'sb.joinLog': '{name} が{order}番に加わる',
+    'say.pos.投': 'ピッチャー', 'say.pos.捕': 'キャッチャー', 'say.pos.一': 'ファースト', 'say.pos.二': 'セカンド', 'say.pos.三': 'サード', 'say.pos.遊': 'ショート',
+    'say.pos.左': 'レフト', 'say.pos.中': 'センター', 'say.pos.右': 'ライト', 'say.pos.DH': '指名打者',
+    'say.base1': '一塁', 'say.base2': '二塁', 'say.base3': '三塁', 'say.sep': '、', 'say.who': '{pos} {name}', 'say.withNo': '{name}（背番号{no}）',
+    'say.goes': '{to}に入ります。',
+    'say.ph': '{order}番 {out} に代わりまして、バッター {in}。', 'say.pr': '{base}ランナー {out} に代わりまして、{in}。', 'say.prNoBase': '{out} に代わりまして、ランナー {in}。',
+    'say.def': '{order}番 {out} に代わりまして、{in}。', 'say.nextDef': '{in} は、次の守備で{to}に入ります。',
+    'say.fill': '空いていた{order}番に {in}。', 'say.join': '{order}番に {in} が加わります。',
+    'say.moves': '{list}に入ります。', 'say.move': '{from}の {name} が{to}', 'say.moveIn': '{name} が{to}', 'say.moveOut': '{name} は守備から外れます。',
+    'say.pitcher': 'ピッチャー {out} に代わりまして、{in}。', 'say.starter': '先発ピッチャーは {in}。',
+    'say.dhEnds': '指名打者はなくなり、以後はピッチャーも打ちます。', 'say.leave': '{order}番 {name} が抜け、以後この打順はとばします（{n}人で続けます）。',
+    'say.back': '{order}番 {name} が戻ります。', 'say.preLeave': '{order}番 {name} を打順から外します（{n}人）。', 'say.off': '{list} は退きます。',
+    'opp.subTitle': '相手の交代：{order}番 {name}', 'opp.subNew': '新しい選手が入る', 'opp.subEnterName': '{name} が入る', 'opp.subNamePh': '名前（分かれば。あとでも入れられます）',
+    'opp.subPlayed': '一度退いた選手が戻る', 'opp.subSaid': '相手 {order}番 {out} に代わって {in}（{kind}）', 'opp.cameBack': '戻った',
+    'opp.size': '打順は{n}人（全員打ちの相手は増やす）', 'opp.sizeLess': '1人減らす', 'opp.sizeMore': '1人増やす', 'box.leftAt': '{n}回に抜けた（代わりなし・以後とばす）',
+ 'sub.undo': '取り消す', 'sub.show': '球審に見せる', 'sub.close': '閉じる', 'sub.bigTitle': '選手交代', 'sub.bigHint': '画面を押すと閉じます',
     // 下部タブ
     'tab.home': 'ホーム',
     'tab.score': 'スコア入力',
@@ -199,20 +240,19 @@ export const MESSAGES = {
     'gamesetup.homeLater': 'あとで', 'gamesetup.homeLaterHint': '先攻・後攻は試合直前に決められます。先にオーダーを組んでおけます。',
     'ha.undecided': '⚠️ 先攻・後攻がまだ決まっていません', 'ha.undecidedHint': '決まったら押してください。決まるまでは先攻として表示しています。',
     'score.undo.SET_HOME_AWAY': '先攻・後攻',
-    'lc.open': '🔁 選手交代', 'lc.openSub': '代打・代走・守備・投手。何人でもまとめて',
-    'lc.title': '🔁 選手交代',
-    'lc.hint': '交代する選手を押して、入る選手を選びます。守備位置は選ぶと元の選手と入れ替わります。何人でも、最後にまとめて確定。',
-    'lc.benchFor': '控えから交代({pos}に向いている順: ◎本来 ○サブ △本来以外)', 'lc.swapWith': 'スタメンと守備位置を入れ替える',
-    'lc.tapToSub': '交代', 'lc.pitcherRow': '投手(打順の外)', 'lc.others': 'ほかの登録選手(今日のメンバー外)',
-    'lc.noBench': '控えの選手がいません。下に名前を入れて加えられます', 'lc.newPerson': '新しい人',
-    'lc.newNamePh': '名簿にない人(空欄可)', 'lc.newAdd': '＋入れる', 'lc.revert': '元の選手に戻す',
-    'lc.reentry': '(再出場)', 'lc.confirm': '{n}件をまとめて確定', 'lc.noChange': '変更なし',
-    'lc.dupPos': '守備位置が重なっています: {list}',
-    'lc.dhAndP': 'DHと投手が両方とも打順に入っています。DHを外すか、投手を打順の外にしてください',
-    'lc.pitcherClash': '投手(打順の外)が打順の中にもいます',
-    'lc.subLine': '{order}番 {out} → {in}({kind})', 'lc.posLine': '{name}: {from} → {to}',
-    'lc.pitcherLine': '投手: {prev} → {name}', 'lc.dhEnds': 'DHが無くなります(以後は投手も打ちます)',
-    'score.undo.LINEUP_CHANGES': '選手交代',
+    'lc.open': '🔁 選手交代', 'lc.openSub': '代打・代走・守備・投手。何人でもまとめて', 'lc.openPre': '名前を2つ押すと入れ替わります。控えの選手とも入れ替えられます',
+
+
+
+
+
+
+
+
+
+
+
+    'score.undo.LINEUP_CHANGES': '選手交代', 'score.undo.LEAVE_SLOT': '途中で抜けた／戻った', 'score.undo.OPP_ORDER_SIZE': '相手の打順の人数',
     'set.dupVariant': '字がちがうだけの同じ人かもしれません。正しい字を選ぶと、その名前に記録をまとめます。',
     'set.dupVariantAction': '「{name}」にまとめる',
     'set.dupVariantConfirm': '{others} の記録を {keep} にまとめます。全試合の記録が付け替わり、まとめた側は名簿から消えます。よろしいですか?',
@@ -272,22 +312,21 @@ export const MESSAGES = {
     'opp.pitchNextHint': '控えの投手が出てきたときはこれだけ。名前はあとからでも入れられます。',
     'opp.pitchFromLineup': '打順の選手がマウンドに回ったとき', 'opp.orderN': '{n}番',
     'opp.pitchPast': 'これまでの投手: {list}', 'opp.pitchUnit': '球', 'opp.pitchLog': '相手投手交代: {who}',
-    'score.pickPitcherBtn': '投手を選ぶ', 'pc.title': '投手交代', 'pc.now': 'いまの投手: {name}({n}球)',
-    'pc.dhNote': 'DH制の試合です。投手は打順に入らないので、投手だけが代わります。',
-    'pc.fromBench': '控えから登板', 'pc.fromLineup': '打順の野手が登板', 'pc.noBench': '控えの選手がいません',
-    'pc.how': 'どう代わりますか',
-    'pc.benchReplace': '{name} が {order}番({prev} の打順)に入る。{prev} は退く',
-    'pc.benchMove': '{prev} は {pos} へ回り、{pos}の {out} が退く。{name} は {order}番に入る',
-    'pc.fielderSwap': '{name} が投手、{prev} が {pos} へ(入れ替え)',
-    'pc.fielderBench': '{name} が投手、{prev} は退き、控えが {pos} に入る(下で選ぶ)',
-    'pc.go': '{name} に交代', 'pc.pick': '投手を選んでください',
-    'dc.titleManual': '🔁 守備交代', 'dc.descManual': '守備位置を押して、選手を選びます。打順の選手なら入れ替え、控えの選手ならその位置の選手と交代(打順を引き継ぐ)。何人でもまとめて確定できます。',
-    'dc.tapHint2': '守備位置(マウンドも)を押す → 打順の選手と入れ替え / 控えの選手と交代',
-    'dc.orderTitle': '打順(変わったところに色)', 'dc.confirmN': '{n}件の交代・変更を確定', 'dc.noChange': '変更なし(このまま守る)',
-    'dc.nowHere': 'いまここ: {name}', 'dc.fromBench': '控えの選手と交代', 'dc.fromLineup': '打順の選手と入れ替え',
-    'dc.benchNote': '{name} と交代し、{order}番の打順に入ります。',
-    'dc.benchNoteDh': 'DH制なので、投手だけが代わります(打順は変わりません)。',
-    'dc.revertSub': '交代をやめる({name} に戻す)', 'score.defChange': '🔁 守備交代',
+    'score.pickPitcherBtn': '投手を選ぶ',
+
+
+
+
+
+
+
+
+
+
+
+
+
+ 'score.defChange': '🔁 守備交代',
     'dq.title': '⚾ {inning}回{half}の守備につきます', 'dq.dh': 'DH: {name}',
     'dq.ok': '✓ この守備でOK', 'dq.change': '🔁 守備位置の交代', 'dq.never': '毎回は出さない(設定でまた出せます)',
     'dq.setTitle': '守備につくたびの確認', 'dq.setDesc': '守備のイニングにつくたびに、いまの守備位置を図で出します。「この守備でOK」か「守備位置の交代」を選びます(代打・代走を出したあとは、組み替えの画面がそのまま開きます)。',
@@ -413,7 +452,6 @@ export const MESSAGES = {
     'order.oppBenchUsed': '出場済み',
     'order.oppBenchRemove': '{name}を控えから外す',
     'order.oppBenchFull': '記号(A〜Z)を使い切りました。これ以上は登録できません。',
-    'order.oppUnnamed': '名前が分からない選手',
     'order.oppHint': '相手選手は記号(A〜Z)で記録しています。名前をタップすると実際の名前に、右のプルダウンで守備位置を入れられます。どちらも任意です。',
     'order.oppPosAria': '相手{order}番の守備位置',
     'order.rowHint': '▲▼で打順を入れ替え。名前を押すと選手交代(何人でもまとめて)。守備位置はその場で変更できます。',
@@ -769,8 +807,7 @@ export const MESSAGES = {
     'score.selectOppBatter': '次の相手打者を選択',
     'score.oppPinchHit': '🔄 相手に代打を送る({letter}に代えて)',
     // 相手交代シート
-    'score.oppSubTitle': '{order}番 {letter} の交代',
-    'score.selectLetter': '記号を選択...',
+
     'score.oppSubLog': '相手{kind}: {letter} ({order}番 {outLetter}に代わり)',
     // スコア修正シート
     'score.batterSlot': '{order}番 {name}',
@@ -885,10 +922,9 @@ export const MESSAGES = {
     'prov.title': '名前がまだの選手が {n} 人います',
     'prov.note': '名前を入れると、これまでの記録がその選手の成績として残ります。あとからでも入れられます。',
     'prov.order': '{n}番',
-    'prov.subNew': '＋ 登録していない選手を入れる', 'prov.subNewPh': '名前（空でも入れられます）',
-    'prov.subNewNote': '名前が空なら仮の名前で入ります。あとで「名前を入れる」から直せます。',
+
     'score.batterMeta': ' 打順{order}番 {pos}',
-    'score.changeBatter': '打者変更 ▾',
+    'score.changeBatter': '交代',
     'score.oppPitcher': '相手投手',
     'score.selectPitcher': '投手を選択...',
     'score.pitcher': '投手',
@@ -919,7 +955,7 @@ export const MESSAGES = {
     'mode.toDetailConfirm': 'くわしい記録に切り替えますか？ここから先は1球ごとに付けられます。これまでの打席の球数は空のままです。',
     'playsheet.outKind': 'アウトの種類',
     'score.oppBatterMeta': ' 打順{order}番',
-    'score.oppChange': '交代 ▾',
+    'score.oppChange': '交代',
     'score.handPick': '{label}{hand}',
     'score.battingResult': '打撃結果',
     'score.oppResult': '相手打者の結果',
@@ -943,6 +979,7 @@ export const MESSAGES = {
     'edition.草野球': '草野球・社会人',
     'edition.ブカツ(中高大)': 'ブカツ(中高大)',
     'edition.少年野球': '少年野球',
+    'edition.short.草野球': '草野球', 'edition.short.ブカツ(中高大)': 'ブカツ', 'edition.short.少年野球': '少年野球',
     'app.teamFallback': 'マイチーム',
 
     // ホーム
@@ -1220,7 +1257,9 @@ export const MESSAGES = {
     'set.geminiPlaceholder': '未入力の場合はオフライン/ダミーで動作',
     'set.voiceAiToggle': '🎙️ 音声のAI解釈を有効にする(曖昧な発話のみGeminiに問い合わせ)',
     'set.maskToggle': '🔒 AI送信前に選手名を伏せる(メモ変換)',
-    'set.aiNote': '⚠️ キーはこの端末のブラウザ内にのみ保存されます。「選手名を伏せる」がONの場合、メモや発話に含まれる登録選手名は送信前に「選手」へ置換されます(名鑑・スタメン・新聞は選手名が必要なため対象外)。',
+    'set.aiSend': '📤 AI(GoogleのGemini)へ記録を送ることを許可',
+    'ai.consent': 'AIの機能を使うと、選手名・背番号・成績・試合の記録やメモが、GoogleのAI(Gemini)へ送られます。送った内容は、Googleの規約に沿って扱われます。\n\n送ってもよいですか?\n(「キャンセル」なら送らずに、AIなしの簡易版で続けます。あとから設定で変えられます)',
+    'set.aiNote': '⚠️ キーはこの端末の中にだけ保存されます。「選手名を伏せる」がONの場合、メモに含まれる登録選手名は送信前に「選手」へ置換されます(名鑑・スタメン・新聞は選手名が必要なため対象外)。',
     'set.geminiHelpTitle': 'Gemini APIキーの取得方法と注意点',
     'set.geminiHelp1': '① 取得手順',
     'set.geminiHelp1a': 'Google AI Studio(aistudio.google.com)にアクセス',
@@ -1231,7 +1270,7 @@ export const MESSAGES = {
     'set.geminiHelp2': '② 無料で使えます',
     'set.geminiHelp2p': 'Google AI Studio で発行したキーは、Cloud Billing(請求先アカウント)を紐付けない限り、無料枠の範囲内で課金は発生しません。カード登録も不要です。',
     'set.geminiHelp3': '③ キーの保存場所',
-    'set.geminiHelp3p': 'このキーはこの端末のブラウザ内にのみ保存されます。クラウド同期をONにしていても、他の端末や当方のサーバーに送信されることはありません。Gemini APIへの通信も、このアプリのサーバーを経由せずブラウザから直接Googleに送られます。',
+    'set.geminiHelp3p': 'このキーはこの端末の中にだけ保存されます。クラウド同期をONにしていても、他の端末や当方のサーバーに送信されることはありません。Geminiへの通信も、当方のサーバーを通らず、この端末から直接Googleに送られます。',
     'set.geminiHelp4': '④ データの取り扱いについて',
     'set.geminiHelp4p': '無料枠(Cloud Billing未設定)でご利用の場合、送信した内容がGoogle側のサービス改善に利用されることがあります。最新の取り扱い条件は、Google AI Studio / Gemini API の公式ページで必ずご確認ください。選手名を送信したくない場合は、上の「AI送信前に選手名を伏せる」もあわせてご利用いただけます。',
     'set.geminiHelp5': '⑤ キーの取り扱いにご注意',
@@ -1270,12 +1309,12 @@ export const MESSAGES = {
     'set.deleteGamesBtn': '🗑 試合結果だけ全て削除(選手・チーム名は残す)',
     'set.resetBtn': '⚠️ 完全初期化(試合も選手も削除)',
     'set.backupTitle': 'バックアップ / 復元',
-    'set.backupDesc': '全データ(選手・全試合・設定)を1つのファイルに書き出します。機種変更やブラウザのキャッシュ削除に備えて、シーズン中は定期的な保存をおすすめします。',
+    'set.backupDesc': '全データ(選手・全試合・設定)を1つのファイルに書き出します。機種変更や端末の故障に備えて、シーズン中は定期的な保存をおすすめします。',
     'set.lastBackupPrefix': '最終バックアップ: ',
     'set.today': '今日',
     'set.daysAgo': '{n}日前',
     'set.neverBackup': 'まだ保存していません',
-    'set.staleWarn': '⚠️ しばらくバックアップしていません。端末の故障やブラウザのデータ削除に備えて、今保存しておくことをおすすめします。',
+    'set.staleWarn': '⚠️ しばらくバックアップしていません。端末の故障や、誤ってデータが消えたときに備えて、今保存しておくことをおすすめします。',
     'set.saveBackup': '⬇ バックアップを保存',
     'set.restoreFile': '⬆ 復元(ファイル選択)',
     'set.pwaHint': '💡 ホーム画面に追加すると、iPhoneのデータ自動削除の対象外になり、記録が消えにくくなります(共有ボタン →「ホーム画面に追加」)。',
@@ -1327,7 +1366,7 @@ export const MESSAGES = {
     'set.buildHint': '「直したのに反映されない」ときはここを確認してください。数字が変わらない場合は、まだ新しいビルドが端末に届いていません。「最新に更新」でキャッシュを消して読み込み直します。',
     'set.privacyPolicy': 'プライバシーポリシー',
     'set.dataMgmt': 'データ管理',
-    'set.dataMgmtDesc': 'データはこの端末のブラウザ内(localStorage)に自動保存され、オフラインでも完全動作します。クラウド共有を有効にすると、同じチームコードを設定した全員の端末とリアルタイム同期します。',
+    'set.dataMgmtDesc': 'データはこの端末の中に自動で保存され、電波がなくても使えます。「AI-BASE公式クラウド」でチームをつなぐと、チーム全員の端末に、その場で同じ記録が届きます。',
 
     // 参加メンバー
     'member.title': '参加メンバー',
@@ -1429,19 +1468,18 @@ export const MESSAGES = {
     'gp.nlPosItem': '・{order}番 {name} の先発守備位置を {from} → {to} に訂正',
     'gp.nlAlignItem': '・{inning}回から {order}番 {name} の守備を {from} → {to} に変更',
     'gp.nlAlignItemRange': '・{inning}〜{toInning}回の {order}番 {name} の守備を {to} に修正',
-    'dc.title': '守備位置の確認',
-    'dc.desc': '代打・代走で入った選手の守備位置を決めてください。{inning}回の守備から反映されます。他の選手の位置も一緒に組み替えられます。',
-    'dc.newEntry': '今入った',
-    'dc.dup': '{pos} が {names} で重複しています。',
-    'dc.missing': '{pos} を守る人が居ません。',
-    'dc.later': 'あとで',
-    'dc.confirm': 'この守備で確定',
-    'dc.empty': '空き',
-    'dc.tapHint': '守備位置をタップして選手を選ぶと、その位置に居た選手と入れ替わります。',
-    'dc.spotAria': '{pos}: {name}',
-    'dc.pickTitle': '{pos} を守る選手',
-    'dc.clearPosition': '{name} をこの位置から外す',
-    'dc.bench': '守備位置が未定の選手',
+
+
+
+
+
+
+
+
+
+
+
+
     'gp.askTitle': 'いくつか確認させてください',
     'gp.askSkip': 'このままでOK',
     'gp.askHint': '選ぶと修正文が入力欄に入ります。内容を直してから「この内容で修正」を押してください。',
@@ -1891,7 +1929,6 @@ export const MESSAGES = {
     'gp.nlOrderMoveWarn': '⚠️ 打順が変わります。合っていなければキャンセルしてください。\n{list}\n\n',
     'gp.nlOrderMoveItem': '　{name}：{from}番 → {to}番',
     'gp.nlOrderKept': '打順を動かさない指示だったため、交代にせず守備位置の変更として扱いました（{list}）。',
-
     'gp.nlAiReason': '［{reason}］',
     'gp.nlAiNoResponse': 'AIから解釈結果が返りませんでした',
     'gp.nlAiQuota': ' ※無料枠の上限です。使用量が少なくても、モデルによっては1分/1日あたりの枠が小さく、すぐ上限になることがあります。アプリは自動で別のモデルも試します。しばらく時間をおいてから再度お試しください。',
@@ -1993,6 +2030,16 @@ export const MESSAGES = {
     'live.stopped': 'この観戦リンクは止められています。チームの人に新しいリンクを聞いてください。',
     'live.otherGames': '他の試合', 'live.backToLatest': '最新の試合に戻る',
     'live.updated': '最終更新 {time}。', 'live.footer': 'このページは見るだけです。数秒おきに自動で更新されます。',
+    'live.ctaTitle': 'あなたのチームでも、無料で',
+    'live.ctaBody': 'スマホでスコアを付けると、家族や仲間が、このページのようにアプリもログインもなしで試合を見られます。',
+    'live.ctaBtn': 'AI-BASE DIAMOND を使ってみる',
+    // 観戦ページの「試合の流れ」(LiveFlow.jsx)
+    'lf.now': '勝つ確率の目安', 'lf.title': '試合の流れ', 'lf.titleOver': 'この試合のヤマ場', 'lf.axis': '上ほど {team} が優勢',
+    'lf.barAlt': '勝つ確率の目安。{my} {a}%、{opp} {b}%', 'lf.lineAlt': '試合の始めからの、勝つ確率の動き',
+    'lf.play': '{who} {what}', 'lf.runs': '・{n}点',
+    'lf.whyBtn': 'この%は何?',
+    'lf.why': '「この回・点差・塁・アウトから、何%の確率で勝つか」の目安です。プロ野球(2023〜2025年)の得点の入り方から計算しています。応援の数は、計算に入れていません。',
+    'lf.whyKoshien': '「この回・点差・塁・アウトから、何%の確率で勝つか」の目安です。夏の甲子園(2015〜2017年)とプロ野球(2023〜2025年)の得点の入り方から計算しています。応援の数は、計算に入れていません。',
     'cloud.needLogin': 'ログインしてください。',
     'cloud.netFail': 'クラウドに接続できませんでした。通信環境をご確認のうえ、少し待って再度お試しください。(サーバーが一時休止中の場合、初回アクセスから復帰まで数十秒かかることがあります)',
     'cloud.badCredentials': 'メールアドレスまたはパスワードが違います。',
@@ -2018,7 +2065,12 @@ export const MESSAGES = {
     'occ.logout': 'ログアウト',
     'occ.registerDesc': '「クラウドに登録」すると、このチームの選手・試合・参加メンバーがアップロードされ、以後の記録が自動同期されます。チームメイトの参加は招待リンクから。',
     'occ.registerBtn': '⬆ このチームをクラウドに登録',
-    'occ.joinHint': '別チームへの参加は、管理者から受け取った招待リンクを開いてください。',
+    'occ.joinSummary': '🔗 招待リンクを受け取った方はこちら',
+    'occ.joinHint': '管理者から届いた招待リンクを、ここに貼り付けてください。このアプリの中で、そのチームに参加できます。',
+    'occ.joinPh': 'https://…?ct=…',
+    'occ.joinBtn': 'このチームに参加する',
+    'occ.joinBad': '招待リンクではないようです。届いたリンクを、もう一度コピーして貼ってください。',
+    'occ.forgotApp': 'パスワードは、チームの管理者(オーナー)に確認してください。管理者ご本人が忘れたときは、ブラウザ版(aibss.vercel.app)の同じ画面から、メールでサインインリンクを受け取って入れます。',
     'occ.checkingTeams': 'あなたのチームを確認中…',
     'occ.yourTeamsTitle': '☁️ あなたのチームに接続',
     'occ.delAccountMemberNote': 'このアカウントはチームの記録係・観戦として接続しています。アカウントの削除は、チームの管理者に頼んでください(チームで共有しているアカウントを1人が消すと、全員が入れなくなるため)。',
@@ -2050,6 +2102,7 @@ export const MESSAGES = {
     'occ.inviteScorer': '🔗 記録係を招待',
     'occ.inviteViewer': '👀 観戦を招待',
     'occ.inviteCreated': '✅ {role}用の招待リンクを作成しました(コピー済み・14日有効):',
+    'occ.inviteShare': '「{team}」に{role}として参加するリンクです。開いてログインすると参加できます(14日有効)。',
     'occ.showQr': '📱 QRを表示',
     'occ.hideQr': 'QRを閉じる',
     'occ.membersCount': 'メンバー ({n}人)',
@@ -2193,6 +2246,47 @@ export const MESSAGES = {
     'ss.footer': 'AI-BASE DIAMOND — AI野球スコア&成績',
   },
   en: {
+    // ---- Substitution board (SubBoard) ----
+    'sb.title': 'Substitutions', 'sb.titlePre': 'Edit the starting lineup', 'sb.titleHalf': 'Check the defense',
+    'sb.when': '{half} {inning} · {side}', 'sb.offense': 'at bat', 'sb.defense': 'in the field',
+    'sb.close': 'Cancel', 'sb.later': 'Later', 'sb.undo': 'Undo one',
+    'sb.order': 'Order', 'sb.people': '{n} players', 'sb.bench': 'Bench', 'sb.benchAvg': 'Season AVG',
+    'sb.outside': 'Not batting', 'sb.empty': 'Open', 'sb.spotEmpty': '{pos} is open',
+    'sb.others': 'Other registered players ({n})', 'sb.new': '+ Not on the roster', 'sb.newPh': 'Name', 'sb.newAdd': 'Add', 'sb.newOne': 'New player',
+    'sb.add': 'Join here', 'sb.addAll': 'Join (everyone bats)', 'sb.noOrder': 'The batting order is not set yet', 'sb.noBench': 'No players on the bench',
+    'sb.pitchN': '{n} pitches', 'sb.kindAria': 'Kind of substitution',
+    'sb.tag.now': 'At bat', 'sb.tag.r1': 'On 1st', 'sb.tag.r2': 'On 2nd', 'sb.tag.r3': 'On 3rd', 'sb.tag.out': 'Out', 'sb.tag.used': 'Used',
+    'sb.tag.re': 'Re-entry', 'sb.tag.skip': 'Skip', 'sb.tag.join': 'Joins', 'sb.tag.in': 'In', 'sb.tag.fresh': 'Just in', 'sb.tag.pitch': 'Pitches',
+    'sb.kind.ph': 'PH', 'sb.kind.pr': 'PR', 'sb.kind.def': 'DEF',
+    'sb.fit.main': 'Usual position', 'sb.fit.sub': 'Can play here', 'sb.fit.off': 'Out of position',
+    'sb.g.start': 'Tap two players to swap them', 'sb.g.more': 'Swapped. Keep going, or confirm below',
+    'sb.g.ph': 'Who hits for {name}? Tap the bench', 'sb.g.pr': 'Who runs for {name}? Tap the bench',
+    'sb.g.slot': 'Tap who swaps with {name} ({pos})', 'sb.g.pitcher': 'Tap who pitches after {name}', 'sb.g.pitcherN': 'Tap who pitches after {name} ({n} pitches)',
+    'sb.g.starter': 'Tap the starting pitcher', 'sb.g.bench': 'Tap where {name} goes', 'sb.g.empty': 'Tap who plays {pos}',
+    'sb.g.fresh': 'Where do the pinch hitters and runners play?', 'sb.g.kept': 'Batting spots cannot change, so {name} moved and still bats {order}',
+    'sb.why.gone': 'This spot is being skipped. Tap a bench player to fill it', 'sb.why.idle': 'Neither player is in the field',
+    'sb.why.needSlot': 'Whose batting spot does {name} take?', 'sb.open': '{list} is open', 'sb.dup': 'Two players at {list}. Move one of them',
+    'sb.short': 'With {n} players, {list} can stay open.', 'sb.leaveNote': 'If your league counts the empty spot as an out, do not skip it; record an out for that at-bat instead.',
+    'sb.a.leave': 'No replacement (skip)', 'sb.a.drop': 'Remove from the order', 'sb.a.back': '{name} is back', 'sb.a.revert': 'Put back',
+    'sb.a.dh': 'End DH, pitcher bats {order}', 'sb.a.dhRule': 'End the DH: {name} bats {order} (official rule)', 'sb.a.align': 'Wrong batter',
+    'sb.a.auto': 'Arrange the defense for me',
+    'sb.go': 'Confirm ({n})', 'sb.goSame': 'This defense is right', 'sb.goNone': 'No changes', 'sb.discard': 'Discard {n} changes?',
+    'sb.leaveLog': '#{order} {name} left with no replacement (this spot is skipped)', 'sb.backLog': '#{order} {name} came back', 'sb.joinLog': '{name} joins, batting {order}',
+    'say.pos.投': 'pitcher', 'say.pos.捕': 'catcher', 'say.pos.一': 'first base', 'say.pos.二': 'second base', 'say.pos.三': 'third base', 'say.pos.遊': 'shortstop',
+    'say.pos.左': 'left field', 'say.pos.中': 'center field', 'say.pos.右': 'right field', 'say.pos.DH': 'DH',
+    'say.base1': 'first', 'say.base2': 'second', 'say.base3': 'third', 'say.sep': ', ', 'say.who': '{name} ({pos})', 'say.withNo': '{name} (No. {no})',
+    'say.goes': ' Goes to {to}.',
+    'say.ph': 'Now batting for {out} in the {order} spot: {in}.', 'say.pr': 'Now running at {base} for {out}: {in}.', 'say.prNoBase': 'Now running for {out}: {in}.',
+    'say.def': '{in} replaces {out}, batting {order}.', 'say.nextDef': '{in} will play {to}.',
+    'say.fill': '{in} takes the open {order} spot.', 'say.join': '{in} joins, batting {order}.',
+    'say.moves': '{list}.', 'say.move': '{name} moves from {from} to {to}', 'say.moveIn': '{name} goes to {to}', 'say.moveOut': '{name} leaves the field.',
+    'say.pitcher': 'Now pitching for {out}: {in}.', 'say.starter': 'The starting pitcher is {in}.',
+    'say.dhEnds': 'The DH ends. The pitcher bats from now on.', 'say.leave': '{name} (batting {order}) leaves with no replacement. That spot is skipped; {n} players continue.',
+    'say.back': '{name} returns in the {order} spot.', 'say.preLeave': '{name} (batting {order}) is removed from the order ({n} players).', 'say.off': 'Leaving the game: {list}.',
+    'opp.subTitle': 'Opponent sub: {order}. {name}', 'opp.subNew': 'A new player comes in', 'opp.subEnterName': '{name} comes in', 'opp.subNamePh': 'Name (if known; you can add it later)',
+    'opp.subPlayed': 'A player who left comes back', 'opp.subSaid': 'Opponent {order}: {in} for {out} ({kind})', 'opp.cameBack': 'Came back',
+    'opp.size': '{n} batters (add more if everyone bats)', 'opp.sizeLess': 'One fewer', 'opp.sizeMore': 'One more', 'box.leftAt': 'Left in inning {n} (not replaced; skipped after that)',
+ 'sub.undo': 'Undo', 'sub.show': 'Show the umpire', 'sub.close': 'Close', 'sub.bigTitle': 'Substitution', 'sub.bigHint': 'Tap anywhere to close',
     'tab.home': 'Home',
     'tab.score': 'Score',
     'tab.order': 'Lineup',
@@ -2210,7 +2304,6 @@ export const MESSAGES = {
     'undo.restore': 'Undo',
     'settings.language': 'Language',
     'settings.language.hint': 'Switch the display language of the whole app. Already-recorded logs stay in their original language.',
-
     'result.single': 'Hit',
     'result.double': 'Double',
     'result.triple': 'Triple',
@@ -2236,7 +2329,6 @@ export const MESSAGES = {
     'result.ibb': 'IBB',
     'bbType.normal': 'Walk',
     'bbType.intentional': 'Intentional walk',
-
     'gamesetup.title': 'Start a New Game',
     'gamesetup.opponent': 'Opponent',
     'gamesetup.opponent.placeholder': 'Opponent name',
@@ -2253,7 +2345,6 @@ export const MESSAGES = {
     'gamesetup.resume.vs': 'vs',
     'gamesetup.resume.button': 'Resume',
     'gamesetup.opponent.fallback': 'Opponent',
-
     'scoreboard.batting': '⚔️ Batting',
     'scoreboard.fielding': '🧤 Fielding',
     'scoreboard.extra': 'Extra ',
@@ -2262,7 +2353,6 @@ export const MESSAGES = {
     'scoreboard.innings': ' innings',
     'scoreboard.you': 'You',
     'scoreboard.opponent': 'Opponent',
-
     'pitch.ball': 'Ball',
     'pitch.strike': 'Strike',
     'pitch.foul': 'Foul',
@@ -2274,7 +2364,6 @@ export const MESSAGES = {
     'pitch.nextBallBb': 'Next ball = BB',
     'pitch.undo': '↩ Undo last pitch',
     'voice.wakeMissed': 'Heard “{text}”, but it did not start with the wake word, so nothing was recorded. In always-on mode, start with it — e.g. “log, yes” — so the app does not react to voices around you.',
-
     'sheet.nextBatter': 'Select Next Batter',
     'sheet.batterTitle': 'Change or align the batter',
     'sheet.subSection': 'Send a pinch hitter',
@@ -2282,7 +2371,6 @@ export const MESSAGES = {
     'sheet.alignSection': 'Match the batter to the real game',
     'sheet.alignNote': 'Use this when the app’s batter has drifted from the real game. Pick whoever is actually at the plate. Nothing in the record or the score changes, and no substitution is logged.',
     'sheet.pinchHitter': '🔄 Pinch hit (for {name})',
-
     'playsheet.direction': 'Batted Ball Direction',
     'playsheet.soType': 'Strikeout Type',
     'playsheet.sacFlyAuto': 'A runner scores, so this is recorded as a sacrifice fly. Sac flies are not at-bats, so your average is unaffected.',
@@ -2330,7 +2418,6 @@ export const MESSAGES = {
     'battedBall.recorded': 'Contact recorded on {n} of {total} plate appearances.',
     'playsheet.change': 'Change',
     'playsheet.oppBatter': 'Opp. Batter: ',
-
     'base.1': '1st',
     'base.2': '2nd',
     'base.3': '3rd',
@@ -2366,20 +2453,19 @@ export const MESSAGES = {
     'gamesetup.homeLater': 'Later', 'gamesetup.homeLaterHint': 'Decide home/away right before the game. You can set the lineup first.',
     'ha.undecided': '⚠️ Home/away not decided yet', 'ha.undecidedHint': 'Tap once it is decided. Shown as away until then.',
     'score.undo.SET_HOME_AWAY': 'Home/away',
-    'lc.open': '🔁 Substitutions', 'lc.openSub': 'Pinch hit / run, defense, pitcher. Any number at once',
-    'lc.title': '🔁 Substitutions',
-    'lc.hint': 'Tap the player leaving, then pick who comes in. Choosing a position swaps with its current holder. Make as many changes as you like, then confirm once.',
-    'lc.benchFor': 'Bring in from the bench (best fit for {pos} first: ◎ usual ○ can play △ out of position)', 'lc.swapWith': 'Swap positions with a starter',
-    'lc.tapToSub': 'Sub', 'lc.pitcherRow': 'Pitcher (not in the order)', 'lc.others': 'Other registered players (not here today)',
-    'lc.noBench': 'No bench players. Add one by name below', 'lc.newPerson': 'New player',
-    'lc.newNamePh': 'Not on the roster (optional)', 'lc.newAdd': '+ Add', 'lc.revert': 'Back to the original player',
-    'lc.reentry': '(re-entry)', 'lc.confirm': 'Confirm {n} changes', 'lc.noChange': 'No changes',
-    'lc.dupPos': 'Positions overlap: {list}',
-    'lc.dhAndP': 'Both a DH and a pitcher are in the order. Remove the DH or keep the pitcher out of the order',
-    'lc.pitcherClash': 'The pitcher (outside the order) is also in the order',
-    'lc.subLine': '#{order} {out} → {in} ({kind})', 'lc.posLine': '{name}: {from} → {to}',
-    'lc.pitcherLine': 'Pitcher: {prev} → {name}', 'lc.dhEnds': 'The DH ends (the pitcher bats from now on)',
-    'score.undo.LINEUP_CHANGES': 'Substitutions',
+    'lc.open': '🔁 Substitutions', 'lc.openSub': 'Pinch hit / run, defense, pitcher. Any number at once', 'lc.openPre': 'Tap two names to swap them, including bench players',
+
+
+
+
+
+
+
+
+
+
+
+    'score.undo.LINEUP_CHANGES': 'Substitutions', 'score.undo.LEAVE_SLOT': 'Left / came back', 'score.undo.OPP_ORDER_SIZE': 'Opponent order size',
     'set.dupVariant': 'These may be the same person with a different character. Pick the correct spelling to merge the records into it.',
     'set.dupVariantAction': 'Merge into “{name}”',
     'set.dupVariantConfirm': 'Merge the records of {others} into {keep}? Records in all games will be reassigned and the merged entry removed from the roster.',
@@ -2439,22 +2525,21 @@ export const MESSAGES = {
     'opp.pitchNextHint': 'For a reliever from the bullpen, this is all you need. You can add the name later.',
     'opp.pitchFromLineup': 'A player in their batting order moved to the mound', 'opp.orderN': '#{n}',
     'opp.pitchPast': 'Earlier pitchers: {list}', 'opp.pitchUnit': ' p', 'opp.pitchLog': 'Opponent pitching change: {who}',
-    'score.pickPitcherBtn': 'Choose pitcher', 'pc.title': 'Pitching change', 'pc.now': 'Now pitching: {name} ({n} pitches)',
-    'pc.dhNote': 'This game uses a DH. The pitcher is not in the batting order, so only the pitcher changes.',
-    'pc.fromBench': 'From the bench', 'pc.fromLineup': 'A fielder in the order pitches', 'pc.noBench': 'No bench players',
-    'pc.how': 'How does it change?',
-    'pc.benchReplace': '{name} bats #{order} ({prev}’s spot). {prev} leaves the game',
-    'pc.benchMove': '{prev} moves to {pos}; {out} ({pos}) leaves. {name} bats #{order}',
-    'pc.fielderSwap': '{name} pitches, {prev} moves to {pos} (swap)',
-    'pc.fielderBench': '{name} pitches, {prev} leaves, and a bench player takes {pos} (choose below)',
-    'pc.go': 'Change to {name}', 'pc.pick': 'Choose a pitcher',
-    'dc.titleManual': '🔁 Defensive changes', 'dc.descManual': 'Tap a position and choose a player. A player in the order swaps places; a bench player replaces whoever is there (and takes that batting spot). Confirm any number of changes at once.',
-    'dc.tapHint2': 'Tap a position (or the mound) → swap with a player in the order / bring in a bench player',
-    'dc.orderTitle': 'Batting order (changes highlighted)', 'dc.confirmN': 'Confirm {n} change(s)', 'dc.noChange': 'No changes (keep this defense)',
-    'dc.nowHere': 'Now here: {name}', 'dc.fromBench': 'Bring in from the bench', 'dc.fromLineup': 'Swap with a player in the order',
-    'dc.benchNote': 'Replaces {name} and bats #{order}.',
-    'dc.benchNoteDh': 'With a DH, only the pitcher changes (the batting order stays).',
-    'dc.revertSub': 'Undo this change (back to {name})', 'score.defChange': '🔁 Defense',
+    'score.pickPitcherBtn': 'Choose pitcher',
+
+
+
+
+
+
+
+
+
+
+
+
+
+ 'score.defChange': '🔁 Defense',
     'dq.title': '⚾ Taking the field: {half} of inning {inning}', 'dq.dh': 'DH: {name}',
     'dq.ok': '✓ Defense is OK', 'dq.change': '🔁 Change positions', 'dq.never': 'Don’t show every time (turn back on in Settings)',
     'dq.setTitle': 'Check positions when taking the field', 'dq.setDesc': 'Each time your team takes the field, show the current positions on the diagram. Choose “Defense is OK” or “Change positions” (after a pinch hitter/runner, the rearranging screen opens directly).',
@@ -2496,15 +2581,11 @@ export const MESSAGES = {
     'runner.remove': 'Remove Runner (correction)',
     'runner.fallback': 'Runner',
     'runner.onBase': '{base} runner',
-
     'dir.P': 'P', 'dir.C': 'C', 'dir.1B': '1B', 'dir.2B': '2B', 'dir.3B': '3B',
     'dir.SS': 'SS', 'dir.LF': 'LF', 'dir.CF': 'CF', 'dir.RF': 'RF',
     'dir.foul': 'Foul',
-
     'dest.out': 'Out', 'dest.score': 'Scores', 'dest.stay': 'Stay', 'dest.toBase': 'to {base}',
-
     'diamond.home': 'Home',
-
     'playsheet.runnerMovement': 'Runner Movement',
     'playsheet.batterDest': ', batter to {base}',
     'playsheet.playDefense': 'Fielding on this ball',
@@ -2546,7 +2627,6 @@ export const MESSAGES = {
     'playsheet.needDirection': 'Where the ball landed is not recorded yet. Mark it on the field to confirm',
     'playsheet.goToField': 'Go to the field ↑',
     'playsheet.runsSuffix': ' · {n} run(s)',
-
     'half.top': 'Top', 'half.bottom': 'Bot',
     'order.sub.ph': 'Pinch Hit', 'order.sub.pr': 'Pinch Run', 'order.sub.def': 'Defensive',
     'order.sub.title': 'Substitute #{order} {name}',
@@ -2575,7 +2655,6 @@ export const MESSAGES = {
     'order.oppBenchUsed': 'Has played',
     'order.oppBenchRemove': 'Remove {name} from the bench',
     'order.oppBenchFull': 'All letters (A–T) are in use. No more can be registered.',
-    'order.oppUnnamed': 'Unknown players',
     'order.oppHint': 'Opponents are tracked by letter (A-Z). Tap a name to enter the real one, and use the dropdown for a position. Both are optional.',
     'order.oppPosAria': 'Position for opponent #{order}',
     'order.rowHint': 'Use ▲▼ to reorder. Tap a name for substitutions (any number at once). Positions can be changed inline.',
@@ -2592,7 +2671,6 @@ export const MESSAGES = {
     'order.fixNotSub': 'If the player in that slot changed during the game, use a substitution instead — that keeps the earlier plate appearances with the earlier player.',
     'order.fixDo': 'Swap',
     'order.retiredPlayers': 'Removed Players',
-
     'stats.battingMetrics': 'Batting Metrics',
     'stats.pitchingMetrics': 'Pitching Metrics',
     'stats.basis': 'Basis',
@@ -2645,7 +2723,6 @@ export const MESSAGES = {
     'stat.firstPitch': ' (1st-pitch)', 'stat.clutchDesc': 'Total of go-ahead / tying / lead-changing hits',
     'stat.vsR': 'vs R', 'stat.vsL': 'vs L', 'stat.tb': 'TB', 'stat.kUnit': 'K',
     'stat.ipShort': 'ip', 'stat.pitchesShort': 'P', 'stat.noData': 'n/a',
-
     'restab.importTitle': 'Import Past Games',
     'restab.importDesc': 'Bring paper scorebooks or records from other apps into your stats via a CSV template.',
     'restab.importBtn': '📄 Import past games via CSV',
@@ -2891,9 +2968,7 @@ export const MESSAGES = {
     'restab.noHighlightsLong': 'No highlight-worthy records yet. They’ll appear automatically as the game goes on.',
     'restab.imageBtn': '🖼 Image',
     'restab.shareShort': '📤 Share',
-
     'hand.R': 'R', 'hand.L': 'L', 'hand.S': 'S',
-
     'score.handP': 'P', 'score.handB': 'B',
     'score.pitchesUnit': 'P',
     'score.perLimit': '/ {n}',
@@ -2924,8 +2999,7 @@ export const MESSAGES = {
     'score.thisBatter': 'This batter',
     'score.selectOppBatter': 'Select Next Opp. Batter',
     'score.oppPinchHit': '🔄 Opp. pinch hit (for {letter})',
-    'score.oppSubTitle': 'Substitute #{order} {letter}',
-    'score.selectLetter': 'Select a letter...',
+
     'score.oppSubLog': 'Opp {kind}: {letter} (for #{order} {outLetter})',
     'score.batterSlot': '#{order} {name}',
     'score.batterDrift': 'The batter shown does not match the record. {shown} is up on screen, but the record says {should} is due. Editing or deleting a plate appearance can put these out of step.',
@@ -3034,10 +3108,9 @@ export const MESSAGES = {
     'prov.title': '{n} players still need a name',
     'prov.note': 'Once named, everything recorded so far counts toward that player’s stats. You can do this any time.',
     'prov.order': 'No. {n}',
-    'prov.subNew': '+ Add a player who isn’t registered', 'prov.subNewPh': 'Name (can be left empty)',
-    'prov.subNewNote': 'If left empty, a placeholder name is used. You can fix it later with “Enter name”.',
+
     'score.batterMeta': ' Batting #{order} · {pos}',
-    'score.changeBatter': 'Change batter ▾',
+    'score.changeBatter': 'Sub',
     'score.oppPitcher': 'Opp. pitcher',
     'score.selectPitcher': 'Select pitcher...',
     'score.pitcher': 'Pitcher',
@@ -3068,7 +3141,7 @@ export const MESSAGES = {
     'mode.toDetailConfirm': 'Switch to detailed scoring? From here on you can record every pitch. Pitch counts for earlier plate appearances stay empty.',
     'playsheet.outKind': 'Type of out',
     'score.oppBatterMeta': ' Batting #{order}',
-    'score.oppChange': 'Sub ▾',
+    'score.oppChange': 'Sub',
     'score.handPick': '{label} {hand}',
     'score.battingResult': 'Batting Result',
     'score.oppResult': 'Opp. Batter Result',
@@ -3080,18 +3153,16 @@ export const MESSAGES = {
     'score.finishConfirm': 'Finish the game?',
     'score.finish': 'Finish game',
     'score.seeAll': 'See all ▾',
-
     'gamescope.total': 'All-time',
     'gamescope.year': 'Season',
     'gamescope.perGame': 'Game',
     'gamescope.allSeasons': 'All seasons',
     'gamescope.noGames': 'No games',
-
     'edition.草野球': 'Amateur & Club',
     'edition.ブカツ(中高大)': 'School Club (JH–Univ)',
     'edition.少年野球': 'Youth',
+    'edition.short.草野球': 'Amateur', 'edition.short.ブカツ(中高大)': 'School', 'edition.short.少年野球': 'Youth',
     'app.teamFallback': 'My Team',
-
     'home.live': 'Live',
     'home.extra': 'Extra ',
     'home.resume': '▶ Back to the game',
@@ -3114,7 +3185,6 @@ export const MESSAGES = {
     'home.recent': 'Recent Games',
     'home.navStats': '📊 Stats & Rankings',
     'home.navResults': '🏟️ Results & Reports',
-
     'set.teamTitle': 'Team Settings',
     'set.teamName': 'Team Name',
     'set.edition': 'Edition',
@@ -3364,7 +3434,9 @@ export const MESSAGES = {
     'set.geminiPlaceholder': 'Blank = offline/dummy behavior',
     'set.voiceAiToggle': '🎙️ Enable AI voice interpretation (only ambiguous speech is sent to Gemini)',
     'set.maskToggle': '🔒 Mask player names before sending to AI (note conversion)',
-    'set.aiNote': '⚠️ The key is stored only in this device’s browser. When “mask player names” is ON, registered names in notes/speech are replaced with “player” before sending (Profiles/Lineup/Paper are exempt as they need names).',
+    'set.aiSend': '📤 Allow sending records to AI (Google Gemini)',
+    'ai.consent': 'AI features send player names, numbers, stats, game records and notes to Google’s AI (Gemini). Google handles what is sent under its own terms.\n\nIs it OK to send them?\n(Choose Cancel to continue without AI. You can change this later in Settings.)',
+    'set.aiNote': '⚠️ The key is stored only on this device. When “mask player names” is ON, registered names in notes are replaced with “player” before sending (Profiles/Lineup/Paper are exempt as they need names).',
     'set.geminiHelpTitle': 'How to get a Gemini API key & notes',
     'set.geminiHelp1': '① How to get it',
     'set.geminiHelp1a': 'Go to Google AI Studio (aistudio.google.com)',
@@ -3375,7 +3447,7 @@ export const MESSAGES = {
     'set.geminiHelp2': '② It’s free to use',
     'set.geminiHelp2p': 'Unless you link Cloud Billing, keys issued in Google AI Studio incur no charges within the free tier. No card required.',
     'set.geminiHelp3': '③ Where the key is stored',
-    'set.geminiHelp3p': 'The key is stored only in this device’s browser. Even with cloud sync on, it is never sent to other devices or to our servers. Gemini API traffic also goes straight from your browser to Google, not through this app’s servers.',
+    'set.geminiHelp3p': 'The key is stored only on this device. Even with cloud sync on, it is never sent to other devices or to our servers. Requests to Gemini also go straight from this device to Google, not through our servers.',
     'set.geminiHelp4': '④ About data handling',
     'set.geminiHelp4p': 'On the free tier (no Cloud Billing), submitted content may be used to improve Google’s services. Always check the latest terms on the official Google AI Studio / Gemini API pages. If you’d rather not send player names, also use “mask player names” above.',
     'set.geminiHelp5': '⑤ Handle the key with care',
@@ -3414,12 +3486,12 @@ export const MESSAGES = {
     'set.deleteGamesBtn': '🗑 Delete all game results (keep players & team name)',
     'set.resetBtn': '⚠️ Full reset (delete games and players)',
     'set.backupTitle': 'Backup / Restore',
-    'set.backupDesc': 'Writes all data (players, all games, settings) into a single file. During the season, save regularly in case you change devices or clear your browser cache.',
+    'set.backupDesc': 'Writes all data (players, all games, settings) into a single file. During the season, save regularly in case you change or lose your device.',
     'set.lastBackupPrefix': 'Last backup: ',
     'set.today': 'today',
     'set.daysAgo': '{n} days ago',
     'set.neverBackup': 'not saved yet',
-    'set.staleWarn': '⚠️ You haven’t backed up in a while. In case of device failure or browser data loss, saving now is recommended.',
+    'set.staleWarn': '⚠️ You haven’t backed up in a while. Saving now is recommended in case your device fails or data is lost.',
     'set.saveBackup': '⬇ Save backup',
     'set.restoreFile': '⬆ Restore (choose file)',
     'set.pwaHint': '💡 Adding to your home screen exempts it from iPhone’s automatic data eviction, making records less likely to disappear (Share button → “Add to Home Screen”).',
@@ -3471,8 +3543,7 @@ export const MESSAGES = {
     'set.buildHint': 'Check here when a fix does not seem to apply. If the id has not changed, the new build has not reached this device yet. “Update to latest” clears the cache and reloads.',
     'set.privacyPolicy': 'Privacy Policy',
     'set.dataMgmt': 'Data Management',
-    'set.dataMgmtDesc': 'Data is auto-saved in this device’s browser (localStorage) and works fully offline. Enable cloud sharing to sync in real time with everyone who set the same team code.',
-
+    'set.dataMgmtDesc': 'Data is saved automatically on this device and works without a connection. Connect your team with AI-BASE Official Cloud and everyone’s device receives the same records in real time.',
     'member.title': 'Participants',
     'member.titleSub': '(managers, supporters, etc.)',
     'member.desc': 'Even without playing, you can track participation counts for managers, supporters, socials, and more.',
@@ -3481,7 +3552,6 @@ export const MESSAGES = {
     'member.empty': 'No participants yet. Add one from the field above.',
     'member.timesUnit': '×',
     'member.deleteConfirm': 'Remove {name} from participants?',
-
     'pt.active': 'On mound',
     'pt.win': 'W', 'pt.save': 'S', 'pt.hold': 'H',
     'pt.ip': 'IP', 'pt.runs': 'R', 'pt.er': 'ER',
@@ -3511,7 +3581,6 @@ export const MESSAGES = {
     'pt.inheritedWarn': 'If you change pitchers with runners on, when those runners score you’ll get a dialog to assign the earned run (previous/current pitcher).',
     'pt.noRecordsA': 'No pitching records yet.',
     'pt.noRecordsB': 'Select a pitcher when defense starts.',
-
     'pv.playerFallback': 'Player',
     'pv.profileBtn': '📇 Profile',
     'pv.throwsHand': 'Throws {h}',
@@ -3535,7 +3604,6 @@ export const MESSAGES = {
     'pv.pitSplitNote': 'Only matchups where the opposing batter’s hand was recorded (set in the opp. batter field during scoring).',
     'pv.atBatHistory': 'At-Bat History',
     'pv.rbiSuffix': ' {n} RBI',
-
     'gp.editAria': 'Edit this play',
     'gp.runsShort': '{n} R',
     'gp.deleteConfirm': 'Delete this play from the record? (It will be excluded from stats.)',
@@ -3569,19 +3637,18 @@ export const MESSAGES = {
     'gp.nlPosItem': '· #{order} {name}: starting position {from} → {to}',
     'gp.nlAlignItem': '· From inning {inning}, #{order} {name}: {from} → {to}',
     'gp.nlAlignItemRange': '· Innings {inning}-{toInning}, #{order} {name}: set to {to}',
-    'dc.title': 'Confirm defensive positions',
-    'dc.desc': 'Assign positions for the players who came in as PH/PR. Applied from inning {inning} on defense. You can rearrange the others too.',
-    'dc.newEntry': 'just in',
-    'dc.dup': '{pos} is duplicated ({names}).',
-    'dc.missing': 'Nobody is covering {pos}.',
-    'dc.later': 'Later',
-    'dc.confirm': 'Confirm defense',
-    'dc.empty': 'open',
-    'dc.tapHint': 'Tap a position and pick a player; they swap places with whoever was there.',
-    'dc.spotAria': '{pos}: {name}',
-    'dc.pickTitle': 'Who plays {pos}?',
-    'dc.clearPosition': 'Remove {name} from this spot',
-    'dc.bench': 'Players with no position yet',
+
+
+
+
+
+
+
+
+
+
+
+
     'gp.askTitle': 'A few things to confirm',
     'gp.askSkip': 'Leave as is',
     'gp.askHint': 'Tapping fills the box with a correction sentence. Edit it if needed, then press Apply.',
@@ -3745,7 +3812,6 @@ export const MESSAGES = {
     'we.limit2': 'Half-innings are treated as independent. Fatigue, relief changes, the ballpark and where the order stands are all ignored.',
     'we.limit3': 'A tie after regulation counts as 0.5. With no model of team strength, treating extra innings as a coin flip is the most honest choice available.',
     'we.limit4': 'Capped at {runs} runs in a half-inning and a {diff}-run lead. Beyond that the game is decided either way.',
-
     'ret.title': 'Run expectancy explained',
     'ret.open': '📊 What is run expectancy?',
     'ret.what': 'It is a table of how many runs score on average from a given situation through the end of that half-inning. It depends only on where the runners are and how many outs there are, so there are just 8×3 = 24 combinations.',
@@ -4028,7 +4094,6 @@ export const MESSAGES = {
     'gp.nlOrderMoveWarn': '⚠️ Batting order will change. Cancel if this is wrong.\n{list}\n\n',
     'gp.nlOrderMoveItem': '　{name}: #{from} → #{to}',
     'gp.nlOrderKept': 'The text said the batting order stays, so these were applied as position changes, not substitutions ({list}).',
-
     'gp.nlAiReason': ' [{reason}]',
     'gp.nlAiNoResponse': 'The AI returned no interpretation',
     'gp.nlAiQuota': ' Note: this is a free-tier rate limit. Even with light use, some models have small per-minute/per-day quotas. The app automatically tries other models too. Please try again after a while.',
@@ -4071,7 +4136,6 @@ export const MESSAGES = {
     'box.abN': '{n} AB', 'box.hN': '{n} H', 'box.rbiN': '{n} RBI', 'box.hrN': '{n} HR', 'box.sbN': '{n} SB', 'box.sacN': '{n} SH',
     'box.noPa': 'no PA',
     'gp.total': 'R', 'gp.h': 'H', 'gp.e': 'E',
-
     'occ.role.owner': 'Admin', 'occ.role.scorer': 'Scorer', 'occ.role.viewer': 'Viewer',
     'occ.title': '☁️ AI-BASE Official Cloud',
     'occ.unavailableDesc': 'Coming soon. Official cloud lets your team sync with just a login and an invite link. (For operators: enable it by injecting connection settings per docs/supabase-setup.md.)',
@@ -4125,6 +4189,16 @@ export const MESSAGES = {
     'live.stopped': 'This watch link has been turned off. Ask your team for a new one.',
     'live.otherGames': 'Other games', 'live.backToLatest': 'Back to the latest game',
     'live.updated': 'Updated {time}.', 'live.footer': 'View only. This page refreshes by itself every few seconds.',
+    'live.ctaTitle': 'Free for your team, too',
+    'live.ctaBody': 'Keep score on your phone, and family and teammates can follow the game on a page like this one. No app, no login.',
+    'live.ctaBtn': 'Try AI-BASE DIAMOND',
+    // Game flow on the watch page (LiveFlow.jsx)
+    'lf.now': 'Chance to win', 'lf.title': 'Game flow', 'lf.titleOver': 'Turning points', 'lf.axis': 'Up = {team} ahead',
+    'lf.barAlt': 'Estimated chance to win: {my} {a}%, {opp} {b}%', 'lf.lineAlt': 'How the chance to win has moved since the start',
+    'lf.play': '{who}: {what}', 'lf.runs': ' · {n} run(s)',
+    'lf.whyBtn': 'What is this %?',
+    'lf.why': 'An estimate of how often a team wins from this inning, score, bases and outs. It is calculated from how runs scored in Japan’s professional leagues (NPB, 2023–2025). Cheers are not part of it.',
+    'lf.whyKoshien': 'An estimate of how often a team wins from this inning, score, bases and outs. It is calculated from how runs scored at Summer Koshien (2015–2017) and in NPB (2023–2025). Cheers are not part of it.',
     'cloud.needLogin': 'Please sign in first.',
     'cloud.netFail': 'Could not reach the cloud. Check your connection and try again in a moment. (If the server was idle, the first request can take up to a minute to wake it.)',
     'cloud.badCredentials': 'That email address or password is not right.',
@@ -4150,7 +4224,12 @@ export const MESSAGES = {
     'occ.logout': 'Sign out',
     'occ.registerDesc': '“Register in cloud” uploads this team’s players, games, and participants, and auto-syncs future records. Teammates join via an invite link.',
     'occ.registerBtn': '⬆ Register this team in the cloud',
-    'occ.joinHint': 'To join another team, open the invite link you received from its admin.',
+    'occ.joinSummary': '🔗 Got an invite link?',
+    'occ.joinHint': 'Paste the invite link you received from the team admin. You will join that team right here in the app.',
+    'occ.joinPh': 'https://…?ct=…',
+    'occ.joinBtn': 'Join this team',
+    'occ.joinBad': 'That does not look like an invite link. Copy the link you received and paste it again.',
+    'occ.forgotApp': 'Ask your team admin (owner) for the password. If you are the admin and have forgotten it, open the web version (aibss.vercel.app) and use the same screen to receive a sign-in link by email.',
     'occ.checkingTeams': 'Checking your teams…',
     'occ.yourTeamsTitle': '☁️ Connect to your team',
     'occ.delAccountMemberNote': 'This account is connected to the team as a scorer or viewer. To delete the account, ask the team admin (if the team shares this account, deleting it would lock everyone out).',
@@ -4182,6 +4261,7 @@ export const MESSAGES = {
     'occ.inviteScorer': '🔗 Invite a scorer',
     'occ.inviteViewer': '👀 Invite a viewer',
     'occ.inviteCreated': '✅ Created an invite link for {role} (copied · valid 14 days):',
+    'occ.inviteShare': 'Open this link and sign in to join “{team}” as {role} (valid for 14 days).',
     'occ.showQr': '📱 Show QR',
     'occ.hideQr': 'Close QR',
     'occ.membersCount': 'Members ({n})',
@@ -4189,7 +4269,6 @@ export const MESSAGES = {
     'occ.removeConfirm': 'Remove {name} from the team?',
     'occ.disconnect': 'Disconnect',
     'occ.disconnectConfirm': 'Disconnect this team from the cloud? (Cloud data remains. Device data is unchanged too.)',
-
     'spray.title': 'Spray Chart',
     'spray.summary': '({n} batted / {h} hits)',
     'spray.empty': 'No records with batted-ball direction yet.',
@@ -4213,7 +4292,6 @@ export const MESSAGES = {
     'spray.foulNote': '{n} foul ball(s) are not shown here (nor in the direction split).',
     'trend.title': 'Stat Trends',
     'trend.needMore': 'Trends appear once you have 2+ games recorded.',
-
     'watch.linkError': 'Could not read the spectate link. Please check the latest shared link.',
     'watch.title': '⚾ Live Updates',
     'watch.titlePrefix': '⚾ ',
@@ -4223,7 +4301,6 @@ export const MESSAGES = {
     'watch.live': '🔴 LIVE',
     'watch.playLog': 'Play Log',
     'watch.footer': 'Spectate-only page (no writing). Updates automatically.',
-
     'lw.step1': 'Select', 'lw.step2': 'Order', 'lw.step3': 'Positions',
     'lw.back': 'Back',
     'lw.nextReorder': 'Next (reorder batting)',
@@ -4253,7 +4330,6 @@ export const MESSAGES = {
     'lw.onDefense': 'Playing',
     'lw.clearPosition': 'Clear this position (set {name} to no fielding)',
     'lw.posDh': 'DH', 'lw.posNone': '–',
-
     'ss.title': 'Score Sheet',
     'ss.print': '🖨 Print',
     'ss.finished': 'Final',
@@ -4263,7 +4339,6 @@ export const MESSAGES = {
     'ss.ab': 'AB', 'ss.hits': 'H', 'ss.rbi': 'RBI',
     'ss.pitcher': 'Pitcher', 'ss.ip': 'IP', 'ss.runs': 'R', 'ss.er': 'ER',
     'ss.pHits': 'H', 'ss.bbhbp': 'BB+HBP', 'ss.k': 'K', 'ss.pitches': 'P', 'ss.wsh': 'W/S/H',
-
     'ics.title': 'Import a Game from CSV',
     'ics.howto': 'How to use',
     'ics.howtoDesc': '① Download the template CSV → ② Enter your handwritten scores in Excel/Sheets (via your own AI-OCR or by hand) → ③ Upload it here. Blank cells are treated as “unknown,” so you can import just what you know. You can review and fix before importing.',

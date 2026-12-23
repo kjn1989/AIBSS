@@ -266,7 +266,9 @@ export function alignmentByInning(game) {
   for (const s of resolveStarters(game)) {
     if (s.playerId != null) slots.set(s.order, { playerId: s.playerId, position: s.position || null });
   }
-  const logs = (game.playLogs || []).filter((l) => l.kind === 'sub' || l.kind === 'position');
+  const logs = (game.playLogs || []).filter((l) => l.kind === 'sub' || l.kind === 'position'
+    || (l.kind === 'leave' && l.payload?.mine !== false));
+  const gone = new Map(); // 途中で抜けた打順 → 抜ける前の { playerId, position }
   const maxInning = Math.max(1, ...(game.playLogs || []).map((l) => Number(l.inning) || 1));
   const pitchers = pitcherByInning(game, maxInning);
   const out = new Map();
@@ -280,6 +282,16 @@ export function alignmentByInning(game) {
       } else if (l.kind === 'position' && p.order != null) {
         const cur = slots.get(p.order);
         if (cur && cur.playerId === p.playerId) cur.position = p.position || cur.position;
+      } else if (l.kind === 'leave' && p.order != null) {
+        // 抜けた人は守備陣から外す(居ない人の位置を「守っている」と数えない)。戻れば元に戻す
+        if (p.back) {
+          const was = gone.get(p.order);
+          if (was && !slots.has(p.order)) slots.set(p.order, { ...was, position: p.position || was.position });
+          gone.delete(p.order);
+        } else if (slots.has(p.order)) {
+          gone.set(p.order, slots.get(p.order));
+          slots.delete(p.order);
+        }
       }
       i += 1;
     }
@@ -287,7 +299,7 @@ export function alignmentByInning(game) {
     out.set(inn, withPitcher(arr, pitchers.get(inn)));
   }
   // 最終回は現lineupを正とする(位置ログが残っていない変更を取りこぼさない)
-  const last = (game.lineup || []).filter((l) => l.playerId && l.position);
+  const last = (game.lineup || []).filter((l) => l.playerId && l.position && !l.vacant);
   if (last.length) {
     out.set(maxInning, withPitcher(
       last.map((l) => ({ order: l.order, playerId: l.playerId, position: l.position })),
@@ -351,8 +363,9 @@ export function findPositionIssues(game) {
     // 守備位置が9つ揃うはずの布陣のときだけ「不在」を見る(DHや人数不足の試合で誤警告しない)。
     // 人数を宣言していればそれに従い、宣言が無い試合(旧データ含む)は
     // これまでどおり打順の枠数から推し量る。
+    // どちらの場合も、そもそも9人いなければ空いた位置があるのは正常(途中で抜けた・8人で始めた)
     const realSlots = slots.filter((s) => s.order != null).length;
-    const expectAll = declared ? declared >= 9 : realSlots >= 9;
+    const expectAll = declared ? (declared >= 9 && slots.length >= 9) : realSlots >= 9;
     if (expectAll) {
       for (const p of STANDARD_POSITIONS) {
         if (byPos.has(p)) continue;

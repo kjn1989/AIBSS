@@ -16,6 +16,7 @@
 // ============================================================
 import { isTiebreakInning, rulesAtInning } from './rules.js';
 import { stateKey } from './flow.js';
+import { settleIndex, slotBefore } from './battingOrder.js';
 
 // その半回に打席がもう記録されているか。
 // 記録済みの半回に後から走者を置くと、記録の中の塁上と食い違う。
@@ -27,11 +28,10 @@ export function halfHasPlays(game, myBatting) {
   );
 }
 
-// 打順のうしろへ n 人ぶん戻った枠。全員打ちで枠数が9でなくても回る
+// 打順のうしろへ n 人ぶん戻った枠。全員打ちで枠数が9でなくても回る。
+// 途中で抜けて代わりがいない打順は数えない(lib/battingOrder.js)
 export function backInOrder(list, index, n) {
-  const len = (list || []).length;
-  if (!len) return null;
-  return list[((index - n) % len + len) % len] || null;
+  return slotBefore(list, index, n);
 }
 
 // 置く走者の内訳を組み立てる(reducerから切り離してあるのは、ここだけ試験できるようにするため)。
@@ -48,8 +48,8 @@ export function tiebreakPlacement(game) {
   if (halfHasPlays(game, myBatting)) return null;
 
   const fromTop = tb.order === 'top';
-  const batterIndex = fromTop && myBatting ? 0 : (game.batterIndex || 0);
-  const oppBatterIndex = fromTop && !myBatting ? 0 : (game.oppBatterIndex || 0);
+  const batterIndex = settleIndex(game.lineup, fromTop && myBatting ? 0 : (game.batterIndex || 0));
+  const oppBatterIndex = settleIndex(game.oppLineup, fromTop && !myBatting ? 0 : (game.oppBatterIndex || 0));
   const index = myBatting ? batterIndex : oppBatterIndex;
   const list = myBatting ? (game.lineup || []) : (game.oppLineup || []);
 

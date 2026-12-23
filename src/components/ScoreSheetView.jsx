@@ -12,6 +12,7 @@ import FlowView from './FlowView.jsx';
 import DefenseFixSheet from './DefenseFixSheet.jsx';
 import PitchingFixSheet from './PitchingFixSheet.jsx';
 import LiveRulesSheet from './LiveRulesSheet.jsx';
+import { isNative } from '../lib/nativeBridge.js';
 
 // 打席結果の超短縮表記(スコアシートのセル用): 例「中安」「遊ゴ」「左本」「四球」/ 英語は "LF1B" 等。
 // editionが少年野球のときは 併殺→ゲ, エラー→エ の親しみ表記。
@@ -55,7 +56,9 @@ export default function ScoreSheetView({ game, onClose, readOnly = false }) {
   const assigned = assignAtBatsByPlayer(rows, game.atBats.filter((ab) => ab.result));
 
   const slots = [];
-  for (let order = 1; order <= 9; order++) {
+  // 全員打ち(10人以上)でも最後の打順まで出す。9で切ると、10番以降の打席が表から消える
+  const lastOrder = Math.max(9, ...[...rowsByOrder.keys()].map(Number).filter(Number.isFinite));
+  for (let order = 1; order <= lastOrder; order++) {
     const players = rowsByOrder.get(order) || [];
     if (players.length === 0) continue;
     const playerRows = players.map((p) => {
@@ -185,7 +188,8 @@ export default function ScoreSheetView({ game, onClose, readOnly = false }) {
       <header className="fullscreen-header no-print">
         <button className="ghost small" onClick={onClose}>{t('action.back')}</button>
         <h2>{t('ss.title')}</h2>
-        <button className="ghost small" onClick={() => window.print()}>{t('ss.print')}</button>
+        {/* 印刷はブラウザの機能。ストア版の中の画面からは呼べない */}
+        {!isNative() && <button className="ghost small" onClick={() => window.print()}>{t('ss.print')}</button>}
         {!readOnly && (
           <button
             className={`small ss-editbtn${editing ? ' on' : ''}`}

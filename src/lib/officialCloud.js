@@ -7,6 +7,7 @@
 // Supabaseを選んだ理由: 無料プランはカード登録不要で、上限到達時は停止するだけ
 // (従量課金が構造的に発生しない)。旧方式(自前Firebase / lib/cloud.js)とは独立して併存。
 // ============================================================
+import { webBaseUrl } from './webOrigin.js';
 import { createClient } from '@supabase/supabase-js';
 import { getOfficialConfig, officialAvailable } from './officialConfig.js';
 import { uid as newId } from './model.js';
@@ -150,7 +151,7 @@ export async function sendLoginLink(email) {
   if (!sb) throw new Error(tc('cloud.notConfigured'));
   const { error } = await sb.auth.signInWithOtp({
     email,
-    options: { emailRedirectTo: window.location.origin + window.location.pathname },
+    options: { emailRedirectTo: webBaseUrl() },
   });
   if (error) throw new Error(authError(error));
 }
@@ -222,12 +223,18 @@ export async function createInvite(teamId, role = 'scorer') {
 }
 
 export function inviteUrl(token, lang) {
-  const url = new URL(window.location.origin + window.location.pathname);
+  const url = new URL(webBaseUrl());
   url.searchParams.set('ct', token);
   // 招待した人の言語で開かせる。招かれた側はまだ設定を持っていないので、
   // これが無いと参加の画面が全員日本語になる
   if (lang) url.searchParams.set('lang', lang);
   return url.toString();
+}
+
+// 貼り付けられた招待リンクから、合言葉(ct)を取り出す。リンクの前後に案内文が付いていてもよい
+export function inviteTokenFrom(text) {
+  const m = /[?&]ct=([\w-]{8,})/.exec(String(text || ''));
+  return m ? m[1] : null;
 }
 
 export async function joinByInvite(token) {
@@ -442,7 +449,7 @@ export async function liveShareRevoke(teamId) {
 }
 
 export function liveUrl(token, lang) {
-  const url = new URL(window.location.origin + window.location.pathname);
+  const url = new URL(webBaseUrl());
   url.searchParams.set('live', token);
   if (lang) url.searchParams.set('lang', lang);
   return url.toString();

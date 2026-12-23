@@ -22,7 +22,7 @@ function resolveChromium() {
   for (const c of candidates) if (fs.existsSync(c) && fs.statSync(c).isFile()) return c;
   return undefined;
 }
-const PORT = 4212;
+const PORT = 4214;
 const URL_ = `http://localhost:${PORT}/`;
 const server = spawn('npx', ['vite', 'preview', '--port', String(PORT), '--strictPort'], { cwd: root, stdio: 'ignore' });
 for (let i = 0; i < 60; i++) { try { if ((await fetch(URL_)).ok) break; } catch { /* 起動待ち */ } await new Promise((r) => setTimeout(r, 500)); }
@@ -46,9 +46,12 @@ const crashGuard = async (where) => {
 async function pickPitcherIfLocked(page) {
   if (!(await page.locator('.input-locked').count())) return;
   await page.locator('.needs-pitcher button').click(); await page.waitForTimeout(400);
-  const chip = page.locator('.sheet .lc-chips button').first();
-  if (await chip.count()) { await chip.click(); await page.waitForTimeout(200); await page.locator('.sheet-actions button.primary').click(); }
-  else await page.locator('.sheet .big-btn').first().click();
+  const sb = page.locator('.sb'); // 自チームは交代ボード(「投」を選んだ状態で開く)、相手は「○番手 に交代」のボタン
+  if (await sb.count()) {
+    const seat = sb.locator('.sb-seat');
+    await ((await seat.count()) ? seat : sb.locator('.sb-plate[data-order]')).first().click(); await page.waitForTimeout(300);
+    await sb.locator('.sb-go').click();
+  } else await page.locator('.sheet .big-btn').first().click();
   await page.waitForTimeout(500);
 }
 

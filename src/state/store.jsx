@@ -16,6 +16,7 @@ import { swapTargetIndex } from '../lib/logOrder.js';
 import { swapOrderPlan } from '../lib/lineupOrder.js';
 import { describeRulePatch, halfKeyOf, allBatSize, isTiebreakInning } from '../lib/rules.js';
 import { tiebreakPlacement } from '../lib/tiebreak.js';
+import { isVacant, activeSlots, settleIndex, nextIndex } from '../lib/battingOrder.js';
 import { resolveStarters, alignmentByInning, findPositionIssues } from '../lib/lineupBox.js';
 
 // 1人しか就けない守備位置(「打」=全員打ち・「控」は複数人可)。位置変更の入れ替え判定に使う。
@@ -29,14 +30,23 @@ import { deviceId, newRecorder, lockedFor, chooseRemote, noteRecorder, nextRecor
 import { lineupPositions } from '../lib/rosterPaste.js';
 import { normalizeName } from '../lib/matchup.js';
 import { saveGames, loadGames, pruneGames, gameIndex, stubGamesFromIndex } from '../lib/gameStore.js';
+import { mirrorTeam, mirrorNow, readGameFiles } from '../lib/fileMirror.js';
 import { translate, DEFAULT_LANG } from '../lib/i18n.js';
 import { getActiveProfileId, profileStorageKey, listProfiles, updateProfileMeta } from '../lib/profiles.js';
 
 const UNDO_LIMIT = 50;
 // アクティブなチーム(プロフィール)のデータ保存キー。main.jsxのensureRegistry()が
 // 描画前に必ずアクティブIDを確定させるため、通常はフォールバックに落ちない。
+// この画面が開いているチーム。開いている間は変わらない(チームの切り替えは、必ず画面を開き直して行う)。
+// 保存のたびに「いま選ばれているチーム」を読み直してはいけない。切り替えた直後や、別のタブで
+// 切り替えたあとに、このチームの記録を、別のチームの置き場へ書いてしまう。
+let openedTeam;
+function openTeamId() {
+  if (openedTeam === undefined) openedTeam = getActiveProfileId();
+  return openedTeam;
+}
 function currentStorageKey() {
-  const id = getActiveProfileId();
+  const id = openTeamId();
   return id ? profileStorageKey(id) : 'bbscorer.v1';
 }
 
@@ -84,6 +94,7 @@ export const initialState = {
   pendingDeletes: { games: [], players: [], crew: [] },
   // ---- 以下は永続化しないセッション状態 ----
   history: [], // Undo用: { gameId, game(deep copy), label }
+  lastSub: null, // 直前に確定した交代 { gameId, by:操作名, lines, full, at }。知らせと「球審に見せる」用で、保存しない
   cloudStatus: 'off', // 'off' | 'connecting' | 'on' | 'error'
   lastDeleted: null, // 誤削除の復元用: { kind:'player'|'game'|'member', label, item, idx? }。数秒だけ保持
 };
@@ -150,6 +161,15 @@ function undoSubLog(g, sl, nameOf) {
   const inId = sl.payload?.in;
   if (o == null || !inId) return;
   const back = replaySlot(g, o);
+  // 打順のうしろに加わった記録(元の選手がいない)。まだ打っていなければ、枠ごと外す
+  if (!back && sl.payload.out == null) {
+    const last = Math.max(0, ...g.lineup.map((l) => l.order));
+    if (o === last && !(g.atBats || []).some((ab) => ab.order === o)) {
+      g.lineup = g.lineup.filter((l) => l.order !== o);
+      settleBatter(g, true);
+    }
+    return;
+  }
   if (!back || back.playerId === inId) return;
   const slot = g.lineup.find((l) => l.order === o);
   if (slot && slot.playerId === inId) { slot.playerId = back.playerId; slot.position = back.position || slot.position; }
@@ -164,6 +184,7 @@ function undoSubLog(g, sl, nameOf) {
       l.text = `${nameOf(back.playerId)} ${rest}`.trim();
     }
   }
+  syncVacancy(g, true, o); // 抜けた打順に入った記録を消したら、またとばす
 }
 
 function ensureOppFields(g) {
@@ -232,6 +253,7 @@ export function persist(state) {
   // 余裕があるため、先に書いておけば容量超過でも記録そのものは残る。
   // (以前は setItem が先で、容量超過の例外でミラーまで到達していなかった)
   idbSave(key, json);
+  mirrorTeam(openTeamId(), json, state.gamesHydrated ? state.games : null); // ストア版だけ: 3つめの控え
   try {
     localStorage.setItem(key, json);
     setPersistStatus({ ok: true, error: null });
@@ -256,13 +278,13 @@ export function isMyTeamBatting(game) {
 // 現在の打者(lineupエントリ)
 export function currentBatter(game) {
   if (!game.lineup.length) return null;
-  return game.lineup[game.batterIndex % game.lineup.length];
+  return game.lineup[settleIndex(game.lineup, game.batterIndex)];
 }
 
 // 現在の相手打者(oppLineupエントリ。実名は管理せず記号A〜Tで識別)
 export function currentOppBatter(game) {
   if (!game.oppLineup || !game.oppLineup.length) return null;
-  return game.oppLineup[game.oppBatterIndex % game.oppLineup.length];
+  return game.oppLineup[settleIndex(game.oppLineup, game.oppBatterIndex)];
 }
 
 // reducer内(フック不可)で選手名を引くための素の参照
@@ -1138,6 +1160,7 @@ function reduce(state, action) {
       }
       const outgoing = slot.playerId;
       slot.playerId = action.playerId;
+      clearVacancy(slot);
       if (action.position) slot.position = action.position;
       if (outgoing && !g.retiredPlayerIds.includes(outgoing)) g.retiredPlayerIds.push(outgoing);
       if (!g.usedPlayerIds.includes(action.playerId)) g.usedPlayerIds.push(action.playerId);
@@ -1156,20 +1179,37 @@ function reduce(state, action) {
       g.updatedAt = Date.now();
       return { ...state, games: { ...state.games, [g.id]: g }, history: pushHistory(state, action) };
     }
-    // 選手交代をまとめて(オーダーの「選手交代」)。何人でも1回で確定し、1回の取り消しで戻る。
+    // 選手交代をまとめて(交代ボード)。何人でも1回で確定し、1回の取り消しで戻る。
     //   subs:      [{ order, playerId, kind: 'ph'|'pr'|'def', label }]  その打順に入る選手
     //   positions: { [order]: 守備位置 }  確定後の守備位置(書いていない打順は今のまま)
-    //   pitcherId: DH制で打順の外の投手を代えるとき。DHなしなら「投」の選手が投手になる
+    //   adds:      [{ order, playerId, position, label }]  打順のうしろに加わる(遅れて来た9人目・全員打ち)
+    //   leaves:    [打順]  代わりがいないまま抜ける。以後その打順はとばす
+    //   returns:   [打順]  抜けていた人が戻る
+    //   leaveLabels: { [order]: 記録に残す文 }
+    //   pitcherId: 打順の外の投手(DH制)を代えるとき。「投」が打順の中にいれば、その選手が投手になる
+    //   say:       確定した内容を読み上げる文(保存はしない) / sayFull: 背番号も入れた、球審に見せる文
     // 途中の形(重なった守備位置など)を作らないよう、最終形を確かめてから一度に当てる
     case 'LINEUP_CHANGES': {
       const g0 = state.games[action.gameId];
       if (!g0) return state;
-      const subs = (action.subs || []).filter((x) => x && x.playerId && g0.lineup.some((l) => l.order === x.order));
+      const slotAt = (order) => g0.lineup.find((l) => l.order === order);
+      const subs = (action.subs || []).filter((x) => x && x.playerId && slotAt(x.order));
+      const subbed = new Set(subs.map((x) => x.order));
+      const leaves = (action.leaves || []).filter((o) => slotAt(o) && !isVacant(slotAt(o)) && !subbed.has(o));
+      const returns = (action.returns || []).filter((o) => isVacant(slotAt(o)) && !subbed.has(o));
       const positions = action.positions || {};
       const final = g0.lineup.map((l) => {
         const x = subs.find((y) => y.order === l.order);
-        return { order: l.order, playerId: x ? x.playerId : l.playerId, position: positions[l.order] ?? l.position };
+        const gone = leaves.includes(l.order) || (isVacant(l) && !x && !returns.includes(l.order));
+        const position = gone ? (l.position === 'DH' ? 'DH' : '控') : (positions[l.order] ?? l.position);
+        return { order: l.order, playerId: x ? x.playerId : l.playerId, position, gone };
       });
+      const adds = (action.adds || []).filter((x) => x && x.playerId)
+        .map((x, i) => ({ order: g0.lineup.length + i + 1, playerId: x.playerId, position: x.position || '控', label: x.label }));
+      final.push(...adds.map((x) => ({ order: x.order, playerId: x.playerId, position: x.position, gone: false })));
+      if (final.length > 20) return state;
+      const staying = final.filter((l) => !l.gone);
+      if (!staying.length) return state;
       const ids = final.map((l) => l.playerId).filter(Boolean);
       if (new Set(ids).size !== ids.length) return state;
       for (const p of UNIQUE_POSITIONS) if (final.filter((l) => l.position === p).length > 1) return state;
@@ -1177,16 +1217,39 @@ function reduce(state, action) {
       const moundSlot = final.find((l) => l.position === '投');
       if (finalDH && moundSlot) return state; // DHがいるのに投手も打順の中、は無い
       let pitcherId = g0.currentPitcherId;
-      if (finalDH) {
-        if (action.pitcherId) pitcherId = action.pitcherId;
-        // 打順の外の投手は、打順の中の選手と重ならない(DHと兼ねる大谷ルールだけは別)
-        if (pitcherId && final.some((l) => l.playerId === pitcherId && l !== finalDH)) return state;
-      } else if (moundSlot) {
-        pitcherId = moundSlot.playerId;
-      }
+      if (moundSlot) pitcherId = moundSlot.playerId;
+      else if (action.pitcherId) pitcherId = action.pitcherId;
+      // 打順の外の投手は、打順の中の選手と重ならない(DHと兼ねる大谷ルールだけは別)
+      if (!moundSlot && pitcherId && pitcherId !== g0.currentPitcherId
+        && final.some((l) => l.playerId === pitcherId && l !== finalDH)) return state;
+      if (finalDH && pitcherId && final.some((l) => l.playerId === pitcherId && l !== finalDH && !l.gone)) return state;
       const g = deep(g0);
+      const say = Array.isArray(action.say) && action.say.length ? { gameId: g.id, by: action.type, lines: action.say, full: action.sayFull || action.say, at: Date.now() } : null;
+      const lastSub = say || state.lastSub || null;
+      // 試合に入った人は、今日のメンバーにも入れる(遅れて来た人・名簿にない人)
+      if (Array.isArray(g.attendees)) {
+        g.attendees = [...new Set([...g.attendees, ...subs.map((x) => x.playerId), ...adds.map((x) => x.playerId), ...(pitcherId ? [pitcherId] : [])])];
+      }
+
+      // まだ1球も記録していない試合では、交代ではなくスタメンの直し。
+      // 交代として残すと、外した人が「退いた選手」になって、その試合に出られなくなる
+      if (gameUntouched(g0)) {
+        g.lineup = staying.map((l, i) => ({ order: i + 1, playerId: l.playerId, position: l.position || '控' }));
+        g.startingLineup = g.lineup.map((l) => ({ ...l }));
+        const before = new Set(g0.lineup.map((l) => l.playerId));
+        g.usedPlayerIds = [...new Set([
+          ...g.usedPlayerIds.filter((id) => !before.has(id) && id !== g0.currentPitcherId),
+          ...g.lineup.map((l) => l.playerId), ...(pitcherId ? [pitcherId] : []),
+        ])].filter(Boolean);
+        g.retiredPlayerIds = g.retiredPlayerIds.filter((id) => !g.usedPlayerIds.includes(id));
+        if (pitcherId && pitcherId !== g0.currentPitcherId) setStarter(g, pitcherId, action.pitcherLabel);
+        g.batterIndex = settleIndex(g.lineup, g.batterIndex);
+        g.updatedAt = Date.now();
+        return { ...state, lastSub, games: { ...state.games, [g.id]: g }, history: pushHistory(state, action) };
+      }
+
       const hadDH = hasDH(g);
-      const started = !!(g.atBats?.length);
+      const started = !!(g.atBats?.length) || g.playLogs.some((l) => l.kind === 'defense');
       for (const x of subs) {
         const slot = g.lineup.find((l) => l.order === x.order);
         const outgoing = slot.playerId;
@@ -1194,9 +1257,11 @@ function reduce(state, action) {
         const to = final.find((l) => l.order === x.order).position;
         slot.playerId = x.playerId;
         slot.position = to;
+        clearVacancy(slot);
         if (outgoing && !g.retiredPlayerIds.includes(outgoing)) g.retiredPlayerIds.push(outgoing);
         if (!g.usedPlayerIds.includes(x.playerId)) g.usedPlayerIds.push(x.playerId);
-        if (x.kind === 'pr') {
+        // 塁上の人が退いたら、入った人がその走者になる(代打・守備と記録されていても同じ)
+        if (!final.some((l) => l.playerId === outgoing && !l.gone)) {
           for (const b of [1, 2, 3]) {
             if (g.runners[b]?.playerId === outgoing) g.runners[b] = { ...g.runners[b], playerId: x.playerId };
           }
@@ -1206,15 +1271,26 @@ function reduce(state, action) {
           payload: { order: x.order, in: x.playerId, out: outgoing, kind: x.kind || 'def', position: to },
         }));
       }
+      for (const x of adds) {
+        g.lineup.push({ order: x.order, playerId: x.playerId, position: x.position });
+        if (!g.usedPlayerIds.includes(x.playerId)) g.usedPlayerIds.push(x.playerId);
+        g.playLogs.push(newPlayLog({
+          gameId: g.id, inning: g.inning, isTop: g.isTop, kind: 'sub', text: x.label || `${x.order}番に加わる`,
+          payload: { order: x.order, in: x.playerId, out: null, kind: 'def', position: x.position },
+        }));
+      }
+      const label = (o) => action.leaveLabels?.[o];
+      for (const o of leaves) markLeft(g, true, o, label(o));
+      for (const o of returns) markBack(g, true, o, positions[o], label(o));
       for (const l of g.lineup) {
-        const to = final.find((f) => f.order === l.order).position;
-        if (to === l.position) continue;
+        const f = final.find((x) => x.order === l.order);
+        if (f.gone || f.position === l.position) continue;
         const from = l.position;
-        l.position = to;
+        l.position = f.position;
         if (started && l.playerId) {
           g.playLogs.push(newPlayLog({
             gameId: g.id, inning: g.inning, isTop: g.isTop, kind: 'position',
-            text: '', payload: { order: l.order, playerId: l.playerId, position: to, from },
+            text: '', payload: { order: l.order, playerId: l.playerId, position: l.position, from },
           }));
         }
       }
@@ -1230,13 +1306,33 @@ function reduce(state, action) {
         }));
       }
       if (hadDH && !hasDH(g)) g.dhDissolved = { inning: g.inning, isTop: g.isTop };
-      // 試合に入った人は、今日のメンバーにも入れる(遅れて来た人・名簿にない人)
-      if (Array.isArray(g.attendees)) {
-        g.attendees = [...new Set([...g.attendees, ...subs.map((x) => x.playerId), ...(pitcherId ? [pitcherId] : [])])];
+      clearMound(g);
+      settleBatter(g, true);
+      g.updatedAt = Date.now();
+      return { ...state, lastSub, games: { ...state.games, [g.id]: g }, history: pushHistory(state, action) };
+    }
+    // 代わりがいないまま抜けた / 戻った(交代ボードを通さず、その場で1人だけ)。
+    //   mine:false は相手チーム。back:true は戻る
+    case 'LEAVE_SLOT': {
+      const g0 = state.games[action.gameId];
+      if (!g0) return state;
+      const g = deep(g0);
+      const mine = action.mine !== false;
+      const done = action.back
+        ? markBack(g, mine, action.order, action.position, action.label)
+        : markLeft(g, mine, action.order, action.label);
+      if (!done) return state;
+      if (mine) {
+        const slot = g.lineup.find((l) => l.order === action.order);
+        if (action.back && slot.position === '投' && !g.currentPitcherId) takeMoundFromLineup(g, slot.playerId, action.label);
+        clearMound(g);
       }
       g.updatedAt = Date.now();
       return { ...state, games: { ...state.games, [g.id]: g }, history: pushHistory(state, action) };
     }
+    // 確定した交代のお知らせ(取り消し・球審に見せる)を下げる
+    case 'DISMISS_SUB':
+      return state.lastSub ? { ...state, lastSub: null } : state;
     // 今日のメンバー。遅刻・早退があるので、試合が始まってからも直せる
     case 'SET_ATTENDEES': {
       const g = deep(state.games[action.gameId]);
@@ -1273,6 +1369,7 @@ function reduce(state, action) {
         const outPos = slot.position;
         slot.playerId = pid;
         slot.position = '投';
+        clearVacancy(slot);
         if (outgoing && !g.retiredPlayerIds.includes(outgoing)) g.retiredPlayerIds.push(outgoing);
         if (!g.usedPlayerIds.includes(pid)) g.usedPlayerIds.push(pid);
         g.playLogs.push(newPlayLog({
@@ -1340,7 +1437,7 @@ function reduce(state, action) {
     }
     case 'SET_BATTER_INDEX': {
       const g = deep(state.games[action.gameId]);
-      g.batterIndex = action.index;
+      g.batterIndex = settleIndex(g.lineup, action.index);
       g.pending = null; // 打者が変わるのでバッファをリセット
       g.updatedAt = Date.now();
       return { ...state, games: { ...state.games, [g.id]: g } };
@@ -1353,9 +1450,11 @@ function reduce(state, action) {
       if (!slot) return state;
       const outgoing = slot.letter;
       slot.letter = action.letter;
+      clearVacancy(slot);
       if (action.position) slot.position = action.position;
       if (outgoing && !g.oppRetiredLetters.includes(outgoing)) g.oppRetiredLetters.push(outgoing);
       if (!g.oppUsedLetters.includes(action.letter)) g.oppUsedLetters.push(action.letter);
+      if (action.name) g.oppNames = { ...(g.oppNames || {}), [action.letter]: action.name };
       // 代走: 塁上の走者も差し替える
       if (action.asRunner) {
         for (const b of [1, 2, 3]) {
@@ -1367,7 +1466,8 @@ function reduce(state, action) {
         text: action.label || '相手選手交代', payload: { order: action.order, in: action.letter, out: outgoing },
       }));
       g.updatedAt = Date.now();
-      return { ...state, games: { ...state.games, [g.id]: g }, history: pushHistory(state, action) };
+      const lastSub = action.say?.length ? { gameId: g.id, by: action.type, lines: action.say, at: Date.now() } : state.lastSub || null;
+      return { ...state, lastSub, games: { ...state.games, [g.id]: g }, history: pushHistory(state, action) };
     }
     // 相手選手の名前(任意)。記号(A〜T)のままでも記録は成立するが、分かる範囲で
     // 実名を入れられるようにする。相手は毎試合変わるので、選手マスタではなく試合に持つ。
@@ -1397,9 +1497,34 @@ function reduce(state, action) {
       g.updatedAt = Date.now();
       return { ...state, games: { ...state.games, [g.id]: g } };
     }
+    // 相手の打順の人数。相手が全員打ち(10人以上)のとき・9人いないときに合わせる。
+    // 減らせるのは、まだ記録の無い最後の打順だけ(記録があるなら「抜けた」にする)
+    case 'OPP_ORDER_SIZE': {
+      const g = deep(state.games[action.gameId]);
+      const list = g.oppLineup || [];
+      if (action.delta > 0) {
+        if (list.length >= 20) return state;
+        const used = new Set([...list.map((l) => l.letter), ...(g.oppUsedLetters || []), ...Object.keys(g.oppNames || {}), g.oppPitcherLetter]);
+        const letter = OPP_LETTERS.find((l) => !used.has(l)) || OPP_LETTERS.find((l) => !list.some((x) => x.letter === l));
+        if (!letter) return state;
+        list.push({ order: list.length + 1, letter, position: '' });
+        if (!g.oppUsedLetters.includes(letter)) g.oppUsedLetters.push(letter);
+      } else {
+        if (list.length <= 5) return state;
+        const last = list[list.length - 1];
+        if ((g.playLogs || []).some((l) => Number(l.payload?.order) === last.order
+          && (l.kind === 'defense' || l.kind === 'oppsub' || (l.kind === 'leave' && l.payload?.mine === false)))) return state;
+        list.pop();
+        g.oppUsedLetters = g.oppUsedLetters.filter((l) => l !== last.letter);
+      }
+      g.oppLineup = list;
+      g.oppBatterIndex = settleIndex(list, Math.min(Number(g.oppBatterIndex) || 0, list.length - 1));
+      g.updatedAt = Date.now();
+      return { ...state, games: { ...state.games, [g.id]: g }, history: pushHistory(state, action) };
+    }
     case 'OPP_SET_BATTER_INDEX': {
       const g = deep(state.games[action.gameId]);
-      g.oppBatterIndex = action.index;
+      g.oppBatterIndex = settleIndex(g.oppLineup, action.index);
       g.updatedAt = Date.now();
       return { ...state, games: { ...state.games, [g.id]: g } };
     }
@@ -1428,6 +1553,12 @@ function reduce(state, action) {
       // 初回の登板登録はまだ投手成績が無いので素通しする
       if (prev === action.playerId && (g.pitchingRecords || []).some((r) => r.playerId === action.playerId)) {
         return state;
+      }
+      // 試合前の選び直しは継投ではない
+      if (prev && prev !== action.playerId && gameUntouched(g)) {
+        setStarter(g, action.playerId, action.label);
+        g.updatedAt = Date.now();
+        return { ...state, games: { ...state.games, [g.id]: g }, history: pushHistory(state, action) };
       }
       g.currentPitcherId = action.playerId;
       ensurePitchingRecord(g, action.playerId);
@@ -1852,7 +1983,7 @@ function reduce(state, action) {
             text: '得点', payload: { playerId: batter.playerId },
           }));
         }
-        g.batterIndex = (g.batterIndex + 1) % Math.max(1, g.lineup.length);
+        g.batterIndex = nextIndex(g.lineup, g.batterIndex);
       }
 
       // --- 守備時: 投手成績へ反映 ---
@@ -1902,7 +2033,7 @@ function reduce(state, action) {
             moveLines, scoreAfter: { my: g.myScore, opp: g.oppScore },
           },
         }));
-        g.oppBatterIndex = (g.oppBatterIndex + 1) % Math.max(1, g.oppLineup.length);
+        g.oppBatterIndex = nextIndex(g.oppLineup, g.oppBatterIndex);
       }
 
       // --- 守備時: このプレイで増えたアウト数を現投手に加算 ---
@@ -1949,8 +2080,8 @@ function reduce(state, action) {
           },
         },
       }));
-      if (mine) g.batterIndex = (g.batterIndex + 1) % Math.max(1, g.lineup.length);
-      else g.oppBatterIndex = (g.oppBatterIndex + 1) % Math.max(1, g.oppLineup.length);
+      if (mine) g.batterIndex = nextIndex(g.lineup, g.batterIndex);
+      else g.oppBatterIndex = nextIndex(g.oppLineup, g.oppBatterIndex);
       g.pending = null;
       g.updatedAt = Date.now();
       return { ...state, games: { ...state.games, [g.id]: g }, history: pushHistory(state, action) };
@@ -2107,6 +2238,7 @@ function reduce(state, action) {
       const wasPa = log.kind === 'atbat' || log.kind === 'defense';
       if (wasPa) applyRunsDelta(g, log.inning, log.kind === 'atbat', -(Number(log.payload?.runs) || 0));
       g.playLogs = g.playLogs.filter((l) => l.id !== action.logId);
+      if (log.kind === 'leave') syncVacancy(g, log.payload?.mine !== false, log.payload?.order, log.payload?.position);
       // 消した打席の数。消すと前後の打席の状況がつながらなくなることがあるので、
       // 記録の連続性を当てにする集計が、その試合を見分けられるようにする
       if (wasPa) g.paDeletions = (Number(g.paDeletions) || 0) + 1;
@@ -2181,6 +2313,15 @@ function reduce(state, action) {
       const g = deep(state.games[action.gameId]);
       const plan = swapOrderPlan(g, action.a, action.b);
       if (!plan) return state;
+      // 「抜けた」の記録も、選手と一緒に動かす(記録の打順だけが元のままだと、別の打順をとばしてしまう)
+      const seat = new Map(g.lineup.map((l) => [l.playerId, l.order]));
+      const moveTo = { [action.a]: Number(action.b), [action.b]: Number(action.a) };
+      for (const l of g.playLogs) {
+        const o = l.kind === 'leave' && l.payload?.mine !== false ? l.payload.order : null;
+        if (o == null || !(o in moveTo) || seat.get(l.payload.out) !== o) continue;
+        l.payload = { ...l.payload, order: moveTo[o] };
+        l.text = String(l.text || '').replace(/^\d+(?=番)/, String(moveTo[o]));
+      }
       g.lineup = plan.lineup;
       if (plan.startingLineup) g.startingLineup = plan.startingLineup;
       // 記録済みの打席を付け替える。AtBat・打席ログ・打者自身の得点ログの3つ。
@@ -2201,6 +2342,7 @@ function reduce(state, action) {
           nxt.payload = { ...nxt.payload, playerId: r.newPlayerId };
         }
       }
+      settleBatter(g, true);
       g.updatedAt = Date.now();
       return { ...state, games: { ...state.games, [g.id]: g }, history: pushHistory(state, action) };
     }
@@ -2416,7 +2558,7 @@ function reduce(state, action) {
       }
       // 現lineupの該当枠がまだout選手なら差し替え(退場登録)
       const slot = g.lineup.find((l) => l.order === order);
-      if (slot && slot.playerId === outId) { slot.playerId = inId; if (position) slot.position = position; }
+      if (slot && slot.playerId === outId) { slot.playerId = inId; clearVacancy(slot); if (position) slot.position = position; }
       if (outId && !g.retiredPlayerIds.includes(outId)) g.retiredPlayerIds.push(outId);
       if (!g.usedPlayerIds.includes(inId)) g.usedPlayerIds.push(inId);
       g.updatedAt = Date.now();
@@ -2499,7 +2641,7 @@ function reduce(state, action) {
       const last = hist.pop();
       if (!last) return state;
       const games = { ...state.games, [last.gameId]: last.game };
-      return { ...state, games, history: hist };
+      return { ...state, games, history: hist, lastSub: null };
     }
 
     default:
@@ -2522,6 +2664,118 @@ function takeMoundFromLineup(g, playerId, label) {
   if (prev && !g.lineup.some((l) => l.playerId === prev) && !g.retiredPlayerIds.includes(prev)) g.retiredPlayerIds.push(prev);
 }
 const hasDH = (g) => (g.lineup || []).some((l) => l.position === 'DH');
+
+// 試合前に先発を選び直したとき、前に選んだ人の「登板」を残さない。
+// 残すと、投げていない人が0回の投手として成績と継投の記録に出てしまう
+function setStarter(g, playerId, label) {
+  g.currentPitcherId = playerId;
+  g.pitchingRecords = (g.pitchingRecords || []).filter((r) => r.playerId === playerId);
+  ensurePitchingRecord(g, playerId).appearanceOrder = 1;
+  g.playLogs = g.playLogs.filter((l) => l.kind !== 'pitcher');
+  g.playLogs.push(newPlayLog({
+    gameId: g.id, inning: g.inning, isTop: g.isTop, kind: 'pitcher',
+    text: label || '先発', payload: { in: playerId, out: null },
+  }));
+}
+
+// ------------------------------------------------------------
+// 途中で抜けて、代わりの選手がいない打順(lib/battingOrder.js)
+// 枠は残して印だけ立てる。以後の打順の送りは、その打順をとばす
+// ------------------------------------------------------------
+const sideOf = (g, mine) => (mine ? g.lineup : g.oppLineup) || [];
+
+// 投げていた人が抜けて、代わりの投手がまだ決まっていない。前の投手のままにすると、
+// もう居ない人の球数と失点が増え続けるので「未定」にする(次に守るとき、投手を選ぶまで記録を止める)
+function clearMound(g) {
+  if (g.currentPitcherId && isVacant(g.lineup.find((l) => l.playerId === g.currentPitcherId))) g.currentPitcherId = null;
+}
+
+// 抜けた打順に人が入った(または本人が戻った)ので、とばすのをやめる
+function clearVacancy(slot) {
+  if (slot) delete slot.vacant;
+}
+
+// 打者が抜けた打順を指していたら、次に打つ人へ進める
+function settleBatter(g, mine) {
+  const key = mine ? 'batterIndex' : 'oppBatterIndex';
+  const next = settleIndex(sideOf(g, mine), g[key]);
+  if (next === g[key]) return;
+  g[key] = next;
+  if (isMyTeamBatting(g) === mine) g.pending = null; // 打者が変わるので、投げた球の控えも仕切り直す
+}
+
+function markLeft(g, mine, order, text) {
+  const list = sideOf(g, mine);
+  const slot = list.find((l) => l.order === order);
+  if (!slot || isVacant(slot) || activeSlots(list).length <= 1) return false;
+  const who = mine ? slot.playerId : slot.letter;
+  const position = slot.position || '';
+  slot.vacant = { inning: g.inning, isTop: g.isTop, position };
+  if (mine) {
+    // DHの枠だけは残す。消すと「DH解除」と区別が付かず、投手が打順に入ったことになる
+    if (position !== 'DH') slot.position = '控';
+    if (who && !g.retiredPlayerIds.includes(who)) g.retiredPlayerIds.push(who);
+  } else if (who && !g.oppRetiredLetters.includes(who)) g.oppRetiredLetters.push(who);
+  g.playLogs.push(newPlayLog({
+    gameId: g.id, inning: g.inning, isTop: g.isTop, kind: 'leave',
+    text: text || `${order}番が抜けた(代わりなし・以後この打順はとばす)`,
+    payload: { mine, order, out: who || null, position },
+  }));
+  settleBatter(g, mine);
+  return true;
+}
+
+// 記録を消したとき、その打順をとばすかどうかを、残っている記録に合わせる
+//   was: 消した記録に残っていた、抜ける前の守備位置
+function syncVacancy(g, mine, order, was = '') {
+  const slot = sideOf(g, mine).find((l) => l.order === order);
+  if (!slot) return;
+  let gone = null;
+  for (const l of g.playLogs) {
+    const q = l.payload || {};
+    if (q.order !== order) continue;
+    if (l.kind === 'leave' && (q.mine !== false) === mine) gone = q.back ? null : { inning: l.inning, isTop: l.isTop, position: q.position || '' };
+    else if (l.kind === (mine ? 'sub' : 'oppsub') && q.in) gone = null;
+  }
+  if (!!gone === isVacant(slot)) return;
+  const retired = mine ? 'retiredPlayerIds' : 'oppRetiredLetters';
+  const who = mine ? slot.playerId : slot.letter;
+  if (gone) {
+    slot.vacant = gone;
+    if (mine && slot.position !== 'DH') slot.position = '控';
+    if (who && !g[retired].includes(who)) g[retired].push(who);
+  } else {
+    clearVacancy(slot);
+    const free = was && !(UNIQUE_POSITIONS.has(was) && sideOf(g, mine).some((l) => l !== slot && !isVacant(l) && l.position === was));
+    if (mine && free) slot.position = was;
+    if (mine && slot.position === '投' && !g.currentPitcherId) g.currentPitcherId = who;
+    g[retired] = g[retired].filter((x) => x !== who);
+  }
+  if (mine) clearMound(g);
+  settleBatter(g, mine);
+}
+
+function markBack(g, mine, order, position, text) {
+  const list = sideOf(g, mine);
+  const slot = list.find((l) => l.order === order);
+  if (!isVacant(slot)) return false;
+  const who = mine ? slot.playerId : slot.letter;
+  // 抜ける前の位置に戻す。誰かが就いていたら、いまの形を動かさずに控えの扱いにする
+  const was = slot.vacant.position || '';
+  const taken = (pos) => list.some((l) => l !== slot && !isVacant(l) && l.position === pos);
+  const free = (pos) => pos && (!UNIQUE_POSITIONS.has(pos) || !taken(pos));
+  clearVacancy(slot);
+  if (mine) {
+    slot.position = [position, was].find(free) || '控';
+    g.retiredPlayerIds = g.retiredPlayerIds.filter((id) => id !== who);
+  } else g.oppRetiredLetters = g.oppRetiredLetters.filter((l) => l !== who);
+  g.playLogs.push(newPlayLog({
+    gameId: g.id, inning: g.inning, isTop: g.isTop, kind: 'leave',
+    text: text || `${order}番が戻った`,
+    payload: { mine, order, out: who || null, back: true, position: slot.position || '' },
+  }));
+  return true;
+}
 
 function pushHistory(state, action) {
   const gameId = action.gameId;
@@ -2671,23 +2925,39 @@ export function StoreProvider({ children }) {
   useEffect(() => {
     if (state.gamesHydrated) return;
     let alive = true;
-    loadGames(currentStorageKey()).then((games) => {
-      if (alive) dispatch({ type: 'HYDRATE_GAMES', games: games || {}, ok: games !== null });
+    loadGames(currentStorageKey()).then(async (found) => {
+      // 索引にあるのに本体が無い試合は、アプリ専用のファイルから戻す(ストア版だけ)
+      const lost = Object.values(state.games).filter((g) => g._stub && !found?.[g.id]).map((g) => g.id);
+      const kept = lost.length ? await readGameFiles(openTeamId(), lost) : {};
+      const ok = found !== null || Object.keys(kept).length > 0;
+      if (alive) dispatch({ type: 'HYDRATE_GAMES', games: { ...kept, ...found }, ok });
     });
     return () => { alive = false; };
   }, [state.gamesHydrated]);
 
   // 永続化(変更のたび、軽くデバウンス)
   const timer = useRef(null);
+  const latest = useRef(state);
+  latest.current = state;
   useEffect(() => {
     clearTimeout(timer.current);
-    timer.current = setTimeout(() => persist(state), 150);
+    timer.current = setTimeout(() => { timer.current = null; persist(state); }, 150);
     return () => clearTimeout(timer.current);
   }, [state]);
+  // 画面が隠れるとき(ロック・ほかのアプリへ・閉じる)は、待たずに書く。そのまま終わることがある
+  useEffect(() => {
+    const onHide = () => {
+      if (document.visibilityState !== 'hidden') return;
+      if (timer.current) { clearTimeout(timer.current); timer.current = null; persist(latest.current); }
+      mirrorNow();
+    };
+    document.addEventListener('visibilitychange', onHide);
+    return () => document.removeEventListener('visibilitychange', onHide);
+  }, []);
 
   // チーム切り替えリストの表示名/エディション/クラウド接続を、設定変更のたびレジストリ側にも同期する
   useEffect(() => {
-    const id = getActiveProfileId();
+    const id = openTeamId();
     // ライブ観戦ページ(?live=)では、見ているチームの名前でこの端末のチーム登録を書き換えない
     if (id && !(typeof window !== 'undefined' && window.__AIBSS_NO_PERSIST__)) {
       updateProfileMeta(id, {

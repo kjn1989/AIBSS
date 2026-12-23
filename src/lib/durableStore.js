@@ -8,61 +8,32 @@
 //   2. 起動時、localStorageが空でIndexedDBに残っていれば自動復旧
 //   3. navigator.storage.persist() で消去対象からの除外を要求(対応環境)
 //
-// 補足(Capacitorネイティブラップ時): iOSのITP自動削除はSafari上のWeb
-// ストレージが対象で、Capacitorアプリが使うWKWebView専用のストレージ
-// (アプリのサンドボックス内)は対象外。ネイティブアプリ化そのものが、
-// この消失リスクの根本的な解決策になる(詳細は docs/mobile-build.md)。
+// ストア版(iPhone / Android)は、これに加えてアプリ専用のファイルにも控えを書く
+// (lib/fileMirror.js)。画面の中の記憶は、端末の空きが足りないとOSが消すことがあるため。
 // ============================================================
 
-const DB_NAME = 'aibss';
-const STORE = 'kv';
+import { KV, withStore } from './db.js';
+
 // 複数チーム対応前(〜v1系)は固定キー'snapshot'に1件だけ保存していた。
 // 後方互換のため、旧データのIDB復旧時のみこのキーもフォールバック参照する。
 const LEGACY_SNAPSHOT_KEY = 'snapshot';
 const LEGACY_STORAGE_KEY = 'bbscorer.v1';
 
-function openDB() {
-  return new Promise((resolve, reject) => {
-    if (typeof indexedDB === 'undefined') return reject(new Error('no-idb'));
-    const req = indexedDB.open(DB_NAME, 1);
-    req.onupgradeneeded = () => {
-      const db = req.result;
-      if (!db.objectStoreNames.contains(STORE)) db.createObjectStore(STORE);
-    };
-    req.onsuccess = () => resolve(req.result);
-    req.onerror = () => reject(req.error);
-  });
-}
-
 // スナップショット文字列(persist()が作るJSON)をIndexedDBへ保存。失敗は無視。
-// key: localStorageキーと同じ文字列(チームごとに独立させるため)
+// key: localStorageキーと同じ文字列(チームごとに独立させるため)。書けたら true
 export async function idbSave(key, snapshotString) {
   try {
-    const db = await openDB();
-    await new Promise((resolve, reject) => {
-      const tx = db.transaction(STORE, 'readwrite');
-      tx.objectStore(STORE).put(snapshotString, key);
-      tx.oncomplete = resolve;
-      tx.onerror = () => reject(tx.error);
-    });
-    db.close();
+    await withStore(KV, 'readwrite', (store) => store.put(snapshotString, key));
+    return true;
   } catch {
-    /* IndexedDB不可の環境でもlocalStorage側で継続 */
+    return false; // IndexedDB不可の環境でもlocalStorage側で継続
   }
 }
 
 // kvストア内の全キーを取得(削除済みチームの復元に使う)。失敗時は空配列。
 export async function idbAllKeys() {
   try {
-    const db = await openDB();
-    const keys = await new Promise((resolve, reject) => {
-      const tx = db.transaction(STORE, 'readonly');
-      const r = tx.objectStore(STORE).getAllKeys();
-      r.onsuccess = () => resolve(r.result || []);
-      r.onerror = () => reject(r.error);
-    });
-    db.close();
-    return keys;
+    return (await withStore(KV, 'readonly', (store, done) => { const r = store.getAllKeys(); r.onsuccess = () => done(r.result); })) || [];
   } catch {
     return [];
   }
@@ -70,15 +41,7 @@ export async function idbAllKeys() {
 
 export async function idbLoad(key) {
   try {
-    const db = await openDB();
-    const val = await new Promise((resolve, reject) => {
-      const tx = db.transaction(STORE, 'readonly');
-      const r = tx.objectStore(STORE).get(key);
-      r.onsuccess = () => resolve(r.result || null);
-      r.onerror = () => reject(r.error);
-    });
-    db.close();
-    return val;
+    return (await withStore(KV, 'readonly', (store, done) => { const r = store.get(key); r.onsuccess = () => done(r.result); })) || null;
   } catch {
     return null;
   }

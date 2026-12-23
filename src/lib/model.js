@@ -631,8 +631,8 @@ export const OUTFIELD_DIRS = ['LF', 'CF', 'RF'];
 export const SIMPLE_RESULTS = ['single', 'double', 'triple', 'hr', 'out', 'so', 'bb', 'hbp', 'error', 'sacBunt', 'sacFly'];
 
 // まだ1球も記録していない試合か。先攻・後攻を入れ替えてよいのはこの間だけ
-// (打順・投手・守備位置・出欠の変更はプレーではないので数えない)
-const SETUP_LOG_KINDS = new Set(['pitcher', 'position', 'sub', 'lineup', 'attendees']);
+// (打順・投手・守備位置・出欠の変更はプレーではないので数えない。相手の投手や打順も同じ)
+const SETUP_LOG_KINDS = new Set(['pitcher', 'position', 'sub', 'lineup', 'attendees', 'leave', 'opppitcher', 'oppsub']);
 export function gameUntouched(g) {
   if (!g || g.status !== 'ongoing') return false;
   if (g.inning !== 1 || !g.isTop || g.outs || g.myScore || g.oppScore) return false;

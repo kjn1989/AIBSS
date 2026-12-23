@@ -2,12 +2,18 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-    <key>CAPACITOR_DEBUG</key>
+	<key>CAPACITOR_DEBUG</key>
 	<string>$(CAPACITOR_DEBUG)</string>
 	<key>CFBundleDevelopmentRegion</key>
-	<string>en</string>
+	<string>ja</string>
+	<!-- 対応している言語。これが無いと、共有シートや写真の選択など、iPhone側の画面が英語で出る -->
+	<key>CFBundleLocalizations</key>
+	<array>
+		<string>ja</string>
+		<string>en</string>
+	</array>
 	<key>CFBundleDisplayName</key>
-        <string>AI-BASE DIAMOND</string>
+	<string>AI-BASE DIAMOND</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>
@@ -22,28 +28,31 @@
 	<string>$(MARKETING_VERSION)</string>
 	<key>CFBundleVersion</key>
 	<string>$(CURRENT_PROJECT_VERSION)</string>
+	<!-- 暗号はOSが用意する通信(HTTPS)だけ。独自の暗号は使っていないので、輸出の書類は要らない -->
+	<key>ITSAppUsesNonExemptEncryption</key>
+	<false/>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
+	<!-- 写真とカメラ。選手名鑑の顔写真と、新聞にのせる写真でだけ使う。
+	     説明が無いと、「写真を撮る」「画像を保存」を押した瞬間にアプリが落ちる -->
+	<key>NSCameraUsageDescription</key>
+	<string>選手の顔写真や、新聞にのせる写真を撮るために使います。 / To take player photos and pictures for the AI newspaper.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>選手の顔写真や、新聞にのせる写真を選ぶために使います。 / To choose player photos and pictures for the AI newspaper.</string>
+	<key>NSPhotoLibraryAddUsageDescription</key>
+	<string>試合結果や新聞の画像を、写真に保存するために使います。 / To save result cards and newspaper images to your photos.</string>
 	<key>UILaunchStoryboardName</key>
 	<string>LaunchScreen</string>
 	<key>UIMainStoryboardFile</key>
 	<string>Main</string>
 	<key>UIRequiredDeviceCapabilities</key>
 	<array>
-		<string>armv7</string>
+		<string>arm64</string>
 	</array>
 	<key>UISupportedInterfaceOrientations</key>
+	<!-- 縦だけ。記録の画面は縦に持って片手で押す作りで、横に倒れると最初の画面に収まらない -->
 	<array>
 		<string>UIInterfaceOrientationPortrait</string>
-		<string>UIInterfaceOrientationLandscapeLeft</string>
-		<string>UIInterfaceOrientationLandscapeRight</string>
-	</array>
-	<key>UISupportedInterfaceOrientations~ipad</key>
-	<array>
-		<string>UIInterfaceOrientationPortrait</string>
-		<string>UIInterfaceOrientationPortraitUpsideDown</string>
-		<string>UIInterfaceOrientationLandscapeLeft</string>
-		<string>UIInterfaceOrientationLandscapeRight</string>
 	</array>
 	<key>UIViewControllerBasedStatusBarAppearance</key>
 	<true/>

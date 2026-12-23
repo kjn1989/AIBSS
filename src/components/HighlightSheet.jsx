@@ -3,6 +3,7 @@ import Sheet from './Sheet.jsx';
 import { useStore, usePlayerName, useT } from '../state/store.jsx';
 import { computeHighlights, highlightShareText } from '../lib/highlights.js';
 import { shareHighlightImage } from '../lib/shareImage.js';
+import { canShare, shareText, copyText } from '../lib/share.js';
 
 // 試合ハイライト: 決勝打・好投・MVP・見どころを自動要約し、SNS共有できるカード
 export default function HighlightSheet({ game, onClose }) {
@@ -11,26 +12,15 @@ export default function HighlightSheet({ game, onClose }) {
   const nameOf = usePlayerName();
   const lang = state.settings.lang || 'ja';
   const h = computeHighlights(game, nameOf, lang);
-  const shareText = highlightShareText(game, h, lang);
+  const resultText = highlightShareText(game, h, lang);
   const teamName = state.settings.teamName || t('restab.teamFallback');
   const empty = !h.clutch && !h.topBatter && !h.topPitcher && h.extraBaseHits.length === 0;
 
 
   const share = async () => {
-    if (navigator.share) {
-      try {
-        await navigator.share({ title: t('restab.shareTitle'), text: shareText });
-        return;
-      } catch {
-        return; // ユーザーがキャンセルした場合は何もしない
-      }
-    }
-    try {
-      await navigator.clipboard.writeText(shareText);
-      window.alert(t('restab.copied'));
-    } catch {
-      window.prompt(t('restab.copyPrompt'), shareText);
-    }
+    if (canShare()) { await shareText({ title: t('restab.shareTitle'), text: resultText }); return; }
+    if (await copyText(resultText)) window.alert(t('restab.copied'));
+    else window.prompt(t('restab.copyPrompt'), resultText);
   };
 
   return (

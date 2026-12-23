@@ -2,11 +2,12 @@
 // CSV出力: 全成績・全プレイログ
 // - ヘッダー付き・1行1レコード(Googleスプレッドシート貼り付け対応)
 // - UTF-8 BOM付き(Excel/スマホでの文字化け防止)
-// - ダウンロード / 端末の共有機能(LINE等, Web Share API)
+// - 保存 / 端末の共有機能(LINE等)。渡し方は share.js
 // ============================================================
 import { DIRECTIONS, OUT_TYPES, formatIP, resultLabelOf } from './model.js';
 import { aggregateBatting, aggregatePitching, battingMetrics, pitchingMetrics, fmtAvg, fmt2, fmtPct } from './stats.js';
 import { translate } from './i18n.js';
+import { canShare, canShareFile, shareText, shareFile, saveFile } from './share.js';
 
 // 見出しはキーで並べて、書き出すときにその言語へ引く。
 // 画面の表(stats.col.*)は幅の都合で「H」「回」のように短くしてあるが、CSVは
@@ -121,38 +122,14 @@ export function atBatCSV(games, nameOf, lang = 'ja') {
   return toCSV(rows);
 }
 
-// ---- ダウンロード ----
-export function downloadCSV(filename, csv) {
-  const blob = new Blob(['﻿' + csv], { type: 'text/csv;charset=utf-8' });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = filename;
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 5000);
-}
+// ---- 渡す・保存する(どの端末でどう渡すかは share.js が決める) ----
+const csvBlob = (csv) => new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8' });
 
-// ---- 端末の共有機能(LINE等)で共有 ----
+export const downloadCSV = (filename, csv) => saveFile(csvBlob(csv), filename, filename);
+
+// 端末の共有機能(LINE等)で共有。ファイルを渡せない端末では文章として渡し、それもできなければ保存する
 export async function shareCSV(filename, csv, title) {
-  const file = new File(['﻿' + csv], filename, { type: 'text/csv' });
-  if (navigator.canShare?.({ files: [file] })) {
-    try {
-      await navigator.share({ files: [file], title });
-      return true;
-    } catch (e) {
-      if (e.name === 'AbortError') return true; // ユーザーキャンセル
-    }
-  }
-  if (navigator.share) {
-    try {
-      await navigator.share({ title, text: csv.slice(0, 5000) });
-      return true;
-    } catch (e) {
-      if (e.name === 'AbortError') return true;
-    }
-  }
-  downloadCSV(filename, csv); // 共有非対応ブラウザはダウンロードにフォールバック
-  return false;
+  const blob = csvBlob(csv);
+  if (!canShareFile(blob, filename) && canShare()) return shareText({ title, text: csv.slice(0, 5000) });
+  return shareFile(blob, filename, title);
 }

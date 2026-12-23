@@ -44,8 +44,8 @@ const play=async(l)=>{const btn=p.locator(`.result-pad button:has-text("${l}")`)
 await play('四球'); await play('四球');
 ok('ふつうに記録している間は警告が出ない', !/アプリの打者と記録がずれています/.test(await p.locator('body').innerText()));
 
-// 打者変更で1人ずらす(記録より先に進める) = 実際に起きた事故の形
-await p.locator('button:has-text("打者変更")').first().click(); await p.waitForTimeout(600);
+// 打者名を押して開くシートで1人ずらす(記録より先に進める) = 実際に起きた事故の形
+await p.locator('.sit-main .nm-btn').click(); await p.waitForTimeout(600);
 const rows=p.locator('.sheet .row');
 const n=await rows.count();
 // いま選ばれている行の1つ先を選ぶ
@@ -65,8 +65,8 @@ ok('直したら警告が消える', !/アプリの打者と記録がずれて�
 // スコアが壊れていないこと
 const sc=await p.evaluate(()=>{const r=[...document.querySelectorAll('td.rc.rv')].map(e=>e.textContent.trim());return r.slice(0,2);});
 ok('スコアは変わらない', sc.every(x=>/^\d+$/.test(x)), JSON.stringify(sc));
-// 打者変更シート: 「代打(記録に残る)」と「実際に合わせる(記録は変わらない)」を混ぜない
-await p.locator('button:has-text("打者変更")').first().click(); await p.waitForTimeout(600);
+// 打者名を押して開くシート: 「代打(記録に残る)」と「実際に合わせる(記録は変わらない)」を混ぜない
+await p.locator('.sit-main .nm-btn').click(); await p.waitForTimeout(600);
 const sheetTxt = await p.locator('.sheet').last().innerText();
 ok('用途が2つに分かれている',
   sheetTxt.includes('代打を送る') && sheetTxt.includes('実際の打者に合わせる'), sheetTxt.slice(0, 300));

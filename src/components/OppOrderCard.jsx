@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
-import { useStore, useT } from '../state/store.jsx';
+import { useStore, useT, currentOppBatter } from '../state/store.jsx';
 import { POSITIONS, positionLabel, OPP_LETTERS } from '../lib/model.js';
 import { oppNameOf, oppPositionOf, oppHasName } from '../lib/oppBox.js';
+import { isVacant, activeSlots } from '../lib/battingOrder.js';
 import Sheet from './Sheet.jsx';
 
 // 相手チームのオーダー(記号A〜Zで管理)。名前と守備位置は任意で入れられる。
@@ -21,7 +22,17 @@ export default function OppOrderCard({ game, onSubstitute }) {
         <h2 className="grow" style={{ marginBottom: 0 }}>{game.opponent || t('restab.opponentFallback')}</h2>
       </div>
       <p className="small dim" style={{ marginTop: 0 }}>{t('order.oppHint')}</p>
-      {lineup.map((slot, i) => (
+      {lineup.map((slot, i) => (isVacant(slot) ? (
+        <div className="row opp-gone" key={slot.order}>
+          <span className="rank-badge">{slot.order}</span>
+          <span className="grow"><s>{oppNameOf(game, slot.letter)}</s> <span className="sb-tag skip">{t('sb.tag.skip')}</span></span>
+          <button
+            className="small"
+            onClick={() => dispatch({ type: 'LEAVE_SLOT', gameId: game.id, order: slot.order, mine: false, back: true, label: t('sb.backLog', { order: slot.order, name: oppNameOf(game, slot.letter) }) })}
+          >{t('opp.cameBack')}</button>
+          <button className="small" onClick={() => onSubstitute(slot)}>{t('order.change')}</button>
+        </div>
+      ) : (
         <div className="row" key={slot.order}>
           <span className="rank-badge">{slot.order}</span>
           <button className="grow opp-row-name" onClick={() => setEditing(slot.letter)}>
@@ -45,7 +56,15 @@ export default function OppOrderCard({ game, onSubstitute }) {
           </select>
           <button className="small" onClick={() => onSubstitute(slot)}>{t('order.change')}</button>
         </div>
-      ))}
+      )))}
+      {/* 全員打ちの相手(10人以上)や、9人そろわない相手に合わせる */}
+      {game.status !== 'finished' && (
+        <div className="opp-size">
+          <span className="grow small">{t('opp.size', { n: lineup.length })}</span>
+          <button className="small" aria-label={t('opp.sizeLess')} disabled={lineup.length <= 5} onClick={() => dispatch({ type: 'OPP_ORDER_SIZE', gameId: game.id, delta: -1 })}>−</button>
+          <button className="small" aria-label={t('opp.sizeMore')} disabled={lineup.length >= 20} onClick={() => dispatch({ type: 'OPP_ORDER_SIZE', gameId: game.id, delta: 1 })}>＋</button>
+        </div>
+      )}
       <OppBench game={game} onEdit={setEditing} />
 
       {editing && <OppNameSheet game={game} letter={editing} onClose={() => setEditing(null)} />}
@@ -149,89 +168,90 @@ export function OppNameSheet({ game, letter, onClose }) {
   );
 }
 
-// ---- 相手選手交代シート(代打・代走・守備交代。実名の代わりにA〜Zの記号を使う) ----
-export function OppSubstituteSheet({ game, slot, onClose, initialKind = 'ph' }) {
+// ---- 相手選手の交代 ----
+// 相手の控えは、だれが居るか分からないのがふつう。以前は「記号(J,K…)を選ぶ → 登録」の
+// 2段で、記号を選ぶ意味を毎回考えさせていた。いまは「新しい選手」を1回押せば済む。
+// 記号は空いている順に自動で付き、名前は分かったときに入れればよい。
+//   種類(代打・代走・守備)は、塁にいる人なら代走、打席の人なら代打、と先に決めておく
+export function OppSubstituteSheet({ game, slot, onClose, onAlign, initialKind = null }) {
   const { dispatch } = useStore();
   const t = useT();
-  const [kind, setKind] = useState(initialKind); // ph=代打 pr=代走 def=守備交代
-  const [letter, setLetter] = useState('');
+  const onBase = [1, 2, 3].some((b) => game.runners?.[b]?.letter && game.runners[b].letter === slot.letter);
+  const [kind, setKind] = useState(() => {
+    if (initialKind === 'def') return 'def';
+    if (onBase) return 'pr';
+    return initialKind || (currentOppBatter(game)?.order === slot.order ? 'ph' : 'def');
+  });
+  const [name, setName] = useState('');
+  const who = oppNameOf(game, slot.letter);
 
   const inLineup = new Set(game.oppLineup.map((l) => l.letter));
-  const candidates = OPP_LETTERS.filter((l) => !inLineup.has(l));
-  const named = candidates.filter((l) => oppHasName(game, l));     // 先に登録した控え
-  const unnamed = candidates.filter((l) => !oppHasName(game, l));  // 名前が分からない枠
-  // リエントリーを認めている試合では、再出場は正常なので警告しない
-  const isRetired = letter && game.oppRetiredLetters.includes(letter) && !game.allowReentry;
-  const kindLabel = t(`order.sub.${kind}`);
+  const retired = new Set(game.oppRetiredLetters || []);
+  const free = OPP_LETTERS.filter((l) => !inLineup.has(l) && l !== game.oppPitcherLetter);
+  const fresh = free.filter((l) => !retired.has(l) && !(game.oppUsedLetters || []).includes(l));
+  const bench = fresh.filter((l) => oppHasName(game, l));   // 先に名前を入れておいた控え
+  const next = fresh.find((l) => !oppHasName(game, l)) || null; // 新しい選手に付く記号
+  const played = free.filter((l) => retired.has(l));
 
-  const runnerBase = [1, 2, 3].find((b) => game.runners[b]?.letter === slot.letter);
+  const enter = (letter, newName) => {
+    if (!letter) return;
+    const inName = newName || oppNameOf(game, letter);
+    const kindName = t(`order.sub.${kind}`);
+    dispatch({
+      type: 'OPP_SUBSTITUTE',
+      gameId: game.id,
+      order: slot.order,
+      letter,
+      name: newName || undefined,
+      asRunner: kind === 'pr',
+      label: t('score.oppSubLog', { kind: kindName, letter, order: slot.order, outLetter: slot.letter }),
+      say: [t('opp.subSaid', { order: slot.order, out: who, in: inName, kind: kindName })],
+    });
+    onClose();
+  };
+  const skip = () => {
+    dispatch({ type: 'LEAVE_SLOT', gameId: game.id, order: slot.order, mine: false, label: t('sb.leaveLog', { order: slot.order, name: who }) });
+    onClose();
+  };
 
   return (
-    <Sheet title={t('score.oppSubTitle', { order: slot.order, letter: slot.letter })} onClose={onClose}>
+    <Sheet title={t('opp.subTitle', { order: slot.order, name: who })} onClose={onClose}>
       <div className="grid3">
         {['ph', 'pr', 'def'].map((k) => (
-          <button key={k} className={kind === k ? 'primary' : ''} onClick={() => setKind(k)}>
+          <button key={k} className={kind === k ? 'primary' : ''} aria-pressed={kind === k} onClick={() => setKind(k)}>
             {t(`order.sub.${k}`)}
           </button>
         ))}
       </div>
+      {kind === 'pr' && !onBase && <div className="warn-box mt8">{t('order.sub.prNoRunner')}</div>}
 
-      {kind === 'pr' && !runnerBase && (
-        <div className="warn-box mt8">{t('order.sub.prNoRunner')}</div>
-      )}
-
-      <div className="section-title">{t('order.sub.playerIn')}</div>
-      {/* 先に登録した控えを上に出す。名前を選ぶだけで済むようにするため。
-          名前が分からない相手もいるので、記号のままの枠も残しておく */}
-      <select value={letter} onChange={(e) => setLetter(e.target.value)}>
-        <option value="">{t('score.selectLetter')}</option>
-        {named.length > 0 && (
-          <optgroup label={t('order.oppBench')}>
-            {named.map((l) => (
-              <option key={l} value={l}>
-                {oppNameOf(game, l)} ({l})
-                {game.oppRetiredLetters.includes(l) ? t('order.sub.usedMark') : ''}
-              </option>
-            ))}
-          </optgroup>
-        )}
-        {unnamed.length > 0 && (
-          <optgroup label={t('order.oppUnnamed')}>
-            {unnamed.map((l) => (
-              <option key={l} value={l}>
-                {l}
-                {game.oppRetiredLetters.includes(l) ? t('order.sub.usedMark') : ''}
-              </option>
-            ))}
-          </optgroup>
-        )}
-      </select>
-
-      {isRetired && (
-        <div className="warn-box">
-          {t('order.sub.retiredWarn', { name: letter })}
+      {next && (
+        <div className="opp-next mt12">
+          <button className="primary big-btn" onClick={() => enter(next, name.trim())}>
+            {name.trim() ? t('opp.subEnterName', { name: name.trim() }) : t('opp.subNew')}
+          </button>
+          <input value={name} maxLength={20} placeholder={t('opp.subNamePh')} aria-label={t('opp.subNamePh')} onChange={(e) => setName(e.target.value)} />
         </div>
       )}
-
-      <div className="sheet-actions">
-        <button className="ghost" onClick={onClose}>{t('action.cancel')}</button>
-        <button
-          className="primary"
-          disabled={!letter}
-          onClick={() => {
-            dispatch({
-              type: 'OPP_SUBSTITUTE',
-              gameId: game.id,
-              order: slot.order,
-              letter,
-              asRunner: kind === 'pr',
-              label: t('score.oppSubLog', { kind: kindLabel, letter, order: slot.order, outLetter: slot.letter }),
-            });
-            onClose();
-          }}
-        >
-          {t('order.sub.enter', { kind: kindLabel })}
-        </button>
+      {bench.length > 0 && (
+        <>
+          <div className="section-title">{t('order.oppBench')}</div>
+          <div className="opp-lineup-grid">
+            {bench.map((l) => <button key={l} onClick={() => enter(l)}>{oppNameOf(game, l)}</button>)}
+          </div>
+        </>
+      )}
+      {played.length > 0 && (
+        <details className="opp-from-lineup mt12">
+          <summary className="small">{t('opp.subPlayed')}</summary>
+          <div className="opp-lineup-grid">
+            {played.map((l) => <button key={l} onClick={() => enter(l)}>{oppNameOf(game, l)}</button>)}
+          </div>
+        </details>
+      )}
+      <div className="opp-sub-other">
+        {activeSlots(game.oppLineup).length > 1 && <button className="warn" onClick={skip}>{t('sb.a.leave')}</button>}
+        {onAlign && <button onClick={onAlign}>{t('sb.a.align')}</button>}
       </div>
     </Sheet>
   );

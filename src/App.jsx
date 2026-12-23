@@ -11,13 +11,14 @@ import SettingsTab from './components/SettingsTab.jsx';
 import CloudSync from './components/CloudSync.jsx';
 import PersistWarning from './components/PersistWarning.jsx';
 import UndoSnackbar from './components/UndoSnackbar.jsx';
+import SubToast from './components/SubToast.jsx';
 import { decodeConfig } from './components/WatchView.jsx';
 import { officialAvailable, currentUserAsync, loginWithPassword, joinByInvite, logout } from './lib/officialCloud.js';
 import { addProfile, switchActiveProfile, findProfileByOfficialTeamId, updateProfileMeta } from './lib/profiles.js';
 import { persist } from './state/store.jsx';
 import { DiamondIcon, LedWordmark } from './components/BrandMark.jsx';
 import EditionText from './components/EditionText.jsx';
-import { registerBackButtonHandler } from './lib/nativeBridge.js';
+import { registerBackButtonHandler, setStatusBar } from './lib/nativeBridge.js';
 import { applyDocumentLang } from './lib/documentLang.js';
 
 // ラベルは i18n キー(lib/i18n.js)。表示時に useT() で現在の言語に解決する
@@ -66,15 +67,23 @@ function useOfficialJoin(state, t) {
   const [password, setPassword] = useState('');
   const [name, setName] = useState(recorderName());
 
-  useEffect(() => {
-    const params = new URLSearchParams(window.location.search);
-    const t = params.get('ct');
-    if (!t) return;
-    setToken(t);
-    const clean = new URL(window.location.href);
-    clean.search = '';
-    window.history.replaceState({}, '', clean.toString());
+  const begin = (tk) => {
+    setToken(tk);
+    setError('');
     if (officialAvailable()) currentUserAsync().then((u) => { setNeedLogin(!u); setSignedAs(u?.email || ''); });
+  };
+  useEffect(() => {
+    // 設定の「招待リンクを貼り付ける」から来たとき(アプリ版では、リンクを押すとブラウザが開いてしまうため)
+    const onJoin = (e) => begin(e.detail);
+    window.addEventListener('aibss:join', onJoin);
+    const tk = new URLSearchParams(window.location.search).get('ct');
+    if (tk) {
+      const clean = new URL(window.location.href);
+      clean.search = '';
+      window.history.replaceState({}, '', clean.toString());
+      begin(tk);
+    }
+    return () => window.removeEventListener('aibss:join', onJoin);
   }, []);
 
   const join = async () => {
@@ -122,6 +131,7 @@ export default function App() {
     document.documentElement.toggleAttribute('data-outdoor', !!state.settings.outdoor);
     const meta = document.querySelector('meta[name="theme-color"]');
     if (meta) meta.setAttribute('content', state.settings.outdoor ? '#ffffff' : '#0d1117');
+    setStatusBar(!!state.settings.outdoor);
   }, [state.settings.outdoor]);
   const t = useT();
   const { invite, accept, dismiss } = useInvite(dispatch);
@@ -254,6 +264,7 @@ export default function App() {
       </nav>
 
       <UndoSnackbar />
+      <SubToast />
     </div>
   );
 }

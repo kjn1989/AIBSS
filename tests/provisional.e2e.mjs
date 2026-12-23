@@ -30,7 +30,7 @@ function resolveChromium() {
   for (const c of candidates) if (fs.existsSync(c) && fs.statSync(c).isFile()) return c;
   return undefined;
 }
-const PORT = 4207;
+const PORT = 4215;
 const URL_ = `http://localhost:${PORT}/`;
 const server = spawn('npx', ['vite', 'preview', '--port', String(PORT), '--strictPort'], { cwd: root, stdio: 'ignore' });
 for (let i = 0; i < 60; i++) { try { if ((await fetch(URL_)).ok) break; } catch { /* 起動待ち */ } await new Promise((r) => setTimeout(r, 500)); }
@@ -80,17 +80,19 @@ try {
   ok('オーダーの1番が「青木」になる', (await main()).includes('青木'));
 
   // ---- 交代: 名簿に居ない人を、名前なしで入れる ----
-  // 名前を押すと「選手交代」がその打順を広げて開く。名簿にない人は名前なしでも入れられる
+  // 名前を押すと、その選手を選んだ状態で交代ボードが開く。名簿にない人は名前なしでも入れられる
   await p.locator('.main .row .grow b').nth(2).click(); await W(500);
-  await p.locator('.sheet .lc-new button').click(); await W(200);
-  await p.locator('.sheet-actions button.primary').click(); await W(600);
+  await p.locator('.sb .sb-more.new').click(); await W(250);
+  await p.locator('.sb .sb-newform button').last().click(); await W(500);
+  await p.locator('.sb .sb-go').click(); await W(600);
   let body = await main();
   ok('名前なしで交代でき、仮の名前で入る', /選手1[0-9]?/.test(body) && body.includes('選手10'), body.slice(0, 400));
   // 名前を付けて入れる
   await p.locator('.main .row .grow b').nth(3).click(); await W(500);
-  await p.locator('.sheet .lc-new input').fill('代打の田中');
-  await p.locator('.sheet .lc-new button').click(); await W(200);
-  await p.locator('.sheet-actions button.primary').click(); await W(600);
+  await p.locator('.sb .sb-more.new').click(); await W(250);
+  await p.locator('.sb .sb-newform input').fill('代打の田中');
+  await p.locator('.sb .sb-newform button').last().click(); await W(500);
+  await p.locator('.sb .sb-go').click(); await W(600);
   body = await main();
   ok('名前を付けて交代でき、仮ではなくなる', body.includes('代打の田中'), body.slice(0, 400));
 

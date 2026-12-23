@@ -69,9 +69,19 @@
 	</array>
 
 	<!-- 理由の明示が要るAPI(Required Reason API)。
-	     CA92.1 = アプリ自身の中でのみ使うユーザーデフォルトの読み書き。 -->
+	     CA92.1 = アプリ自身の中でのみ使うユーザーデフォルトの読み書き。
+	     C617.1 = アプリ自身のファイル(共有する前に書き出すバックアップや画像)の日時。
+	              @capacitor/filesystem が求めている申告。 -->
 	<key>NSPrivacyAccessedAPITypes</key>
 	<array>
+		<dict>
+			<key>NSPrivacyAccessedAPIType</key>
+			<string>NSPrivacyAccessedAPICategoryFileTimestamp</string>
+			<key>NSPrivacyAccessedAPITypeReasons</key>
+			<array>
+				<string>C617.1</string>
+			</array>
+		</dict>
 		<dict>
 			<key>NSPrivacyAccessedAPIType</key>
 			<string>NSPrivacyAccessedAPICategoryUserDefaults</string>

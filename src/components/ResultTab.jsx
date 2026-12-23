@@ -16,6 +16,7 @@ import ImportCsvView from './ImportCsvView.jsx';
 import TournamentSummary from './TournamentSummary.jsx';
 import CheerResult, { useCheerBackfill } from './CheerResult.jsx';
 import { tournamentOf } from '../lib/tournament.js';
+import { canShare, shareText, copyText } from '../lib/share.js';
 
 // 過去試合のCSV取り込み(ホームから移設): 紙のスコアブック等を成績に取り込む入口
 function ImportCard() {
@@ -42,26 +43,15 @@ function HighlightCard({ game }) {
   const nameOf = usePlayerName();
   const lang = state.settings.lang || 'ja';
   const h = computeHighlights(game, nameOf, lang);
-  const shareText = highlightShareText(game, h, lang);
+  const resultText = highlightShareText(game, h, lang);
   const teamName = state.settings.teamName || t('restab.teamFallback');
   const empty = !h.clutch && !h.topBatter && !h.topPitcher && h.extraBaseHits.length === 0;
 
 
   const share = async () => {
-    if (navigator.share) {
-      try {
-        await navigator.share({ title: t('restab.shareTitle'), text: shareText });
-        return;
-      } catch {
-        return;
-      }
-    }
-    try {
-      await navigator.clipboard.writeText(shareText);
-      window.alert(t('restab.copied'));
-    } catch {
-      window.prompt(t('restab.copyPrompt'), shareText);
-    }
+    if (canShare()) { await shareText({ title: t('restab.shareTitle'), text: resultText }); return; }
+    if (await copyText(resultText)) window.alert(t('restab.copied'));
+    else window.prompt(t('restab.copyPrompt'), resultText);
   };
 
   return (

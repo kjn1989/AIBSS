@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useStore, useT, persist } from '../state/store.jsx';
 import {
   officialAvailable, watchAuth, loginWithPassword, signUpWithPassword, logout,
-  createCloudTeam, createInvite, inviteUrl, listMyTeams, listMembers, setMemberRole, removeMember, deleteCloudTeam,
+  createCloudTeam, createInvite, inviteUrl, inviteTokenFrom, listMyTeams, listMembers, setMemberRole, removeMember, deleteCloudTeam,
   sendLoginLink, transferOwnership, teamOwnerUid,
   deleteMyAccount,
 } from '../lib/officialCloud.js';
@@ -11,8 +11,32 @@ import QRCode from './QRCode.jsx';
 import LiveLinkPanel from './LiveLinkPanel.jsx';
 import TeamSetupChecklist from './TeamSetupChecklist.jsx';
 import { recorderName, saveRecorderName } from '../lib/baton.js';
+import { canShare, shareText, copyText } from '../lib/share.js';
+import { isNative } from '../lib/nativeBridge.js';
 
 const ROLE_KEYS = ['owner', 'scorer', 'viewer'];
+
+// 招待リンクを貼って参加する。アプリ版(と、ホーム画面に追加したWeb版)では、届いたリンクを
+// 押すとブラウザの方が開いてしまうので、アプリの中で参加するにはここに貼る
+function JoinByLink() {
+  const t = useT();
+  const [link, setLink] = useState('');
+  const token = inviteTokenFrom(link);
+  return (
+    <details className="join-link mt8">
+      <summary>{t('occ.joinSummary')}</summary>
+      <p className="small dim" style={{ marginTop: 6 }}>{t('occ.joinHint')}</p>
+      <input type="text" inputMode="url" autoComplete="off" placeholder={t('occ.joinPh')} value={link} onChange={(e) => setLink(e.target.value)} />
+      {link.trim() && !token && <p className="small" style={{ color: 'var(--red)' }}>{t('occ.joinBad')}</p>}
+      <button
+        className="mt8" style={{ width: '100%' }} disabled={!token}
+        onClick={() => window.dispatchEvent(new CustomEvent('aibss:join', { detail: token }))}
+      >
+        {t('occ.joinBtn')}
+      </button>
+    </details>
+  );
+}
 
 // AI-BASE公式クラウド(Supabase): ログイン+チーム登録+招待+メンバー管理。
 // 旧方式(自前Firebase)のCloudCardとは独立(公式が設定されていれば同期はこちらを優先)。
@@ -147,11 +171,7 @@ export default function OfficialCloudCard() {
     const url = inviteUrl(token, lang);
     setInvite({ url, role });
     setShowQr(false);
-    try {
-      await navigator.clipboard.writeText(url);
-    } catch {
-      /* コピー不可でもURLは画面に出す */
-    }
+    await copyText(url); // できなくても、URLは画面に出す
   })();
 
   const statusLabel = {
@@ -219,21 +239,29 @@ export default function OfficialCloudCard() {
             {/* 以前はここが読み物だけで、オーナーには「管理者に連絡」としか書いておらず
                 (本人が管理者なので堂々巡り)、実際に復旧する手段が画面に無かった。
                 サインインリンクの送信は前からライブラリにあったので、出口を付ける */}
-            <p className="small dim" style={{ whiteSpace: 'pre-line', marginTop: 6 }}>{t('occ.forgotBody')}</p>
-            <button
-              className="mt8" style={{ width: '100%' }}
-              disabled={busy || !email.includes('@')}
-              onClick={run(async () => {
-                await sendLoginLink(email.trim());
-                setLinkSent(true);
-              })}
-            >
-              {t('occ.sendLinkBtn')}
-            </button>
-            <p className="small dim" style={{ marginTop: 6 }}>
-              {linkSent ? t('occ.linkSent') : t('occ.sendLinkHint')}
-            </p>
+            {isNative() ? (
+              // メールのリンクはブラウザで開くので、アプリの中には入れない
+              <p className="small dim" style={{ marginTop: 6 }}>{t('occ.forgotApp')}</p>
+            ) : (
+              <>
+                <p className="small dim" style={{ whiteSpace: 'pre-line', marginTop: 6 }}>{t('occ.forgotBody')}</p>
+                <button
+                  className="mt8" style={{ width: '100%' }}
+                  disabled={busy || !email.includes('@')}
+                  onClick={run(async () => {
+                    await sendLoginLink(email.trim());
+                    setLinkSent(true);
+                  })}
+                >
+                  {t('occ.sendLinkBtn')}
+                </button>
+                <p className="small dim" style={{ marginTop: 6 }}>
+                  {linkSent ? t('occ.linkSent') : t('occ.sendLinkHint')}
+                </p>
+              </>
+            )}
           </details>
+          <JoinByLink />
         </>
       )}
 
@@ -279,7 +307,7 @@ export default function OfficialCloudCard() {
           >
             {t('occ.registerBtn')}
           </button>
-          <p className="small dim mt8">{t('occ.joinHint')}</p>
+          <JoinByLink />
         </>
       )}
 
@@ -321,8 +349,20 @@ export default function OfficialCloudCard() {
                   <p className="small" style={{ color: 'var(--green)' }}>
                     {t('occ.inviteCreated', { role: roleLabel(invite.role) })}
                   </p>
-                  <input readOnly value={invite.url} onFocus={(e) => e.target.select()} />
-                  <button className="small mt8" onClick={() => setShowQr(!showQr)}>{showQr ? t('occ.hideQr') : t('occ.showQr')}</button>
+                  <input readOnly value={invite.url} onFocus={(e) => e.target.select()} aria-label={t('occ.inviteTitle')} />
+                  <div className="row mt8">
+                    {canShare() && (
+                      <button
+                        className="small primary"
+                        onClick={() => shareText({
+                          title: t('occ.inviteTitle'),
+                          text: t('occ.inviteShare', { team: state.settings.teamName || t('app.teamFallback'), role: roleLabel(invite.role) }),
+                          url: invite.url,
+                        })}
+                      >{t('livelink.share')}</button>
+                    )}
+                    <button className="small" onClick={() => setShowQr(!showQr)}>{showQr ? t('occ.hideQr') : t('occ.showQr')}</button>
+                  </div>
                   {showQr && (
                     <div className="qr-box"><QRCode text={invite.url} /><span className="small dim">{t('set.qrHint')}</span></div>
                   )}
