@@ -1,112 +1,172 @@
-# AI-BASE DIAMOND — iOS/Androidアプリ化ガイド(Capacitor)
+# iPhone版をAppleへ送るまで
 
-このリポジトリは [Capacitor](https://capacitorjs.com/) で iOS/Android のネイティブラッパーに対応済みです。
-`android/` `ios/` ディレクトリに実際のネイティブプロジェクトが生成・コミットされています。
+Macで開いてから申請を出すまでを、順番に書いてあります。
+ストアに貼る文面・画像・質問への答えは [app-store-listing.md](app-store-listing.md) にあります。
 
-**この開発環境(Linux・Xcodeなし・Android SDKなし)でできたのはここまでです。**
-実機ビルド・実機テスト・ストア申請は、Mac(iOS用)またはAndroid Studio導入済み環境(Android用)が必要で、
-その先の作業はお手元の環境で行っていただく必要があります。以下、何が済んでいて何が残っているかを正直に書きます。
+最終確認: 2026-12-24
 
-## 済んでいること
+## いまの状態
 
-- `@capacitor/core` `@capacitor/cli` `@capacitor/ios` `@capacitor/android` 導入
-- `@capacitor/app`(戻るボタン)`@capacitor/status-bar`(ステータスバー)`@capacitor/splash-screen`(起動画面)導入・配線済み
-- `capacitor.config.json` 作成(webDir=dist、ダーク基調のステータスバー/スプラッシュ設定)
-- `npx cap add ios` / `npx cap add android` でネイティブプロジェクト生成済み(`ios/` `android/` にコミット)
-- `src/lib/nativeBridge.js`: ネイティブ実行時のみ動く薄いブリッジ層
-  - 起動時にステータスバー色・スプラッシュ非表示を制御(Web版では何もしない)
-  - Androidの物理/ジェスチャー「戻る」: ホーム以外のタブならホームへ、ホームなら最小化(誤操作でアプリごと終了しない)
-- `npm run cap:sync` / `cap:open:ios` / `cap:open:android` スクリプト追加
-- 既存のPWA/Web版は無改造で動作(全テスト green。ネイティブ判定は`Capacitor.isNativePlatform()`でガードしているため、Web版では常にno-op)
+| 項目 | 状態 |
+|---|---|
+| 組み立て | ✓ GitHub の Mac で、申請と同じ形に組み立てられる(Xcode 26.6 / iOS 26.5 SDK、署名なし) |
+| 起動 | ✓ iPhone のシミュレータで起動し、最初の画面が正しく出る |
+| 本物の iPhone | まだ。下の「3」で確かめる |
+| 署名とアップロード | まだ。Apple の開発者登録が要る |
+| Android | 年明けから(最後の「Android」) |
 
-## 必ず確認・変更が必要なこと
+| アプリの決まりごと | 値 |
+|---|---|
+| バンドルID | `app.aibase.diamond`(**一度送ると変えられない**) |
+| ホーム画面の名前 | AI-BASE |
+| 版 | バージョン 1.0・ビルド 1 |
+| 対応 | iPhone だけ・縦向きだけ・iOS 15.0 から |
 
-### 1. `appId` はプレースホルダです
+---
 
-`capacitor.config.json` の `"appId": "app.aibss.diamond"` は仮の値です。App Store Connect / Google Play Console
-に登録する正式なBundle ID(逆ドメイン形式、例: `com.yourcompany.aibase`)に**必ず**差し替えてください。
-一度ストアに登録すると変更できないため、最初に確定させる必要があります。
+## 1. 先に済ませること
 
-変更後は `npx cap sync` を再実行してください。
+時間がかかる順です。
 
-### 2. アイコン・スプラッシュ画像
+1. **Apple Developer Program に登録する**(年99ドル)。https://developer.apple.com/programs/enroll/
+   本人確認があり、承認まで日数がかかることがあります。個人で登録すると、ストアの販売者の欄に本名が出ます。
+2. **問い合わせ先を入れる**。無いと審査で却下されます。
+   ```bash
+   npm run store:contact -- 問い合わせ用のメールアドレス "ストアに出す名前"
+   ```
+   このリポジトリは誰でも読めます。ふだんのメールではなく、問い合わせ専用のものを入れてください。
+3. **Supabase の関数がそろっているか見る**。SQL Editor で次を実行し、4行出れば大丈夫です。
+   ```sql
+   select proname from pg_proc
+   where proname in ('delete_my_account', 'live_share_create', 'live_view', 'live_cheer') order by 1;
+   ```
+   - `delete_my_account` が無い → `supabase/schema.sql` の `create or replace function public.delete_my_account()` から、
+     その下の `grant execute …` の行までを貼って実行。アカウント削除のボタンに要り、審査でも見られます
+   - `live_…` が無い → [supabase-setup.md](supabase-setup.md) の 4.5 と 4.6
+4. **審査用のアカウントと観戦リンクを作る**。手順は app-store-listing.md の「3」。
 
-現状のPWAアイコン(192px/512px)はストア申請に必要な全サイズを満たしていません。
-Mac側で以下を実行し、`public/brand/icon-lockup-1024.png`(高視認性ロゴの1024px版、既に生成済み)を元に
-各サイズを自動生成してください:
+`npm run store:check` で、足りないものが一覧で出ます。
 
-```bash
-npm install -D @capacitor/assets
-npx capacitor-assets generate --iconBackgroundColor '#0d1117' --splashBackgroundColor '#0d1117'
-```
+---
 
-### 3. 音声入力 — v1.0 で外しました
+## 2. Mac で開く
 
-音声入力は v1.0 で機能ごと外しました(画面・設定・ネイティブの音声認識プラグイン `@capgo/capacitor-speech-recognition`・
-iOS の `NSMicrophoneUsageDescription` / `NSSpeechRecognitionUsageDescription`・Android の `RECORD_AUDIO` と音声認識サービスの宣言)。
-理由: 試合では記録係がタップで記録していた/騒がしいグラウンドでの認識精度/審査の負担(マイク許可の説明・プライバシー申告)。
-
-- 音声まわりのコード(`src/components/VoiceControl.jsx`, `src/lib/speech.js`, `nativeSpeech.js`, `continuousSpeech.js`, `voiceParser.js`)は
-  リポジトリに残してあり、画面からは参照していない(ビルドに含まれない)。`voiceParser.js` の一部(`playLabel` など)は記録の表示で使っている。
-- 戻すときは、プラグインの再導入・許可の説明文・プライバシーポリシー(音声データの送信先)の3つをそろえること。
-  **プラグインだけ戻して許可の説明文を入れないと、アップロード時の自動チェックで差し戻される。**
-
-### 4. データ保存について(朗報)
-
-これまでのレビューで指摘していた「iOS SafariのITPによるストレージ自動削除」リスクは、**ネイティブアプリ化そのもの
-で解消されます**。ITPはSafari(ブラウザ)上のWebストレージが対象で、CapacitorアプリのWKWebViewはアプリの
-サンドボックス領域を使うため対象外です。追加対応は不要です。
-
-## ビルド手順(お手元の環境で)
-
-### iOS(要: Mac + Xcode + CocoaPods)
+要るもの: Mac、**Xcode 26 以上**(Mac の App Store から。無料)、Node.js 22 以上。CocoaPods は要りません。
 
 ```bash
-npm run cap:open:ios
+git clone https://github.com/kjn1989/AIBSS.git
+cd AIBSS
+npm ci
+npm run cap:open:ios      # 組み立てて、Xcode で開く
 ```
 
-Xcodeが開くので:
-1. `ios/App` の Signing & Capabilities で開発チーム(Apple Developer アカウント)を設定
-2. Bundle Identifier が `capacitor.config.json` の appId と一致していることを確認
-3. 実機/シミュレータで ▶ 実行
+Xcode が開いたら
 
-### Android(要: Android Studio)
+1. 左の一覧で青い「App」→ **Signing & Capabilities** → **Team** に、登録した自分の名前を選ぶ
+2. iPhone をケーブルでつなぎ、上の機種の欄で自分の iPhone を選ぶ
+3. ▶ を押す。初めてのときは、iPhone の 設定 → プライバシーとセキュリティ → **デベロッパモード** をオンにする
 
+アプリの中身(`src/`)を直したら、もう一度 `npm run cap:open:ios`。`ios/` の中は、ふだん触りません。
+
+---
+
+## 3. 自分の iPhone で確かめる
+
+本物の iPhone でしか確かめられないことだけを並べました。1つでもおかしければ、申請の前に直します。
+
+**画面**
+- [ ] アイコンと起動画面が出て、白く光らずに最初の画面へつながる
+- [ ] 上のカメラの穴と、下の横線に、ボタンや文字がかからない
+- [ ] ☀️ を押すと、日なたで読める明るさになる
+
+**記録**
+- [ ] 機内モードのまま、1試合を最後まで付けられる
+- [ ] 途中で電話を受ける・画面を消す・別のアプリを開く。戻っても、記録がそのまま残っている
+- [ ] アプリを上へはじいて終わらせ、開き直しても残っている
+- [ ] 交代ボードで、押したい人をまちがえずに押せる
+
+**写真と共有**(初めて押したときに、許可を聞く文が出る)
+- [ ] 選手の顔写真を、撮る・選ぶ
+- [ ] 試合結果の画像を、写真に保存する
+- [ ] スコアシートのPDF、成績のCSV、バックアップを、共有の画面から送る
+
+**ネット**(審査用のアカウントで)
+- [ ] ログインして、チームの記録が2台で同じになる
+- [ ] 観戦リンクを別のスマホで開き、応援を送ると、試合結果に残る
+- [ ] プライバシーポリシーとサポートのページが開く
+- [ ] アカウントの削除ができる(**消してよいアカウントで**)
+
+**英語**
+- [ ] iPhone の言語を英語にして開くと、英語で出る。写真の許可を聞く文も読める
+
+---
+
+## 4. Apple へ送る
+
+1. App Store Connect で新しいアプリを作る(名前・バンドルID・SKU は app-store-listing.md の「1」)
+2. Xcode の機種の欄を **Any iOS Device** にして、メニューの **Product → Archive**
+3. 終わると出る画面で **Distribute App → App Store Connect → Upload**
+4. しばらくすると、App Store Connect の **TestFlight** に出る。自分を内部テスターに入れると、iPhone の TestFlight アプリから入れられる
+   ([内部テスターは100人まで、1つのビルドは90日](https://developer.apple.com/help/app-store-connect/test-a-beta-version/testflight-overview/))
+5. 問題が無ければ、app-store-listing.md の順に文面と画像を入れて、**審査へ提出**
+
+**送り直すとき**は、同じ番号では受け付けられません。Xcode の App → General → **Build** を1つ増やします。
+
+### Mac が無いとき
+
+組み立ては GitHub の Mac でできます(下の「自動の確認」)。ただし、署名して Apple へ送る所は、まだ作っていません。
+作るには、App Store Connect で発行する鍵を、GitHub の Secrets に入れる必要があります。
+**鍵を、チャットやこのリポジトリに貼らないでください。**
+
+---
+
+## 自動の確認
+
+`.github/workflows/ios-check.yml` が、GitHub の Mac で組み立てて、シミュレータで起動し、画面を撮ります。
+`ios/`・`capacitor.config.json`・`package-lock.json` を変えて、`claude/` で始まる枝へ送ると動きます。
+Actions の画面から手でも動かせます。
+
+---
+
+## 直すときに要ること
+
+**アイコンと起動画面**: ロゴ(`public/favicon.svg`、`public/brand/icon-lockup.svg`)を変えたら
 ```bash
-npm run cap:open:android
+node scripts/make-native-assets.mjs
 ```
+iPhone のアイコンは、透明の情報が入っていると弾かれます。この道具は、入らないように書き出します。
 
-Android Studioが開くので、Gradle同期後に実機/エミュレータで実行してください。
+**プラグインを足したとき**
+- `ios/App/CapApp-SPM/Package.swift` に入ったかを見る。Swift Package Manager に対応していないものは、警告だけ出て黙って抜ける
+- `ios/App/App/PrivacyInfo.xcprivacy` に、そのプラグインが使う機能の申告が要るかを見る。
+  いまは UserDefaults(CA92.1)と、ファイルの日時(C617.1。`@capacitor/filesystem` が求めている)
+- カメラや位置情報などを使うなら、`Info.plist` に理由の文を足す。**無いと、押した瞬間に落ちる**
 
-## ストア申請前に確認すべきこと(前回レビューの再掲)
+**集めるデータが増えたとき**: `PrivacyInfo.xcprivacy`(いまは5項目)、`public/privacy.html`、
+app-store-listing.md の「4」の3つを、同じ内容にそろえる。
 
-- **アカウント削除(対処済み)**: 公式クラウドのログイン(`officialCloud.js` の `signUp`)がある以上、
-  App Store 5.1.1(v) でアプリ内からのアカウント削除が必須。設定タブの公式クラウドカードに
-  「アカウントを削除する」を設置済み(メールアドレスの一致入力+確認ダイアログの二段階)。
-  実削除はサーバ側RPC `delete_my_account()`(`supabase/schema.sql`)で、
-  **このRPCを本番のSupabaseに適用しないと動きません**。適用忘れに注意
-- **プライバシーポリシー(下書き済み)**: `public/privacy.html`。アプリと一緒に配信されるので、
-  Web版のデプロイ先で `https://<デプロイ先>/privacy.html` がそのままストア申請用のURLになる。
-  設定タブ(ビルド情報の下)からもリンク済み。
-  **公開前に、オレンジ色の箇所(制定日・運営者名・問い合わせ先メールアドレス)を埋めること。**
-  内容はコードを実際に読んで書いてある(送信先は Supabase / Gemini の2つだけ、
-  解析・広告SDKなし)。機能を足したら、ここも合わせて直す
-- **App Privacy申告(iOS)・`PrivacyInfo.xcprivacy`(作成済み)**: `ios/App/App/PrivacyInfo.xcprivacy`。
-  Xcodeプロジェクトのリソースにも登録済み(置くだけでは同梱されないため)。
-  申告している項目は メールアドレス / 氏名(選手名) / 写真(顔写真) / その他ユーザーコンテンツ(試合記録) の4つで、
-  いずれも Linked=true・Tracking=false。App Store Connect の Nutrition Label もこれと同じ内容で答える。
-  ⚠️ `NSPrivacyAccessedAPITypes` は UserDefaults(CA92.1) のみ申告している。ネイティブのプラグインを
-  追加したら、そのプラグインが使うAPIの申告が要らないか確認すること
-- **少年野球エディションを「子供向け」カテゴリに登録しない**: 登録すると審査基準が大幅に厳しくなる
-- **iOS 4.2(Minimum Functionality)対策**: 「ただのWebラッパー」と判定されると却下されるリスクがある。
-  オフラインで全機能が動くこと、チームでの記録の引き継ぎ、ライブ観戦など、アプリとしての実質的な機能を審査メモで説明する
-- **開発者アカウント**: Apple Developer Program(年間$99)/ Google Play Developer(初回$25)が別途必要
-- **Gemini BYOK**: 一般配布時はユーザー自身のAPIキー入力が障壁になりやすい。有料プラン等で運営側キー経由の
-  AIプロキシを用意する設計(`docs/monetization-and-backend-design.md`)と合わせて検討を
+**ストア画像**: `npm run store:shots` で、アプリの実物から作り直せる。
+折りたたみの iPhone Duo 用の画像は、2027年4月から、iOS 27.1 SDK 以上で作るアプリに必須になる
+([Apple の決まり](https://developer.apple.com/help/app-store-connect/reference/app-information/screenshot-specifications/))。
+大きさは、外側 1398×2034、内側 2007×2853。
 
-## ディレクトリ構成の補足
+---
 
-- `android/` `ios/`: ネイティブプロジェクト本体。Web版のビルド成果物(`dist/`)は `npm run cap:sync` の
-  たびに `android/app/src/main/assets/public` / `ios/App/App/public` へ上書きコピーされるので、
-  Web側のソースを直接編集してsyncし直せばアプリ側にも反映される(ネイティブ側のソース自体は編集不要)。
-- ネイティブプロジェクトの `.gitignore` は Capacitor テンプレート標準のもの(ビルド生成物のみ除外)。
+## Android
+
+組み立てる準備はできています(`npm run cap:open:android`。Android Studio が要る)。minSdk 24、targetSdk 36。
+
+個人の開発者アカウントを新しく作ると、公開の前に**12人のテスターが14日間続けて参加する**必要があります
+([Google の決まり](https://support.google.com/googleplay/android-developer/answer/14151465))。
+
+---
+
+## 音声入力について
+
+v1.0 で外しました。試合では記録係が手で押していたこと、騒がしいグラウンドでは聞き取りにくいこと、
+マイクの許可で審査の手間が増えることが理由です。
+
+コードは残してあります(`src/components/VoiceControl.jsx`、`src/lib/` の `speech.js`・`nativeSpeech.js`・`continuousSpeech.js`・`tts.js`・`voiceParser.js`)。
+`voiceParser.js` の `playLabel` などは、いまも記録の表示で使っています。
+戻すときは、プラグイン(`@capgo/capacitor-speech-recognition`)、マイクと音声認識の許可の文、プライバシーポリシーの3つを必ずそろえてください。
+**プラグインだけ戻すと、送ったときの自動点検で差し戻されます。**
