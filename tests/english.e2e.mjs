@@ -222,8 +222,32 @@ try {
     check('選んだルールの中身が英語で読める', desc.includes('6-inn') && desc.includes('85-pitch limit') && desc.includes('mercy 15+ after 3'), desc.slice(0, 400));
     await sel.selectOption('soft7-us'); await ph.waitForTimeout(200);
     check('ソフトボールを選ぶと、延長のタイブレークまで付く', (await ph.locator('.card').filter({ has: sel }).innerText()).includes('tiebreak from 8'));
+    // 日本の年度(4月)と、日本の学校の学年(4月に進級)を持ち込まない
+    await ph.click('button[aria-label="Settings"]'); await ph.waitForTimeout(500);
+    const start = ph.locator('select.season-start');
+    check('シーズンは1月から(暦年)になっている', (await start.inputValue()) === '1', await start.inputValue());
+    const teamCard = await ph.locator('.card').filter({ has: start }).innerText();
+    check('区切りの説明が、日本の部活の話になっていない', teamCard.includes('Season stats are split at this month') && !/seniors|school year/i.test(teamCard), teamCard.slice(-400));
+    check('少年のチームでも、日本の学年は出ない', !/Grade not set|By grade|Set grades/.test(await ph.locator('.main').innerText()));
+    await start.selectOption('9'); await ph.waitForTimeout(300);
+    check('9月からに変えられる', /\d{4}–\d{2}/.test(await ph.locator('.card').filter({ has: start }).innerText()));
   }
   await phCtx.close();
+
+  // 豪州・ニュージーランドは季節が逆。夏のリーグ(10〜3月)が年の変わり目で切れないようにする
+  {
+    const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, locale: 'en-AU', timezoneId: 'Australia/Sydney' });
+    const p = await ctx.newPage();
+    await p.goto(URL_, { waitUntil: 'load' }); await p.waitForTimeout(900);
+    await p.locator('.region-setup button:has-text("High school")').click(); await p.waitForTimeout(400);
+    await p.click('button[aria-label="Settings"]'); await p.waitForTimeout(500);
+    check('豪州のチームは、9月から数える', (await p.locator('select.season-start').inputValue()) === '9');
+    const txt = await p.locator('.main').innerText();
+    check('学校の区分の説明が、アメリカの回数になっている', txt.includes('10-run rule after 5') && !txt.includes('(3 yrs)'), txt.slice(0, 600));
+    await p.locator('button:has-text("Junior high")').first().click(); await p.waitForTimeout(300);
+    check('学校の区分を変えても、区切りが日本の8月に戻らない', (await p.locator('select.season-start').inputValue()) === '9', await p.locator('select.season-start').inputValue());
+    await ctx.close();
+  }
 
   // 英語の画面でも、日本の時刻で動いている端末(日本にいるチーム)は、日本のルールのまま。回数だけを聞く
   {

@@ -37,6 +37,16 @@ export function defaultYearStartMonth(edition, schoolType) {
   return DEFAULT_YEAR_START_MONTH;
 }
 
+// 海外のチームのシーズンの始まり。最初の「何をしますか？」を押したときに入れる(設定で変えられる)。
+//   北半球 … 1月(暦年)。春から秋に行うので、4月で切ると3月の試合だけが前の年に入ってしまう
+//   豪州・ニュージーランド … 9月。夏のリーグは10〜3月で年をまたぎ、冬のリーグは3〜8月ごろ。
+//                            9月で区切れば、どちらも途中で切れない
+export function overseasSeasonStart(timeZone) {
+  let tz = timeZone;
+  if (tz === undefined) { try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone; } catch { tz = ''; } }
+  return /^(Australia\/|Pacific\/(Auckland|Chatham)$|NZ)/.test(tz || '') ? 9 : 1;
+}
+
 // 学年は「学校の年度」(常に4月始まり)で決まる。チームの代(中学・高校は9月始まり)
 // とは別の軸なので、混ぜてはいけない。
 // 混ぜると、4月に入学した1年生が9月に2年生になってしまう。
@@ -219,8 +229,10 @@ export const SCHOOL_TYPES = [
 ];
 
 // 学年を使うエディションか。草野球は使わない(欄ごと出さない)。
-export function usesGrade(edition) {
-  return edition === '少年野球' || edition === 'ブカツ(中高大)';
+// 海外のチーム(abroad)でも使わない。ここの学年は日本の学校のもの(4月に進級・高校は3年)なので、
+// 出すと、アメリカの高校生がシーズンの途中(4月)に1つ上の学年へ変わってしまう。
+export function usesGrade(edition, abroad = false) {
+  return !abroad && (edition === '少年野球' || edition === 'ブカツ(中高大)');
 }
 
 // そのエディションで選べる学校区分。ブカツは中学・高校・大学から選ぶ。

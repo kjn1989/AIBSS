@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useStore, useT } from '../state/store.jsx';
-import { currentYear, labelOfYear, DEFAULT_YEAR_START_MONTH } from '../lib/year.js';
+import { currentYear, labelOfYear, overseasSeasonStart, DEFAULT_YEAR_START_MONTH } from '../lib/year.js';
 import { yearSummary } from '../lib/yearArchive.js';
 import { kindOf, kindPatch, DEFAULT_ADULT_TYPE } from '../lib/editionKind.js';
 import { rulesRegion, US_STARTS, presetById } from '../lib/rules.js';
@@ -133,7 +133,7 @@ export default function HomeTab({ onNavigate }) {
           <p className="small">{t('region.usBody')}</p>
           <div className="region-pick">
             {US_STARTS.map((s) => (
-              <button key={s.key} onClick={() => dispatch({ type: 'UPDATE_SETTINGS', patch: { ...s.patch, lastRulePresetId: s.preset, regionSetupDone: true } })}>
+              <button key={s.key} onClick={() => dispatch({ type: 'UPDATE_SETTINGS', patch: { ...s.patch, lastRulePresetId: s.preset, yearStartMonth: overseasSeasonStart(), abroad: true, regionSetupDone: true } })}>
                 <b>{t(`region.us.${s.key}`)}</b>
                 <span>{t('region.inn', { n: presetById(s.preset).rules.innings })}</span>
               </button>

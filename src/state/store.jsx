@@ -80,6 +80,7 @@ export const initialState = {
     adultType: null, // 'kusa'|'shakaijin'。草野球エディションの中の区分。未設定は草野球
     schoolType: null, // 'elementary'|'junior'|'high'|'university'。最終学年(卒業の判定)を決める。草野球はnull
     regionSetupDone: false, // 日本語以外で開いた人に一度だけ出す回数の確認を、押し終えたか
+    abroad: false, // 海外のチーム(最初の「何をしますか？」に答えた)。日本の学校の学年は使わない
     officialTeamId: null, // 公式クラウド(lib/officialCloud.js)のチームID。null=未接続
     officialRole: null, // 公式クラウドでの自分のロール(owner/scorer/viewer)。CloudSyncが接続時に更新
     // 記録員(スコアラー)の名簿: [{ id, name }]。選手とは別に持つ

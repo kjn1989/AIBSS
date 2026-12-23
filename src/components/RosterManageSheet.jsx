@@ -27,7 +27,7 @@ export default function RosterManageSheet({ onClose }) {
 
   const thisYear = currentSchoolYear();
   const startMonth = state.settings.yearStartMonth || DEFAULT_YEAR_START_MONTH;
-  const gradeOn = usesGrade(state.settings.edition);
+  const gradeOn = usesGrade(state.settings.edition, state.settings.abroad);
   const maxGrade = maxGradeOf(state.settings.schoolType || defaultSchoolType(state.settings.edition)) || 6;
   const tenure = useMemo(
     () => tenureByPlayer(Object.values(state.games), startMonth),

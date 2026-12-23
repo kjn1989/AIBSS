@@ -40,7 +40,7 @@ import { computeBoxScore, halfPlayed } from '../src/lib/boxscore.js';
 import { buildMatchups, opponentSummaries, oppPitcherByAtBat, oppPlayerKey, normalizeName, opponentTeams, lastOppRoster, oppPlayerAtBats, oppBatteryStats, oppOffenseStats } from '../src/lib/matchup.js';
 import { yearOfDate, yearOfGame, yearsInGames, tenureByPlayer, playedInYear, isArchived, yearLabel, currentYear, resolveYear, scopedGames,
   gradeOf, entryYearFromGrade, willGraduate, sortByGrade, usesGrade, defaultSchoolType, maxGradeOf,
-  defaultYearStartMonth, schoolYearAtSeasonEnd, currentSchoolYear, labelOfYear } from '../src/lib/year.js';
+  defaultYearStartMonth, schoolYearAtSeasonEnd, currentSchoolYear, labelOfYear, overseasSeasonStart } from '../src/lib/year.js';
 
 import { rebuildBatters, findDuplicateAtBats, findOrderBreaks, canRebuildOrders, expectedBatterIndex, expectedOppBatterIndex, batterDrift } from '../src/lib/battersRebuild.js';
 import { ownOffenseStats, ownBatteryStats } from '../src/lib/ownScout.js';
@@ -1856,6 +1856,9 @@ test('usesGrade / defaultSchoolType: 草野球では学年を使わない', () =
   assert.equal(usesGrade('草野球'), false);
   assert.equal(usesGrade('ブカツ(中高大)'), true);
   assert.equal(usesGrade('少年野球'), true);
+  // 海外のチームには、日本の学校の学年(4月に進級・高校は3年)を出さない
+  assert.equal(usesGrade('ブカツ(中高大)', true), false);
+  assert.equal(usesGrade('少年野球', true), false);
   assert.equal(defaultSchoolType('草野球'), null);
   assert.equal(defaultSchoolType('少年野球'), 'elementary');
   assert.equal(defaultSchoolType('ブカツ(中高大)'), 'high');
@@ -1985,6 +1988,20 @@ test('学年は学校年度(4月)、代は9月。混ぜると1年生が半年で
   assert.equal(willGraduate({ entryYear: 2025 }, 2025, high, 8), false);
   // その次の代では引退する
   assert.equal(willGraduate({ entryYear: 2025 }, 2026, high, 8), true);
+});
+
+test('海外のシーズンの区切り: 北半球は暦年、豪州とニュージーランドは9月から', () => {
+  for (const tz of ['America/New_York', 'America/Toronto', 'Asia/Manila', 'Asia/Taipei', 'Europe/Amsterdam', 'Pacific/Honolulu', '']) {
+    assert.equal(overseasSeasonStart(tz), 1, tz);
+  }
+  for (const tz of ['Australia/Sydney', 'Australia/Perth', 'Pacific/Auckland']) assert.equal(overseasSeasonStart(tz), 9, tz);
+  // 3月の試合と4月の試合が、同じシーズンに入る(日本の年度のままだと、ここで分かれていた)
+  assert.equal(yearOfDate('2027-03-20', 1), yearOfDate('2027-04-10', 1));
+  // 豪州の夏のリーグ(10〜3月)も、冬のリーグ(4〜8月)も、途中で切れない
+  assert.equal(yearOfDate('2026-10-05', 9), yearOfDate('2027-03-20', 9));
+  assert.equal(yearOfDate('2027-04-05', 9), yearOfDate('2027-08-20', 9));
+  assert.equal(yearLabel(2027, 'en', 1), '2027');
+  assert.equal(yearLabel(2026, 'en', 9), '2026–27');
 });
 
 test('代の呼び名はチームごとに上書きできる(「第75期」「山田の代」)', () => {
