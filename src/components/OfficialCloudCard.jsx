@@ -11,7 +11,7 @@ import QRCode from './QRCode.jsx';
 import LiveLinkPanel from './LiveLinkPanel.jsx';
 import TeamSetupChecklist from './TeamSetupChecklist.jsx';
 import { recorderName, saveRecorderName } from '../lib/baton.js';
-import { copyText } from '../lib/share.js';
+import { canShare, shareText, copyText } from '../lib/share.js';
 import { isNative } from '../lib/nativeBridge.js';
 
 const ROLE_KEYS = ['owner', 'scorer', 'viewer'];
@@ -349,8 +349,20 @@ export default function OfficialCloudCard() {
                   <p className="small" style={{ color: 'var(--green)' }}>
                     {t('occ.inviteCreated', { role: roleLabel(invite.role) })}
                   </p>
-                  <input readOnly value={invite.url} onFocus={(e) => e.target.select()} />
-                  <button className="small mt8" onClick={() => setShowQr(!showQr)}>{showQr ? t('occ.hideQr') : t('occ.showQr')}</button>
+                  <input readOnly value={invite.url} onFocus={(e) => e.target.select()} aria-label={t('occ.inviteTitle')} />
+                  <div className="row mt8">
+                    {canShare() && (
+                      <button
+                        className="small primary"
+                        onClick={() => shareText({
+                          title: t('occ.inviteTitle'),
+                          text: t('occ.inviteShare', { team: state.settings.teamName || t('app.teamFallback'), role: roleLabel(invite.role) }),
+                          url: invite.url,
+                        })}
+                      >{t('livelink.share')}</button>
+                    )}
+                    <button className="small" onClick={() => setShowQr(!showQr)}>{showQr ? t('occ.hideQr') : t('occ.showQr')}</button>
+                  </div>
                   {showQr && (
                     <div className="qr-box"><QRCode text={invite.url} /><span className="small dim">{t('set.qrHint')}</span></div>
                   )}

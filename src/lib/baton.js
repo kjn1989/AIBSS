@@ -68,7 +68,8 @@ export function unsentLogs(local, remote) {
 //   take: 'remote' | 'local'
 //   conflict: 手元の未送信の記録が上書きされる(持ち主に選ばせる必要がある)
 export function chooseRemote(local, remote, myId = deviceId()) {
-  if (!local) return { take: 'remote', conflict: false };
+  // 手元に無い。または、索引から作った中身の無い仮の試合(_stub)しか無い
+  if (!local || local._stub) return { take: 'remote', conflict: false };
   const le = epoch(local);
   const re = epoch(remote);
   if (re > le) {

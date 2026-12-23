@@ -6,7 +6,8 @@ import WatchView from './components/WatchView.jsx';
 import LiveWatch from './components/LiveWatch.jsx';
 import { StoreProvider } from './state/store.jsx';
 import { recoverIfNeeded, requestPersistentStorage } from './lib/durableStore.js';
-import { ensureRegistry, getActiveProfileId, profileStorageKey, LEGACY_DATA_KEY } from './lib/profiles.js';
+import { ensureRegistry, getActiveProfileId, profileStorageKey, LEGACY_DATA_KEY, REGISTRY_KEY } from './lib/profiles.js';
+import { readRegistryFile, readTeamFile, mirrorRegistry } from './lib/fileMirror.js';
 import { initNativeChrome, isNative } from './lib/nativeBridge.js';
 import { applyDocumentLang } from './lib/documentLang.js';
 import { resolveLang, storedLang, langFromUrl, saveLang } from './lib/langStore.js';
@@ -52,25 +53,41 @@ function mount() {
   );
 }
 
+// localStorage に無いものを、控えから戻す。IndexedDB → (ストア版だけ)アプリ専用のファイル の順に探す
+async function recover(key, readFile) {
+  await recoverIfNeeded(key);
+  if (!readFile || localStorage.getItem(key)) return;
+  const raw = await readFile();
+  if (!raw) return;
+  localStorage.setItem(key, raw);
+  await recoverIfNeeded(key); // IndexedDB の控えも作り直す
+}
+
 // データ消失対策 + 複数チーム対応: 描画前に
-//  1. 旧(単一チーム時代)データをIndexedDBミラーから復旧
-//  2. チームレジストリが無ければ、旧データを最初のチームとして移行
-//  3. 現在アクティブなチームのデータをIndexedDBミラーから復旧
-// の順で行い、その後で恒久ストレージの利用を要求する。IndexedDB不可でも必ずmountする。
-recoverIfNeeded(LEGACY_DATA_KEY)
+//  1. チームの一覧を控えから復旧
+//  2. 一覧がどこにも無ければ、旧(単一チーム時代)データを復旧し、最初のチームとして移行
+//  3. いま開いているチームの選手・設定を控えから復旧(試合の本体は、描画してから store.jsx が読む)
+async function prepare() {
+  await recover(REGISTRY_KEY, readRegistryFile);
+  if (!getActiveProfileId()) await recoverIfNeeded(LEGACY_DATA_KEY);
+  ensureRegistry();
+  const activeId = getActiveProfileId();
+  if (activeId) await recover(profileStorageKey(activeId), () => readTeamFile(activeId));
+}
+
+// 控えの読み出しが返ってこない・使えない環境でも、必ず画面は出す
+const atMost = (ms, p) => Promise.race([p, new Promise((r) => { setTimeout(r, ms); })]);
+atMost(isNative() ? 8000 : 5000, prepare())
   .catch(() => {})
-  .then(() => {
+  .finally(() => {
     ensureRegistry();
-    const activeId = getActiveProfileId();
     // 表示言語を決めて端末に残す。描画前にやる理由は2つ:
     //  ・<html lang> とタイトルが最初の1フレームから正しくなる
     //  ・ストアの初期化(settings.lang)がこの結果を読む
+    const activeId = getActiveProfileId();
     applyLang(activeId ? profileStorageKey(activeId) : LEGACY_DATA_KEY);
-    return activeId ? recoverIfNeeded(profileStorageKey(activeId)) : null;
-  })
-  .catch(() => {})
-  .finally(() => {
     mount();
+    mirrorRegistry(localStorage.getItem(REGISTRY_KEY));
     requestPersistentStorage();
     initNativeChrome(); // ネイティブ(Capacitor)ラップ時のみステータスバー/スプラッシュを制御
     keepAlivePing(); // Supabase休止防止の二重化(20時間に1回まで間引き)。失敗しても無視

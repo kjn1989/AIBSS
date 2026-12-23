@@ -8,6 +8,7 @@
 //  - 屋外モード(白い画面)では、時計の文字を黒にする
 //  - 届いた招待リンクを貼り付けて、アプリの中で参加できる
 //  - 記録をAIへ送る前に、本人の許可を得る
+//  - 画面の中の記憶が全部消えても、アプリ専用のファイルから、チーム・選手・試合が戻る
 import { chromium } from 'playwright-core';
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
@@ -38,6 +39,7 @@ const open = async (extra, opt = {}) => {
   await ctx.addInitScript(nativeInit);
   if (extra) await ctx.addInitScript(extra);
   const p = await ctx.newPage();
+  p.setDefaultTimeout(8000);
   p.on('pageerror', (e) => { console.log('EXC:', e.message); fail++; });
   const W = (ms) => p.waitForTimeout(ms);
   const calls = (key) => p.evaluate((k) => window.__native.calls.filter((c) => c.key === k).map((c) => c.options), key);
@@ -50,7 +52,8 @@ try {
     const { ctx, p, W, calls } = await open();
     let accept = true;
     const asked = [];
-    p.on('dialog', (d) => { asked.push(d.message()); if (accept) d.accept(); else d.dismiss(); });
+    // 橋渡しの部品は、iPhoneへの同期の問い合わせに window.prompt を使う(文面はJSON)。それは質問に数えない
+    p.on('dialog', (d) => { if (d.type() === 'prompt') { d.accept(); return; } asked.push(d.message()); if (accept) d.accept(); else d.dismiss(); });
     ok('アプリの中だと分かる(本物の橋渡しの部品で)', await p.evaluate(() => window.Capacitor.isNativePlatform() && window.Capacitor.getPlatform() === 'ios'));
     ok('起動画面を閉じる', (await calls('SplashScreen.hide')).length >= 1);
     ok('ふだんの画面では、時計の文字は白', (await calls('StatusBar.setStyle')).at(-1)?.style === 'DARK', JSON.stringify(await calls('StatusBar.setStyle')));
@@ -88,12 +91,20 @@ try {
     const text = Buffer.from(csv?.data || '', 'base64').toString('utf8');
     ok('CSVも共有シートで保存できる(文字化けよけの印つき)', (await calls('Filesystem.writeFile')).length === before + 1 && text.startsWith('\ufeff') && text.includes(','), text.slice(0, 60));
 
+    // 1打席だけ記録した試合を用意する
+    await p.click('nav button:has-text("スコア入力")'); await W(400);
+    await p.click('button:has-text("くわしく")').catch(() => {});
+    await p.fill('input[placeholder="対戦相手名"]', 'アプリ版');
+    await p.click('button:has-text("試合開始")'); await W(500);
+    if (await p.locator('.sheet').filter({ hasText: '今日のメンバー' }).count()) { await p.click('.sheet-actions button.primary'); await W(500); }
+    const autoSet = p.locator('button:has-text("登録選手から打順を自動セット")');
+    if (await autoSet.count()) { await autoSet.click(); await W(400); }
+
     // 印刷
     await p.click('nav button:has-text("試合結果")'); await W(700);
-    const sheetBtn = p.locator('button:has-text("スコアシート")').first();
-    if (await sheetBtn.count()) { await sheetBtn.click(); await W(700); }
+    await p.locator('button:has-text("スコアシート")').first().click(); await W(700);
     ok('スコアシートを開いても、印刷のボタンは出さない', (await p.locator('.fullscreen-header').count()) === 1 && (await p.locator('button:has-text("印刷")').count()) === 0);
-    await p.locator('.fullscreen-header button').last().click(); await W(400);
+    await p.locator('.fullscreen-header button').first().click(); await W(400); // 戻る
     ok('横あふれなし', !(await p.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1)));
 
     // AIへ送る前の許可
@@ -103,18 +114,77 @@ try {
     if (!(await p.locator('details.adv-settings').evaluate((e) => e.open))) { await p.locator('details.adv-settings > summary').click(); await W(300); }
     await p.locator('.card:has(h2:has-text("AI")) input[type="password"]').first().fill('AIzaTESTKEY'); await W(400);
     await p.click('nav button:has-text("試合結果")'); await W(700);
-    p.setDefaultTimeout(5000);
     accept = false; asked.length = 0;
     await p.locator('button:has-text("新聞")').first().click(); await W(500);
-    await p.locator('button:has-text("新聞を作る")').click(); await W(900);
+    const make = p.locator('button.primary:has-text("新聞を作る"), button:has-text("記事を作り直す")').last();
+    await make.click(); await W(900);
     ok('最初にAIを使うとき、何をどこへ送るかを示して聞く', asked.some((m) => m.includes('Google') && m.includes('選手名')), JSON.stringify(asked));
     ok('断ったら何も送らない(AIなしの記事になる)', sent === 0, String(sent));
     accept = true; asked.length = 0;
-    await p.locator('button:has-text("記事を作り直す")').click(); await W(900);
+    await make.click(); await W(900);
     ok('許可したら送る', asked.length === 1 && sent > 0, `${asked.length} ${sent}`);
     asked.length = 0;
-    const again = p.locator('button').filter({ hasText: /新聞を作る|記事を作り直す/ }).first(); await again.click(); await W(900);
+    await make.click(); await W(900);
     ok('2回目からは聞かない', asked.length === 0, JSON.stringify(asked));
+    await ctx.close();
+  }
+
+  // ---- 画面の中の記憶が消えても、アプリ専用のファイルから戻る ----
+  {
+    const { ctx, p, W } = await open();
+    p.on('dialog', (d) => d.accept());
+    // ホームボタンを押した・画面を閉じたのと同じ知らせを送る(そのとき、待たずに控えを書く)
+    const hide = async () => {
+      await p.evaluate(() => {
+        Object.defineProperty(document, 'visibilityState', { value: 'hidden', configurable: true });
+        document.dispatchEvent(new Event('visibilitychange'));
+        delete document.visibilityState;
+      });
+      await W(1200);
+    };
+    const files = () => p.evaluate(() => Object.fromEntries(Object.entries(window.__native.load()).filter(([k]) => k.startsWith('LIBRARY/aibase/')).map(([k, v]) => [k.slice('LIBRARY/aibase/'.length), v.data])));
+    const team = () => p.evaluate(() => {
+      const reg = JSON.parse(localStorage.getItem('bbscorer.profiles.v1') || 'null');
+      const s = JSON.parse(localStorage.getItem(`bbscorer.v1.profile.${reg?.activeId}`) || 'null');
+      return { id: reg?.activeId, name: s?.settings?.teamName, players: s?.players?.length, games: (s?.gameIndex || []).map((g) => g.id).sort() };
+    });
+    const bodies = () => p.evaluate(() => new Promise((res) => {
+      const r = indexedDB.open('aibss');
+      r.onsuccess = () => { const db = r.result; const q = db.transaction('games').objectStore('games').getAll(); q.onsuccess = () => { db.close(); res(q.result.filter((x) => !x.game._stub && (x.game.playLogs || []).length).map((x) => x.gameId).sort()); }; };
+    }));
+    const wipeDB = () => p.evaluate(() => new Promise((res) => { const r = indexedDB.deleteDatabase('aibss'); r.onsuccess = () => res(true); r.onblocked = () => res(false); r.onerror = () => res(false); }));
+
+    await p.click('button[aria-label="設定"]'); await W(400);
+    await p.locator('label:has-text("チーム名") + input').first().fill('ファイルで守る'); await W(200);
+    await p.click('button:has-text("デモデータを投入")'); await W(700);
+    await hide();
+    const a = await team();
+    const f = await files();
+    ok('選手・設定・チームの一覧が、アプリ専用のファイルにも書かれる', JSON.parse(f['registry.json'] || '{}').activeId === a.id && JSON.parse(f[`${a.id}/team.json`] || '{}').players?.length === a.players && a.players > 0, Object.keys(f).join(' '));
+    ok('試合も1試合ずつ書かれる', a.games.length > 0 && a.games.every((g) => JSON.parse(f[`${a.id}/games/${g}.json`] || '{}').playLogs?.length > 0), Object.keys(f).join(' '));
+    const before = (await p.evaluate(() => window.__native.calls.filter((c) => c.key === 'Filesystem.writeFile').length));
+    await hide();
+    ok('変わっていなければ、書き直さない', (await p.evaluate(() => window.__native.calls.filter((c) => c.key === 'Filesystem.writeFile').length)) === before);
+
+    // OSが、画面の中の記憶を全部消した
+    await p.evaluate(() => localStorage.clear());
+    ok('(準備)画面の中の記憶を全部消す', await wipeDB());
+    await p.reload({ waitUntil: 'load' }); await W(2000);
+    const c = await team();
+    ok('チームと選手が、ファイルから戻る', c.id === a.id && c.name === 'ファイルで守る' && c.players === a.players, JSON.stringify(c));
+    ok('試合も、中身ごと戻る', JSON.stringify(c.games) === JSON.stringify(a.games) && JSON.stringify(await bodies()) === JSON.stringify(a.games), JSON.stringify([c.games, await bodies()]));
+
+    // 試合の置き場だけが消えた
+    ok('(準備)試合の置き場だけを消す', await wipeDB());
+    await p.reload({ waitUntil: 'load' }); await W(2000);
+    ok('試合の中身だけが消えても、ファイルから戻る', JSON.stringify(await bodies()) === JSON.stringify(a.games), JSON.stringify(await bodies()));
+
+    // 消した試合は、控えからも消える
+    await p.click('button[aria-label="設定"]'); await W(400);
+    await p.locator('button:has-text("デモデータを")').first().click(); await W(700);
+    await hide();
+    const g = await team(); const f2 = await files();
+    ok('消した試合は、ファイルからも消える', g.games.length === 0 && !Object.keys(f2).some((k) => k.includes('/games/')) && f2[`${a.id}/index.json`] === '{}', `${JSON.stringify(g)} ${Object.keys(f2).join(' ')}`);
     await ctx.close();
   }
 
@@ -140,9 +210,12 @@ try {
     await p.locator('.live-link button:has-text("共有")').first().click(); await W(400);
     const s = (await calls('Share.share')).at(-1);
     ok('「共有」でiPhoneの共有シートが開き、リンクが渡る', String(s?.url || '').startsWith('https://aibss.vercel.app/'), JSON.stringify(s));
-    await p.locator('#official-cloud button:has-text("記録係")').first().click(); await W(500);
-    const inv = await p.locator('#official-cloud input[readonly]').evaluateAll((els) => els.map((e) => e.value));
-    ok('招待リンクも公開しているWeb版の住所', inv.some((x) => x.startsWith('https://aibss.vercel.app/?ct=INVITE-scorer')), JSON.stringify(inv));
+    await p.locator('button:has-text("記録係を招待")').first().click(); await W(500);
+    const inv = await p.locator('input[aria-label="チームメイトを招待"]').inputValue();
+    ok('招待リンクも公開しているWeb版の住所', inv.startsWith('https://aibss.vercel.app/?ct=INVITE-scorer'), inv);
+    await p.locator('div:has(> input[aria-label="チームメイトを招待"]) button:has-text("共有")').click(); await W(400);
+    const s2 = (await calls('Share.share')).at(-1);
+    ok('招待も、そのままLINEなどへ渡せる', s2?.url === inv && /記録係|入力/.test(s2?.text || ''), JSON.stringify(s2));
     await ctx.close();
   }
 

@@ -29,7 +29,7 @@ import {
 // 図の中の位置(左から%・上から%)
 const SPOT = {
   左: [17, 27], 中: [50, 13], 右: [83, 27], 遊: [32, 45], 二: [68, 45],
-  三: [15, 67], 一: [85, 67], 投: [50, 62], 捕: [50, 89], DH: [85, 91],
+  三: [15, 67], 一: [85, 67], 投: [50, 62], 捕: [50, 89], DH: [85, 88],
 };
 const KINDS = ['ph', 'pr', 'def'];
 const GROUP_RANK = { p: 0, c: 1, if: 2, of: 3, x: 4 };
@@ -322,7 +322,10 @@ export default function SubBoard({ game, focus = null, fresh = [], soft = false,
     const b = baseOf(d, s.order);
     if (s.gone) return <span className="sb-tag skip">{t('sb.tag.skip')}</span>;
     if (!b) return <span className="sb-tag new">{t('sb.tag.join')}</span>;
-    if (s.playerId !== b.playerId) return <span className="sb-tag new">{pre ? t('sb.tag.in') : t(`sb.kind.${s.kind || 'def'}`)}</span>;
+    if (s.playerId !== b.playerId) {
+      const k = s.kind || 'def';
+      return <span className="sb-tag new">{pre ? t('sb.tag.in') : k === 'def' && s.position === '投' ? t('sb.tag.pitch') : t(`sb.kind.${k}`)}</span>;
+    }
     if (fresh.includes(s.playerId)) return <span className="sb-tag new">{t('sb.tag.fresh')}</span>;
     if (batting && !pre) {
       const base = [1, 2, 3].find((n) => game.runners?.[n]?.playerId === s.playerId);

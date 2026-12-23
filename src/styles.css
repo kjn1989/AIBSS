@@ -2717,6 +2717,45 @@ html[data-outdoor] .app-header .outdoor-toggle.on { background: #1f6feb; border-
 
 .live-sheet-btn { width: 100%; margin: 10px 0; min-height: 52px; font-weight: 700; }
 
+/* 観戦ページの「試合の流れ」(LiveFlow.jsx)。帯(lf-now) = いま、線(live-flow) = ここまで */
+.lf-now { margin: 8px 0; padding: 9px 12px 7px; }
+.lf-names { display: flex; align-items: baseline; gap: 10px; font-size: 13px; }
+.lf-names b { flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lf-names b:last-child { text-align: right; color: var(--text-dim); }
+.lf-names span { flex: none; font-size: 11.5px; color: var(--text-dim); }
+.lf-bar { display: flex; height: 28px; margin: 5px 0 4px; border-radius: 8px; overflow: hidden; background: var(--bg-3); font-size: 15.5px; font-weight: 800; line-height: 28px; font-variant-numeric: tabular-nums; }
+.lf-bar .mine { flex: none; box-sizing: border-box; padding-left: 10px; background: var(--accent-2); color: #fff; transition: width .6s ease; }
+.lf-bar .theirs { flex: 1; min-width: 0; padding-right: 10px; text-align: right; }
+.lf-foot { display: flex; flex-wrap: wrap; align-items: center; column-gap: 10px; }
+.lf-last { flex: 1 1 0; min-width: 0; margin: 0; font-size: 14px; line-height: 1.45; }
+.lf-whybox { flex: 1 0 100%; margin: 2px 0 4px; line-height: 1.6; }
+.lf-last em, .lf-peaks em { font-style: normal; font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.lf-last em { margin-right: 8px; }
+.lf-last em.up, .lf-peaks em.up { color: var(--green); }
+.lf-last em.down, .lf-peaks em.down { color: var(--red); }
+.live-flow { margin-top: 10px; }
+.lf-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.lf-head h2 { flex: none; }
+.lf-head span { min-width: 0; font-size: 11.5px; color: var(--text-dim); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lf-line { display: block; width: 100%; height: auto; }
+.lf-line .mid { stroke: var(--text-dim); stroke-width: 1; stroke-dasharray: 3 4; opacity: .6; }
+.lf-line .inn { stroke: var(--border); stroke-width: 1; }
+.lf-line .run { fill: none; stroke: var(--accent); stroke-width: 2; stroke-linejoin: round; }
+.lf-line .fill { fill: var(--accent); opacity: .13; }
+.lf-line circle { fill: var(--accent); }
+.lf-line text { font-size: 9.5px; fill: var(--text-dim); }
+.lf-line text.cheer { font-size: 12px; text-anchor: middle; }
+.lf-peaks { list-style: none; margin: 4px 0 0; }
+.lf-peaks li { display: flex; align-items: baseline; gap: 10px; padding: 7px 0; border-top: 1px solid var(--border); font-size: 14.5px; line-height: 1.45; }
+.lf-peaks li b { flex: none; font-size: 12.5px; color: var(--text-dim); }
+.lf-peaks li span { flex: 1; min-width: 0; }
+.lf-why { flex: none; min-height: 32px; padding: 4px 0; background: transparent; border: none; font-size: 12.5px; color: var(--text-dim); text-decoration: underline; text-underline-offset: 3px; }
+/* 見ている人が、自分のチームで始めるための入口。いちばん下に1つだけ */
+.live-cta { margin-top: 14px; text-align: center; }
+.live-cta b { font-size: 16px; }
+.live-cta p { margin: 6px 0 12px; line-height: 1.6; }
+.live-cta a { display: block; padding: 13px 14px; border-radius: 10px; background: var(--accent-2); color: #fff; font-weight: 700; text-decoration: none; }
+
 /* 野球中継のような今日の成績の行(components/CurrentBatter.jsx) */
 .bs-line { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin-top: 10px; font-size: 13px; }
 .bs-main { font-weight: 700; margin-right: 2px; }
@@ -3109,5 +3148,8 @@ html[data-outdoor] .sit-main .nm-btn { min-height: 0; border-width: 0; }
 .opp-sub-other .warn { color: #ff9b86; border-color: rgba(255, 130, 105, 0.45); background: transparent; }
 html[data-outdoor] .opp-sub-other .warn { color: #b3361c; border-color: #d9826d; }
 .bx-left { margin: 2px 0 4px; font-size: 12px; color: var(--text-dim); }
-/* 幅360px級の端末: ロゴを少し縮め、チーム名が1文字ずつ折れないようにする */
+/* 幅の狭い端末: ロゴを少し縮め、チーム名が1文字ずつ折れないようにする */
+@media (max-width: 389px) { .brand-row { zoom: 0.9; } }
 @media (max-width: 374px) { .brand-row { zoom: 0.84; } }
+/* 「この回は得点だけ」が、最後の1文字だけ折り返さないようにする */
+@media (max-width: 399px) { .simple-extras .skip-btn { padding-left: 6px; padding-right: 6px; font-size: 14px; letter-spacing: -0.01em; } }

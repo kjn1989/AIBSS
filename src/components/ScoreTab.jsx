@@ -784,6 +784,14 @@ export default function ScoreTab() {
   const [board, setBoard] = useState(null);
   const [defConfirm, setDefConfirm] = useState(false); // 守備につくときの「いまの守備位置」
   const halfKey = game ? `${game.inning}|${game.isTop ? 'T' : 'B'}` : '';
+  // 打順が決まったら、画面を上から見せる。打順を組むボタンを押すために下へ送ったままだと、
+  // 記録を始める画面が途中から始まり、スコアボードが見えない
+  const ready = !!game?.lineup?.length;
+  const wasReady = useRef(ready);
+  useEffect(() => {
+    if (ready && !wasReady.current) document.querySelector('.main')?.scrollTo(0, 0);
+    wasReady.current = ready;
+  }, [ready]);
   // 押した手応えは少ししたら消す。フックは早期returnより前に置く必要がある
   useEffect(() => {
     if (!flowMsg) return undefined;

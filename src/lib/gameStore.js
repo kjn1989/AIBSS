@@ -12,49 +12,19 @@
 // 索引があるので、起動直後にホームや試合一覧をすぐ描ける。
 // ============================================================
 
-const DB_NAME = 'aibss';
-const DB_VERSION = 2; // v1: kv(スナップショットのミラー) / v2: games を追加
-const KV = 'kv';
-const GAMES = 'games';
-
-let dbPromise = null;
-
-function openDB() {
-  if (dbPromise) return dbPromise;
-  dbPromise = new Promise((resolve, reject) => {
-    if (typeof indexedDB === 'undefined') return reject(new Error('no-idb'));
-    const req = indexedDB.open(DB_NAME, DB_VERSION);
-    req.onupgradeneeded = () => {
-      const db = req.result;
-      if (!db.objectStoreNames.contains(KV)) db.createObjectStore(KV);
-      if (!db.objectStoreNames.contains(GAMES)) {
-        // key は `${プロフィールキー}::${試合ID}`。チームごとに独立させる
-        const store = db.createObjectStore(GAMES);
-        store.createIndex('profile', 'profileKey', { unique: false });
-      }
-    };
-    req.onsuccess = () => resolve(req.result);
-    req.onerror = () => reject(req.error);
-  });
-  return dbPromise;
-}
+import { GAMES, withStore } from './db.js';
 
 const recKey = (profileKey, gameId) => `${profileKey}::${gameId}`;
 
 // 試合をまとめて保存する。updatedAt が変わったものだけ書く。
+// まだ中身を読み込んでいない仮の試合(_stub)は書かない。書くと、空の試合で本物を上書きしてしまう。
 // 戻り値: 書いた試合数(失敗時は -1)
 export async function saveGames(profileKey, games, writtenAt = new Map()) {
   try {
-    const db = await openDB();
-    const targets = Object.values(games || {}).filter((g) => g && g.id && writtenAt.get(g.id) !== g.updatedAt);
+    const targets = Object.values(games || {}).filter((g) => g && g.id && !g._stub && writtenAt.get(g.id) !== g.updatedAt);
     if (!targets.length) return 0;
-    await new Promise((resolve, reject) => {
-      const tx = db.transaction(GAMES, 'readwrite');
-      const store = tx.objectStore(GAMES);
+    await withStore(GAMES, 'readwrite', (store) => {
       for (const g of targets) store.put({ profileKey, gameId: g.id, updatedAt: g.updatedAt || 0, game: g }, recKey(profileKey, g.id));
-      tx.oncomplete = resolve;
-      tx.onerror = () => reject(tx.error);
-      tx.onabort = () => reject(tx.error);
     });
     for (const g of targets) writtenAt.set(g.id, g.updatedAt);
     return targets.length;
@@ -66,17 +36,14 @@ export async function saveGames(profileKey, games, writtenAt = new Map()) {
 // そのチームの全試合を読み出す。戻り値: { [id]: game } | null(読めない)
 export async function loadGames(profileKey) {
   try {
-    const db = await openDB();
-    return await new Promise((resolve, reject) => {
-      const tx = db.transaction(GAMES, 'readonly');
-      const req = tx.objectStore(GAMES).index('profile').getAll(profileKey);
-      req.onsuccess = () => {
-        const out = {};
-        for (const rec of req.result || []) if (rec?.game?.id) out[rec.game.id] = rec.game;
-        resolve(out);
-      };
-      req.onerror = () => reject(req.error);
+    const recs = await withStore(GAMES, 'readonly', (store, done) => {
+      const r = store.index('profile').getAll(profileKey);
+      r.onsuccess = () => done(r.result);
     });
+    const out = {};
+    // 以前の版が書いてしまった仮の試合(_stub)は、無いものとして扱う
+    for (const rec of recs || []) if (rec?.game?.id && !rec.game._stub) out[rec.game.id] = rec.game;
+    return out;
   } catch {
     return null;
   }
@@ -85,11 +52,8 @@ export async function loadGames(profileKey) {
 // 保存済みの試合IDのうち、いま state に無いものを消す(削除の反映)
 export async function pruneGames(profileKey, keepIds) {
   try {
-    const db = await openDB();
     const keep = new Set(keepIds);
-    await new Promise((resolve, reject) => {
-      const tx = db.transaction(GAMES, 'readwrite');
-      const store = tx.objectStore(GAMES);
+    await withStore(GAMES, 'readwrite', (store) => {
       const req = store.index('profile').getAllKeys(profileKey);
       req.onsuccess = () => {
         for (const k of req.result || []) {
@@ -97,8 +61,6 @@ export async function pruneGames(profileKey, keepIds) {
           if (id && !keep.has(id)) store.delete(k);
         }
       };
-      tx.oncomplete = resolve;
-      tx.onerror = () => reject(tx.error);
     });
     return true;
   } catch {

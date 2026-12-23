@@ -184,11 +184,21 @@ try {
   ok('記録した打席が出る', text.includes('青木') && text.includes('中堅'), text.slice(0, 400));
   ok('ライブと出る', text.includes('ライブ'));
 
+  // ---- 試合の流れ(勝つ確率の目安) ----
+  const bar = async () => (await v.locator('.lf-bar span').allInnerTexts()).map((x) => parseInt(x, 10));
+  const w1 = await bar();
+  ok('「試合の流れ」に、両チームの勝つ確率の目安が出る(足して100%)', w1.length === 2 && w1[0] + w1[1] === 100 && w1[0] > 50, JSON.stringify(w1));
+  ok('さっきの一打で、どれだけ動いたかが出る', /▲\d+%[\s\S]*青木/.test(await v.locator('.lf-last').innerText()), await v.locator('.lf-last').innerText());
+  await v.click('.lf-why'); await v.waitForTimeout(150);
+  ok('%の根拠が、その場で読める', (await v.locator('.lf-now').innerText()).includes('プロ野球(2023〜2025年)'));
+  ok('自分のチームで始める入口がある', (await v.locator('.live-cta a').getAttribute('href')) === `${URL_}?lang=ja`, await v.locator('.live-cta a').getAttribute('href'));
+
   // ---- 記録が進むと、数秒で観戦ページに届く ----
   await a.click('.result-pad button:has-text("三振")'); await W(1500);
   await v.waitForTimeout(5000);
   text = await v.locator('body').innerText();
   ok('次の打席(三振)が数秒で届く', text.includes('井上'), text.slice(0, 400));
+  ok('三振で、流れが下がる', (await bar())[0] < w1[0] && /▼\d+%[\s\S]*井上/.test(await v.locator('.lf-last').innerText()), `${JSON.stringify(await bar())} ${await v.locator('.lf-last').innerText()}`);
 
   // ---- 観戦ページからスコアシートが見られる(読み取り専用) ----
   await v.click('button:has-text("スコアシートを見る")'); await v.waitForTimeout(800);
@@ -227,6 +237,7 @@ try {
   await v.waitForTimeout(4800);
   ok('試合経過の行に数が出る', (await v.locator('.log-line .cheer-counts').first().innerText()).includes('👏42'));
   ok('応援が集まったプレーが出る', (await v.locator('.cheer-top').innerText()).includes('三振'));
+  ok('流れの線の上に、スタンドが沸いた打席の印が付く', (await v.locator('.lf-line text.cheer').allTextContents()).join('') === '👏', (await v.locator('.lf-line text.cheer').allTextContents()).join(' '));
   ok('応援コインランキングに選手が出る', (await v.locator('.cheer-players').innerText()).includes('井上') && (await v.locator('.cheer-players').innerText()).includes('50'));
   await a.waitForTimeout(4800);
   const sTxt = await a.locator('.cheer-strip').innerText().catch(() => '');
@@ -255,6 +266,11 @@ try {
   await W(1500);
   const saved = [...cloud.game.values()].find((g) => g.status === 'finished');
   ok('応援の要約が試合に残り、クラウドにも同期される', saved?.cheers?.total === 47 && saved.cheers.players?.[0]?.coins === 50, JSON.stringify(saved?.cheers || null).slice(0, 200));
+
+  // ---- 終わった試合の観戦ページ ----
+  cloud.token = 'tok' + 'y'.repeat(40);
+  await v.goto(`${URL_}?live=${cloud.token}`, { waitUntil: 'load' }); await v.waitForTimeout(2500);
+  ok('終わった試合は、確率の帯を出さず、流れの線だけを残す', (await v.locator('.lf-bar').count()) === 0 && (await v.locator('.lf-line').count()) === 1 && (await v.locator('.lf-line text.cheer').count()) === 1, await v.locator('.live-flow').innerText().catch(() => 'なし'));
 
 } catch (e) {
   console.log('ERROR:', e.message); fail++;

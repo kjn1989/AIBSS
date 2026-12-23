@@ -16,7 +16,8 @@ export default function EditionText({ edition, withFor = false, withLevel = fals
   const kind = withLevel
     ? (edition === state.settings.edition ? kindOf(state.settings) : defaultKindFor(edition))
     : null;
-  const label = lang === 'en' ? translate('en', `edition.${edition}`) : editionLabel(edition, kind);
+  // 英語の正式な名前は長く、ヘッダーでは屋外モードのボタンに重なる。そこだけ短い名前にする
+  const label = lang === 'en' ? translate('en', `edition.${withFor ? 'short.' : ''}${edition}`) : editionLabel(edition, kind);
   const m = label.match(/^(.+?)(（.*）|\(.*\))$/); // 括弧内のみ補足扱い
   return (
     <>

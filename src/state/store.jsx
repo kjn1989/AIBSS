@@ -30,14 +30,23 @@ import { deviceId, newRecorder, lockedFor, chooseRemote, noteRecorder, nextRecor
 import { lineupPositions } from '../lib/rosterPaste.js';
 import { normalizeName } from '../lib/matchup.js';
 import { saveGames, loadGames, pruneGames, gameIndex, stubGamesFromIndex } from '../lib/gameStore.js';
+import { mirrorTeam, mirrorNow, readGameFiles } from '../lib/fileMirror.js';
 import { translate, DEFAULT_LANG } from '../lib/i18n.js';
 import { getActiveProfileId, profileStorageKey, listProfiles, updateProfileMeta } from '../lib/profiles.js';
 
 const UNDO_LIMIT = 50;
 // アクティブなチーム(プロフィール)のデータ保存キー。main.jsxのensureRegistry()が
 // 描画前に必ずアクティブIDを確定させるため、通常はフォールバックに落ちない。
+// この画面が開いているチーム。開いている間は変わらない(チームの切り替えは、必ず画面を開き直して行う)。
+// 保存のたびに「いま選ばれているチーム」を読み直してはいけない。切り替えた直後や、別のタブで
+// 切り替えたあとに、このチームの記録を、別のチームの置き場へ書いてしまう。
+let openedTeam;
+function openTeamId() {
+  if (openedTeam === undefined) openedTeam = getActiveProfileId();
+  return openedTeam;
+}
 function currentStorageKey() {
-  const id = getActiveProfileId();
+  const id = openTeamId();
   return id ? profileStorageKey(id) : 'bbscorer.v1';
 }
 
@@ -244,6 +253,7 @@ export function persist(state) {
   // 余裕があるため、先に書いておけば容量超過でも記録そのものは残る。
   // (以前は setItem が先で、容量超過の例外でミラーまで到達していなかった)
   idbSave(key, json);
+  mirrorTeam(openTeamId(), json, state.gamesHydrated ? state.games : null); // ストア版だけ: 3つめの控え
   try {
     localStorage.setItem(key, json);
     setPersistStatus({ ok: true, error: null });
@@ -2915,23 +2925,39 @@ export function StoreProvider({ children }) {
   useEffect(() => {
     if (state.gamesHydrated) return;
     let alive = true;
-    loadGames(currentStorageKey()).then((games) => {
-      if (alive) dispatch({ type: 'HYDRATE_GAMES', games: games || {}, ok: games !== null });
+    loadGames(currentStorageKey()).then(async (found) => {
+      // 索引にあるのに本体が無い試合は、アプリ専用のファイルから戻す(ストア版だけ)
+      const lost = Object.values(state.games).filter((g) => g._stub && !found?.[g.id]).map((g) => g.id);
+      const kept = lost.length ? await readGameFiles(openTeamId(), lost) : {};
+      const ok = found !== null || Object.keys(kept).length > 0;
+      if (alive) dispatch({ type: 'HYDRATE_GAMES', games: { ...kept, ...found }, ok });
     });
     return () => { alive = false; };
   }, [state.gamesHydrated]);
 
   // 永続化(変更のたび、軽くデバウンス)
   const timer = useRef(null);
+  const latest = useRef(state);
+  latest.current = state;
   useEffect(() => {
     clearTimeout(timer.current);
-    timer.current = setTimeout(() => persist(state), 150);
+    timer.current = setTimeout(() => { timer.current = null; persist(state); }, 150);
     return () => clearTimeout(timer.current);
   }, [state]);
+  // 画面が隠れるとき(ロック・ほかのアプリへ・閉じる)は、待たずに書く。そのまま終わることがある
+  useEffect(() => {
+    const onHide = () => {
+      if (document.visibilityState !== 'hidden') return;
+      if (timer.current) { clearTimeout(timer.current); timer.current = null; persist(latest.current); }
+      mirrorNow();
+    };
+    document.addEventListener('visibilitychange', onHide);
+    return () => document.removeEventListener('visibilitychange', onHide);
+  }, []);
 
   // チーム切り替えリストの表示名/エディション/クラウド接続を、設定変更のたびレジストリ側にも同期する
   useEffect(() => {
-    const id = getActiveProfileId();
+    const id = openTeamId();
     // ライブ観戦ページ(?live=)では、見ているチームの名前でこの端末のチーム登録を書き換えない
     if (id && !(typeof window !== 'undefined' && window.__AIBSS_NO_PERSIST__)) {
       updateProfileMeta(id, {
