@@ -1,0 +1,99 @@
+# ============================================================
+# iPhone 版の組み立て確認(GitHub の Mac で)
+#
+# 開発している環境には Mac も Xcode も無いので、iPhone 版が本当に組み立てられるか・起動するかを
+# ここで確かめる。公開リポジトリでは無料。署名はしないので、鍵も Apple のアカウントも要らない。
+#   1. シミュレータ用に組み立てて、起動し、画面を撮る
+#   2. 実機用(申請に使うのと同じ形)に組み立てる
+# 画面は、実行結果のページの下(Artifacts)から取り出せる。
+# ============================================================
+name: iPhone 版の組み立て確認
+
+on:
+  workflow_dispatch: {}
+  push:
+    branches: [main, 'claude/**']
+    paths:
+      - 'ios/**'
+      - 'capacitor.config.json'
+      - 'package-lock.json'
+      - '.github/workflows/ios-check.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-check-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  simulator:
+    runs-on: macos-26
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci --no-audit --no-fund
+      - run: npm run build && npx cap sync ios
+      - name: Xcode とシミュレータの版
+        run: |
+          xcodebuild -version
+          xcrun simctl list devices available | grep -E "^--|iPhone" | head -30
+      - name: シミュレータ用に組み立てる
+        run: |
+          set -o pipefail
+          xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Debug \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/dd" \
+            CODE_SIGNING_ALLOWED=NO build 2>&1 | tee "$RUNNER_TEMP/build.log" | grep -E "error:|warning:|\*\* " | sort -u | head -60
+      - name: 起動して画面を撮る
+        run: |
+          set -e
+          APP="$RUNNER_TEMP/dd/Build/Products/Debug-iphonesimulator/App.app"
+          /usr/libexec/PlistBuddy -c "Print CFBundleDisplayName" -c "Print CFBundleIdentifier" -c "Print MinimumOSVersion" "$APP/Info.plist"
+          ls "$APP" | head -30
+          UDID=$(xcrun simctl list devices available -j | python3 -c "
+          import json,sys
+          d=json.load(sys.stdin)['devices']
+          c=[x for k,v in sorted(d.items(),reverse=True) if 'iOS' in k for x in v if x['name'].startswith('iPhone')]
+          print(next((x for x in c if x['name'].endswith(' Pro')), c[0])['udid'])")
+          xcrun simctl boot "$UDID" || true
+          xcrun simctl bootstatus "$UDID" -b | tail -1
+          xcrun simctl install "$UDID" "$APP"
+          xcrun simctl launch "$UDID" app.aibase.diamond
+          sleep 15
+          mkdir -p "$RUNNER_TEMP/shots"
+          xcrun simctl io "$UDID" screenshot "$RUNNER_TEMP/shots/launch.png"
+          # 落ちていれば、動いているアプリの一覧に無い
+          xcrun simctl spawn "$UDID" launchctl list | grep app.aibase.diamond || { echo "::error::起動したあとに落ちています"; exit 1; }
+          sips -Z 1100 -s format jpeg -s formatOptions 55 "$RUNNER_TEMP/shots/launch.png" --out "$RUNNER_TEMP/shots/launch.jpg" > /dev/null
+          echo "SHOT launch $(base64 -i "$RUNNER_TEMP/shots/launch.jpg" | tr -d '\n')"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: simulator, path: '${{ runner.temp }}/shots', if-no-files-found: ignore }
+
+  device:
+    runs-on: macos-26
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci --no-audit --no-fund
+      - run: npm run build && npx cap sync ios
+      - name: 実機用に組み立てる(申請に使うのと同じ形・署名なし)
+        run: |
+          set -o pipefail
+          xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Release \
+            -destination 'generic/platform=iOS' -derivedDataPath "$RUNNER_TEMP/dd" -archivePath "$RUNNER_TEMP/App.xcarchive" \
+            CODE_SIGNING_ALLOWED=NO archive 2>&1 | tee "$RUNNER_TEMP/build.log" | grep -E "error:|warning:|\*\* " | sort -u | head -60
+      - name: 中身を確かめる
+        run: |
+          set -e
+          APP="$RUNNER_TEMP/App.xcarchive/Products/Applications/App.app"
+          du -sh "$APP"
+          for k in CFBundleDisplayName CFBundleIdentifier CFBundleShortVersionString CFBundleVersion MinimumOSVersion DTXcode DTSDKName UIDeviceFamily; do echo "$k = $(/usr/libexec/PlistBuddy -c "Print $k" "$APP/Info.plist" | tr '\n' ' ')"; done
+          test -f "$APP/PrivacyInfo.xcprivacy" && echo "PrivacyInfo あり"
+          test -f "$APP/public/index.html" && echo "画面のファイルあり"
+          find "$APP" -name "PrivacyInfo.xcprivacy"
+          find "$APP" -name "*.framework" -maxdepth 3
