@@ -30,7 +30,8 @@ function lineFromBucket(atBats, sb) {
 //
 // 自軍/相手をセグメントコントロールで切り替える。相手も同じツリー形式で見せる
 // (自軍の投手記録をつけている時点で、相手の打席結果はすべて記録されているため)。
-export default function GameBoxScore({ game, onOpenOpp }) {
+// readOnly: 観戦ページから見るとき。名前の書き換えと、それを促す説明を出さない。
+export default function GameBoxScore({ game, onOpenOpp, readOnly = false }) {
   const { state } = useStore();
   const t = useT();
   const [team, setTeam] = useState('mine'); // 'mine' | 'opp'
@@ -39,21 +40,21 @@ export default function GameBoxScore({ game, onOpenOpp }) {
   const hasOpp = (game.playLogs || []).some((l) => l.kind === 'defense');
 
   return (
-    <div className="card">
-      <div className="section-title" style={{ marginTop: 0 }}>{t('box.title')}</div>
+    <div className={readOnly ? 'bx-plain' : 'card'}>
+      {!readOnly && <div className="section-title" style={{ marginTop: 0 }}>{t('box.title')}</div>}
       {hasOpp && (
         <div className="seg-control" role="tablist" aria-label={t('box.teamSwitch')}>
           <button role="tab" aria-selected={team === 'mine'} className={team === 'mine' ? 'on' : ''} onClick={() => setTeam('mine')}>{myName}</button>
           <button role="tab" aria-selected={team === 'opp'} className={team === 'opp' ? 'on' : ''} onClick={() => setTeam('opp')}>{oppName}</button>
         </div>
       )}
-      {team === 'mine' ? <MyTree game={game} /> : <OppTree game={game} onOpenOpp={onOpenOpp} />}
+      {team === 'mine' ? <MyTree game={game} readOnly={readOnly} /> : <OppTree game={game} onOpenOpp={onOpenOpp} readOnly={readOnly} />}
     </div>
   );
 }
 
 // ---- 自軍: 打順ツリー × 成績(通算成績のある登録選手) ----
-function MyTree({ game }) {
+function MyTree({ game, readOnly }) {
   const { state } = useStore();
   const t = useT();
   const lang = state.settings.lang || 'ja';
@@ -69,7 +70,7 @@ function MyTree({ game }) {
 
   return (
     <>
-      <p className="small dim" style={{ marginTop: 0 }}>{t('box.desc2')}</p>
+      {!readOnly && <p className="small dim" style={{ marginTop: 0 }}>{t('box.desc2')}</p>}
       <div className="bx-tree">
         {rows.map((slot) => (
           <div className="bx-slot" key={slot.order}>
@@ -116,7 +117,7 @@ function LeftNote({ slot }) {
 
 // ---- 相手: 同じ打順ツリー × その試合の成績 ----
 // 相手選手は記号(A〜B…)で記録されている。タップで実名に書き換えられる。
-function OppTree({ game, onOpenOpp }) {
+function OppTree({ game, onOpenOpp, readOnly }) {
   const { state } = useStore();
   const t = useT();
   const lang = state.settings.lang || 'ja';
@@ -129,13 +130,14 @@ function OppTree({ game, onOpenOpp }) {
   const card = (p, i, key) => {
     const s = stats.get(p.letter);
     const named = oppHasName(game, p.letter);
+    const Tag = readOnly ? 'div' : 'button';
     return (
-      <button
+      <Tag
         className={`bx-card opp${i > 0 ? ' sub' : ''}`}
         key={key}
         // 名前が入っていれば選手ページ(打球分布)へ。未入力なら名前を入れる画面へ。
         // 入力が済んだ相手ほど見る価値が出るので、動きを切り替える
-        onClick={() => (named && onOpenOpp ? onOpenOpp(oppPlayerKey(game, p.letter)) : setEditing(p.letter))}
+        onClick={readOnly ? undefined : () => (named && onOpenOpp ? onOpenOpp(oppPlayerKey(game, p.letter)) : setEditing(p.letter))}
       >
         <div className="bx-top">
           {p.inning != null && <span className="bx-inn">{t('box.inningN', { n: p.inning })}</span>}
@@ -148,13 +150,13 @@ function OppTree({ game, onOpenOpp }) {
             {oppNameOf(game, p.letter)}
             {named && <span className="bx-num">{p.letter}</span>}
           </span>
-          <span className="bx-edit" aria-hidden>✎</span>
+          {!readOnly && <span className="bx-edit" aria-hidden>✎</span>}
         </div>
         <div className="bx-bottom">
           {statLine(s, t) || t('box.noPa')}
-          {named && <span className="bx-more">{t('box.oppOpen')}</span>}
+          {named && !readOnly && <span className="bx-more">{t('box.oppOpen')}</span>}
         </div>
-      </button>
+      </Tag>
     );
   };
 
@@ -164,7 +166,7 @@ function OppTree({ game, onOpenOpp }) {
 
   return (
     <>
-      <p className="small dim" style={{ marginTop: 0 }}>{t('box.oppDesc')}</p>
+      {!readOnly && <p className="small dim" style={{ marginTop: 0 }}>{t('box.oppDesc')}</p>}
       <div className="bx-tree">
         {rows.map((slot) => (
           <div className="bx-slot" key={slot.order}>
@@ -184,7 +186,7 @@ function OppTree({ game, onOpenOpp }) {
           </div>
         )}
       </div>
-      <OppPitching game={game} onEdit={setEditing} />
+      <OppPitching game={game} onEdit={readOnly ? null : setEditing} />
       {editing && <OppNameSheet game={game} letter={editing} onClose={() => setEditing(null)} />}
     </>
   );
@@ -210,7 +212,9 @@ function OppPitching({ game, onEdit }) {
             {rows.map((r) => (
               <tr key={r.letter}>
                 <td className="sp-lbl">
-                  <button className="opp-name-btn" onClick={() => onEdit(r.letter)}>{oppPitcherLabel(game, r.letter)} <span aria-hidden>✎</span></button>
+                  {onEdit
+                    ? <button className="opp-name-btn" onClick={() => onEdit(r.letter)}>{oppPitcherLabel(game, r.letter)} <span aria-hidden>✎</span></button>
+                    : oppPitcherLabel(game, r.letter)}
                 </td>
                 <td>{formatIP(r.outs)}</td>
                 <td>{r.runs}</td>
@@ -222,7 +226,7 @@ function OppPitching({ game, onEdit }) {
             ))}
           </tbody>
       </table>
-      <p className="small dim" style={{ marginBottom: 0 }}>{t('box.oppPitchNote')}</p>
+      {onEdit && <p className="small dim" style={{ marginBottom: 0 }}>{t('box.oppPitchNote')}</p>}
     </div>
   );
 }

@@ -1,7 +1,6 @@
 import React, { useState, useRef } from 'react';
 import { useStore, usePlayerName, useT } from '../state/store.jsx';
-import { isArchived } from '../lib/year.js';
-import { positionLabel, attendeesOf, lineupFromPast } from '../lib/model.js';
+import { positionLabel, attendeesOf, playablePlayers, lineupFromPast } from '../lib/model.js';
 import { FIELD_SPOTS } from '../lib/fieldSpots.js';
 import { lineupSlotsFor } from '../lib/rules.js';
 import Sheet from './Sheet.jsx';
@@ -33,10 +32,7 @@ export default function LineupWizard({ game }) {
 
   // アーカイブ済み(卒業・退部)の選手はオーダー候補に出さない。誤って組んでしまうのを防ぐ。
   // さらに今日来ているメンバーだけに絞る。居ない人を並べても選べてしまう
-  const players = attendeesOf(
-    game,
-    state.players.filter((p) => !p.id.startsWith('demo-') && !isArchived(p)),
-  );
+  const players = attendeesOf(game, playablePlayers(state.players));
   const pastGames = Object.values(state.games)
     .filter((g) => g.id !== game.id && (g.lineup?.length > 0))
     .sort((a, b) => (b.date || '').localeCompare(a.date || ''));

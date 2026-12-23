@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
 import { useStore, useT, useCurrentGame, usePlayerName } from '../state/store.jsx';
-import { POSITIONS, positionLabel, attendeesOf, gameUntouched } from '../lib/model.js';
-import { isArchived } from '../lib/year.js';
+import { POSITIONS, positionLabel, attendeesOf, playablePlayers, gameUntouched } from '../lib/model.js';
 import { canWriteCloud } from '../lib/officialCloud.js';
 import { allBatSize } from '../lib/rules.js';
 import { swapOrderPlan } from '../lib/lineupOrder.js';
@@ -24,7 +23,7 @@ function BenchCard({ game }) {
   const { state } = useStore();
   const t = useT();
   const inLineup = new Set([...(game.lineup || []).map((l) => l.playerId), game.currentPitcherId]);
-  const bench = attendeesOf(game, state.players.filter((p) => !isArchived(p)))
+  const bench = attendeesOf(game, playablePlayers(state.players))
     .filter((p) => !inLineup.has(p.id) && !game.retiredPlayerIds.includes(p.id));
   if (!bench.length) return null;
   return (
@@ -124,7 +123,7 @@ function BenchDissolveSheet({ game, dh, onClose }) {
   const [outOrder, setOutOrder] = useState(null);
   const [pos, setPos] = useState({});
   const inLineup = new Set(game.lineup.map((l) => l.playerId));
-  const candidates = state.players.filter((p) => !p.archived && !inLineup.has(p.id) && p.id !== game.currentPitcherId
+  const candidates = playablePlayers(state.players).filter((p) => !inLineup.has(p.id) && p.id !== game.currentPitcherId
     && (game.allowReentry || !game.retiredPlayerIds.includes(p.id)));
   const chooseOut = (order) => {
     setOutOrder(order);
@@ -266,7 +265,7 @@ export default function OrderTab() {
   }
 
   // 全員打ちで宣言した人数に対し、打順に何人足りないか
-  const abHere = attendeesOf(game, state.players.filter((p) => !p.archived));
+  const abHere = attendeesOf(game, playablePlayers(state.players));
   const abIn = new Set(game.lineup.map((l) => l.playerId).filter(Boolean));
   const abShort = allBatSize(game) > 9
     ? Math.max(0, Math.min(allBatSize(game) - game.lineup.length, abHere.filter((p) => !abIn.has(p.id)).length))
@@ -322,7 +321,7 @@ export default function OrderTab() {
           {gameUntouched(game) ? t('sb.titlePre') : t('lc.open')}<span className="small">{t(gameUntouched(game) ? 'lc.openPre' : 'lc.openSub')}</span>
         </button>
         <button className="small ghost att-edit" onClick={() => setAttOpen(true)}>
-          {t('att.edit', { n: attendeesOf(game, state.players.filter((p) => !isArchived(p))).length })}
+          {t('att.edit', { n: attendeesOf(game, playablePlayers(state.players)).length })}
         </button>
         {attOpen && (
           <AttendanceSheet

@@ -1,8 +1,7 @@
 import React, { useState } from 'react';
 import Sheet from './Sheet.jsx';
 import { useStore, useT } from '../state/store.jsx';
-import { lastAttendees, positionLabel } from '../lib/model.js';
-import { isArchived } from '../lib/year.js';
+import { lastAttendees, playablePlayers, positionLabel } from '../lib/model.js';
 
 // ============================================================
 // 今日のメンバー
@@ -18,7 +17,7 @@ export default function AttendanceSheet({ initial, onDone, onClose, confirmKey =
   const { state } = useStore();
   const lang = state.settings.lang || 'ja';
   const t = useT();
-  const players = state.players.filter((p) => !isArchived(p));
+  const players = playablePlayers(state.players);
   const prev = lastAttendees(Object.values(state.games));
 
   const [ids, setIds] = useState(() => {

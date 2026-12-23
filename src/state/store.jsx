@@ -7,7 +7,7 @@
 import React, { createContext, useContext, useReducer, useEffect, useRef } from 'react';
 import {
   newPlayer, newMember, newGame, newAtBat, newPitch, newPlayLog, newPitchingRecord, RESULTS, DIRECTIONS, OUT_TYPES,
-  OPP_LETTERS, DEFAULT_EDITION, normalizeEdition, multiOutLabel, uid, attendeesOf, resultLabelOf, playErrorOf, finePlayOf,
+  OPP_LETTERS, DEFAULT_EDITION, normalizeEdition, multiOutLabel, uid, attendeesOf, playablePlayers, resultLabelOf, playErrorOf, finePlayOf,
   FIELD_POSITIONS, nextProvisionalNames, gameUntouched,
 } from '../lib/model.js';
 import { generateDemoData } from '../lib/demo.js';
@@ -325,7 +325,7 @@ function extendLineupForAllBat(g, state) {
   const lineup = g.lineup || [];
   if (size <= 9 || !lineup.length) return 0;
   const inLineup = new Set(lineup.map((l) => l.playerId).filter(Boolean));
-  const here = attendeesOf(g, (state.players || []).filter((p) => !p.archived));
+  const here = attendeesOf(g, playablePlayers(state.players));
   let next = Math.max(0, ...lineup.map((l) => Number(l.order) || 0));
   let added = 0;
   for (const p of here) {

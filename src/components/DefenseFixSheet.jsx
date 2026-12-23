@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useStore, usePlayerName, useT } from '../state/store.jsx';
-import { FIELD_POSITIONS, positionLabel } from '../lib/model.js';
+import { FIELD_POSITIONS, playablePlayers, positionLabel } from '../lib/model.js';
 import { inGamePlayerIds } from '../lib/correctionParser.js';
 import Sheet from './Sheet.jsx';
 
@@ -37,8 +37,9 @@ export default function DefenseFixSheet({ game, playerId, order, currentPos, onC
 
   // 交代で入る人は、まだ試合に出ていないのが普通。未出場を先に出す
   const inGame = inGamePlayerIds(game);
-  const bench = state.players.filter((p) => !p.archived && !inGame.has(p.id));
-  const playing = state.players.filter((p) => !p.archived && inGame.has(p.id) && p.id !== playerId);
+  const bench = playablePlayers(state.players).filter((p) => !inGame.has(p.id));
+  // 出た人は、あとで卒業・退部していても直せるように、名簿の全員から探す
+  const playing = state.players.filter((p) => inGame.has(p.id) && p.id !== playerId);
 
   const preview = () => {
     if (!kind) return '';

@@ -1,8 +1,8 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useStore, useT, usePlayerName, isMyTeamBatting, currentBatter } from '../state/store.jsx';
-import { positionLabel, attendeesOf, uid, nextProvisionalNames, gameUntouched } from '../lib/model.js';
-import { isArchived, yearOfGame, scopedGames } from '../lib/year.js';
+import { positionLabel, attendeesOf, playablePlayers, uid, nextProvisionalNames, gameUntouched } from '../lib/model.js';
+import { yearOfGame, scopedGames } from '../lib/year.js';
 import { aggregateBatting } from '../lib/stats.js';
 import { posGroup, fitOf, sortByFit, FIT_MARK } from '../lib/posFit.js';
 import {
@@ -143,7 +143,7 @@ export default function SubBoard({ game, focus = null, fresh = [], soft = false,
   };
 
   // ---- ベンチ ----
-  const roster = state.players.filter((p) => !isArchived(p));
+  const roster = playablePlayers(state.players);
   const here = new Set(attendeesOf(game, roster).map((p) => p.id));
   const inUse = new Set([...d.slots.map((s) => s.playerId), d.mound].filter(Boolean));
   const baseIds = new Set([...d.base.slots.filter((s) => !s.gone).map((s) => s.playerId), d.base.mound].filter(Boolean));
@@ -225,7 +225,8 @@ export default function SubBoard({ game, focus = null, fresh = [], soft = false,
     if (sel?.empty) return t(sel.empty === '投' && !game.currentPitcherId ? 'sb.g.starter' : 'sb.g.empty', { pos: t(`say.pos.${sel.empty}`) });
     if (checks.dup.length) return t('sb.dup', { list: checks.dup.map(pos1).join('・') });
     if (checks.needFill) return t('sb.open', { list: openNames });
-    if (changes.length) return t('sb.g.more');
+    // 開いただけで決まっている分(先発投手など)があっても、まだ押していなければ「入れ替えました」とは言わない
+    if (changes.length && steps.length > 1) return t('sb.g.more');
     if (fresh.length) return t('sb.g.fresh');
     return t(d.slots.length ? 'sb.g.start' : 'sb.g.starter');
   };

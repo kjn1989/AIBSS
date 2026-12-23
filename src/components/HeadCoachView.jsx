@@ -3,7 +3,7 @@ import { useStore, usePlayerName, useT } from '../state/store.jsx';
 import { aggregateBatting, battingMetrics, fmtAvg } from '../lib/stats.js';
 import { generateLineup } from '../lib/gemini.js';
 import { kindOf } from '../lib/editionKind.js';
-import { POSITIONS, uncoveredPositions, attendeesOf, positionListLabel, positionLabel } from '../lib/model.js';
+import { POSITIONS, uncoveredPositions, attendeesOf, playablePlayers, positionListLabel, positionLabel } from '../lib/model.js';
 import FullscreenView from './FullscreenView.jsx';
 
 // AIヘッドコーチ: 今季の打撃成績をもとにGeminiが打順・守備位置を提案する(参考・おまけ機能)
@@ -26,7 +26,7 @@ export default function HeadCoachView({ game, canApply, onClose }) {
 
   // 対象選手: 今日来ているメンバー(今季成績を1行サマリーに)。
   // ロースター全員を送っていた頃は、その日に来ていない選手が提案に出てきた
-  const here = useMemo(() => attendeesOf(game, state.players), [game, state.players]);
+  const here = useMemo(() => attendeesOf(game, playablePlayers(state.players)), [game, state.players]);
   const players = here.map((p) => {
     const s = batting[p.id];
     const m = s && s.pa > 0 ? battingMetrics(s) : null;

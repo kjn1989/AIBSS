@@ -302,3 +302,13 @@ test('相手の打順: 途中で抜けた打順をとばす・人数を変える
   s = run(s, { type: 'OPP_ORDER_SIZE', delta: -1 });
   assert.equal(G(s).oppLineup.length, 9);
 });
+
+test('全員打ち: 卒業・退部した人を、打順の後ろに足さない', () => {
+  const ids = Array.from({ length: 12 }, (_, i) => `p${i + 1}`);
+  let s = { ...initialState, players: ids.map((id, i) => ({ id, name: id, archivedAt: i >= 10 ? 1700000000000 : null })) };
+  s = reducer(s, { type: 'CREATE_GAME', payload: { opponent: 'X', isHome: false, attendees: null } });
+  const gid = s.currentGameId;
+  s = reducer(s, { type: 'SET_LINEUP', gameId: gid, lineup: ids.slice(0, 9).map((playerId, i) => ({ order: i + 1, playerId, position: '投捕一二三遊左中右'[i] })) });
+  s = reducer(s, { type: 'SET_LIVE_RULES', gameId: gid, fromInning: 1, patch: { allBat: { size: 12 } } });
+  assert.deepEqual(s.games[gid].lineup.map((l) => l.playerId), ids.slice(0, 10), '来られるのは10人。11人目と12人目は退部している');
+});
