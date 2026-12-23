@@ -180,6 +180,8 @@ e2e は `tests/simple.e2e.mjs`。既存の e2e は「くわしく」を押して
   **実 Postgres 16(auth.uid() と anon/authenticated を模した)で、権限・漏洩・止める動作を確認済み**
 - **クライアント**: `officialCloud.js` の `liveShare*` / `fetchLive`、観戦ページ `LiveWatch.jsx`(4秒ごとのポーリング。
   anon は Realtime を購読できないため)、作る口 `LiveLinkPanel.jsx`(クラウドのカードと、スコア入力の「📺 観戦リンク」)
+- **弱い電波**: 返事は10秒で見切って聞き直す(失敗するたびに20秒・40秒と延ばす。`LIVE_LIMIT_MS`)。上限が無かったころは、
+  返事が消えると端末があきらめるまで止まっていた。8秒たってもつながらなければ、電波のせいだと画面で伝える
 - **見えるもの**: 得点・走者・打席ごとの速報、直近15のプレー(ボタンで1回から全部)、両チーム全員の成績(`GameBoxScore` の `readOnly`)、
   スコアシート、試合の流れ(`LiveFlow.jsx`)、応援。**お金を取らないと決めている所**なので、ここに制限を足さない
 - 応援は `supabase/live_cheer.sql`。決まった5種類のスタンプだけで、文章は送れない。試合結果に残る(`cheerSummary.js`)

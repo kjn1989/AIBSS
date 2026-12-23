@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useStore, useT, usePlayerName } from '../state/store.jsx';
-import { fetchLive } from '../lib/officialCloud.js';
+import { fetchLive, LIVE_LIMIT_MS } from '../lib/officialCloud.js';
 import Scoreboard from './Scoreboard.jsx';
 import Diamond from './Diamond.jsx';
 import CurrentBatter from './CurrentBatter.jsx';
@@ -32,7 +32,12 @@ export default function LiveWatch({ token }) {
   const [allPlays, setAllPlays] = useState(false); // 1回からの全プレーを出しているか
   const last = useRef({ gameId: null, since: 0 });
   const pickRef = useRef(null);
+  const missed = useRef(0); // 続けて失敗した回数
+  const [weak, setWeak] = useState(false);
   pickRef.current = pick;
+
+  // 2回ためしてもつながらないころに、リンクが壊れているのではなく電波のせいだと伝える
+  useEffect(() => { const id = setTimeout(() => setWeak(true), POLL_MS * 2); return () => clearTimeout(id); }, []);
 
   useEffect(() => {
     let alive = true;
@@ -40,8 +45,11 @@ export default function LiveWatch({ token }) {
     const tick = async () => {
       try {
         const sel = pickRef.current;
-        const res = await fetchLive(token, { game: sel, last: last.current.gameId, since: last.current.since });
+        // とても遅い電波でもいつかは届くように、失敗するたびに待つ上限を延ばす(10秒 → 20秒 → 40秒)
+        const limit = LIVE_LIMIT_MS * 2 ** Math.min(missed.current, 2);
+        const res = await fetchLive(token, { game: sel, last: last.current.gameId, since: last.current.since }, limit);
         if (!alive) return;
+        missed.current = 0;
         if (res?.error === 'not_found') { setStatus('stopped'); return; } // リンクが止められた。再試行しない
         setStatus('on');
         setAt(new Date());
@@ -52,6 +60,7 @@ export default function LiveWatch({ token }) {
           dispatch({ type: 'MERGE_REMOTE', games: [res.game], players: res.players || [] });
         }
       } catch {
+        missed.current += 1;
         if (alive) setStatus((s) => (s === 'on' ? 'error' : s === 'connecting' ? 'connecting' : 'error'));
       }
       if (alive) timer = setTimeout(tick, POLL_MS);
@@ -107,7 +116,7 @@ export default function LiveWatch({ token }) {
       </header>
 
       {!game && (
-        <p className="big-note">{status === 'on' ? t('watch.waitingData') : t('watch.connecting')}</p>
+        <p className="big-note">{t(status === 'on' ? 'watch.waitingData' : weak ? 'watch.weak' : 'watch.connecting')}</p>
       )}
 
       {game && (

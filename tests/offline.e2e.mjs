@@ -67,6 +67,20 @@ const appShown = (p) => p.locator('nav.tabbar').waitFor({ timeout: 6000 }).then(
 const version = (p) => p.evaluate(() => Number(document.querySelector('meta[name="ver"]')?.content || 1));
 const kept = (p) => p.evaluate(async () => { const out = []; for (const k of await caches.keys()) for (const r of await (await caches.open(k)).keys()) out.push(new URL(r.url).pathname + new URL(r.url).search); return out; });
 
+// ===== 観戦: 返事が消えても、待ち続けずに聞き直す =====
+const lostReply = (async () => {
+  const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, locale: 'ja-JP', serviceWorkers: 'block' });
+  let asked = 0;
+  await ctx.route(/supabase\.co/, (r) => { if (r.request().url().includes('live_view')) asked++; /* 返事をしない */ });
+  const p = await ctx.newPage();
+  await p.goto(`${URL_}?live=abc&lang=ja`);
+  const t0 = Date.now();
+  while (asked < 2 && Date.now() - t0 < 20000) await new Promise((r) => { setTimeout(r, 200); });
+  ok('観戦の返事が来ないときは、10秒で見切って聞き直す', asked >= 2, `${asked}回`);
+  await ctx.close();
+})();
+await new Promise((r) => { setTimeout(r, 1500); }); // 画面が開くまでは、サーバーを止めない
+
 // ===== 1回だけ開いて、圏外 =====
 {
   const { ctx, p } = await fresh();
@@ -79,9 +93,8 @@ const kept = (p) => p.evaluate(async () => { const out = []; for (const k of awa
     ok(`圏外で、${name}の形の住所でもアプリが開く`, !e && await appShown(p), e);
   }
   e = await go(p, '?live=abc&lang=ja');
-  await p.waitForTimeout(1500);
-  const seen = e || (await p.locator('#root').innerText()).replace(/\s+/g, ' ').trim();
-  ok('圏外で観戦リンクを開いても、白い画面にせず、つながらないことを伝える', /つながら|電波|オフライン|接続|通信/.test(seen), seen.slice(0, 120));
+  const told = await p.locator('.big-note:has-text("まだつながりません")').waitFor({ timeout: 12000 }).then(() => true, () => false);
+  ok('圏外で観戦リンクを開いたら、電波のせいだと伝える', !e && told, e || (await p.locator('#root').innerText()).replace(/\s+/g, ' ').slice(0, 120));
   const pages = fs.readdirSync(path.join(root, 'public')).filter((f) => f.endsWith('.html'));
   for (const f of pages) {
     e = await go(p, f);
@@ -159,6 +172,7 @@ const kept = (p) => p.evaluate(async () => { const out = []; for (const k of awa
   await ctx.close();
 }
 
+await lostReply;
 await b.close();
 server.close();
 console.log(fail ? `\n${fail}件 失敗` : '\n全部通りました');
