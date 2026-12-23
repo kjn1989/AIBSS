@@ -37,6 +37,13 @@ test('どのページにも、アプリへ戻る道がいつも見えている(�
   }
 });
 
+test('ページを足したら、上の検査にも、圏外で開けるようにしまう一覧にも入れる', () => {
+  const files = fs.readdirSync(pub('')).filter((f) => /\.(html|webmanifest|png|svg)$/.test(f));
+  assert.deepEqual(files.filter((f) => f.endsWith('.html')).sort(), [...PAGES].sort());
+  const kept = [.../const EXTRA = \[([^;]*)\];/.exec(read('sw.js'))[1].matchAll(/'\.\/([^']+)'/g)].map((m) => m[1]);
+  assert.deepEqual(kept.sort(), files.sort(), 'sw.js の EXTRA');
+});
+
 test('アプリとチームへの案内から開くガイドは、その人の言葉のもの', () => {
   assert.equal(guidePage('ja'), 'guide.html');
   assert.equal(guidePage('en'), 'guide-en.html');

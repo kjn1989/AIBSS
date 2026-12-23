@@ -907,7 +907,16 @@ function HelpCard() {
 function BuildInfoCard() {
   const t = useT();
   const info = typeof __BUILD_INFO__ === 'undefined' ? { sha: 'dev', time: '' } : __BUILD_INFO__;
+  const [busy, setBusy] = useState(false);
   const reload = async () => {
+    setBusy(true);
+    // 消す前に、いまネットから取れるかを確かめる。取れないまま消すと、圏外ではアプリが開かなくなる
+    const online = await Promise.race([
+      fetch('./sw.js', { cache: 'no-store' }).then((r) => r.ok, () => false),
+      new Promise((r) => { setTimeout(() => r(false), 8000); }),
+    ]);
+    setBusy(false);
+    if (!online) { window.alert(t('set.buildOffline')); return; }
     try {
       if ('serviceWorker' in navigator) {
         const regs = await navigator.serviceWorker.getRegistrations();
@@ -925,9 +934,10 @@ function BuildInfoCard() {
       <div className="section-title" style={{ marginTop: 0 }}>{t('set.buildTitle')}</div>
       <div className="row">
         <span className="grow small dim">{t('set.buildOf', { sha: info.sha, time: info.time })}</span>
-        <button className="small" onClick={reload}>{t('set.buildReload')}</button>
+        {/* ストア版の更新はストアから届くので、読み直すボタンは出さない */}
+        {!isNative() && <button className="small" disabled={busy} onClick={reload}>{t('set.buildReload')}</button>}
       </div>
-      <p className="small dim" style={{ marginBottom: 0 }}>{t('set.buildHint')}</p>
+      {!isNative() && <p className="small dim" style={{ marginBottom: 0 }}>{t('set.buildHint')}</p>}
     </div>
   );
 }

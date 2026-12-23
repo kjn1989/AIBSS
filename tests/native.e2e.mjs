@@ -75,6 +75,7 @@ try {
     const set = await p.locator('.main').innerText();
     ok('自前Firebaseの旧方式は出さない', !set.includes('自前Firebase'));
     ok('「ホーム画面に追加」は出さない', !set.includes('ホーム画面に追加'));
+    ok('版の数字は出し、Web版だけの「最新に更新」は出さない', set.includes('アプリのバージョン') && !set.includes('最新に更新'));
 
     // バックアップ: 共有シートを閉じただけなら、保存したことにしない
     await p.evaluate(() => { window.__native.shareCancelled = true; });
