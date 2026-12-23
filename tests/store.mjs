@@ -39,3 +39,11 @@ test('連絡先: 日本語と英語の両方に入り、注意書きだけが消
   assert.equal((priv.match(/<span class="operator">山田 &amp; 太郎<\/span>/g) || []).length, 2);
   assert.match(priv, /operated by <span class="operator-en">山田 &amp; 太郎<\/span>/);
 });
+
+test('審査の説明に書いたボタンや見出しの名前が、アプリの中にある', () => {
+  const dict = read('src/lib/i18n.js');
+  const review = readBlocks(read('docs/app-store-listing.md')).find((b) => b.id === 'en.review').text;
+  const labels = [...review.matchAll(/"([^"\n]+)"/g)].map((m) => m[1]);
+  assert.ok(labels.length >= 15, `読み取れた名前が少なすぎる: ${labels.length}`);
+  assert.deepEqual(labels.filter((l) => !dict.includes(l)), [], '文言が変わったら、審査の説明も直す');
+});

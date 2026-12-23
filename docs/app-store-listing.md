@@ -227,7 +227,8 @@ scorebook,scorekeeper,box score,lineup,batting,pitching,stats,amateur,youth,leag
 
 審査用のアカウントは、先に作っておきます(5分ほど)。
 1. ブラウザのシークレットウィンドウで https://aibss.vercel.app を開く(ふだんのチームと混ざらないように)
-2. ⚙️ → 公式クラウド →「新しいアカウントを作る」。審査専用のメールアドレスと、ほかで使っていないパスワードで
+2. ⚙️ →「詳しい設定（AI・クラウド・バックアップ・データ）」を開く →「☁️ AI-BASE公式クラウド」→「初めての方: 新しくアカウントを作る」。
+   審査専用のメールアドレスと、ほかで使っていないパスワードで
 3. 選手を何人か登録し、試合を1つ始めて、数打席だけ記録する
 4. スコア入力の「📺 観戦リンク」でリンクを作り、控えておく
 審査が終わったら、リンクを止めて、パスワードも変えておくと安心です。
@@ -245,9 +246,9 @@ TRY IT WITHOUT SIGNING IN (about 3 minutes)
 The app follows the device language (Japanese or English). It can also be changed in the settings.
 
 OPTIONAL ACCOUNT (only to share records with teammates)
-Gear icon > 公式クラウド / Official Cloud.
+Gear icon > "詳しい設定" / "More settings" > "AI-BASE公式クラウド" / "AI-BASE Official Cloud" > "ログイン" / "Sign in".
 Demo account: 〔審査用のメールアドレス〕 / 〔審査用のパスワード〕
-Delete the account in the app: gear icon > 公式クラウド / Official Cloud > "アカウントを削除する" / "Delete your account".
+Delete the account in the app: the same card, at the bottom: "アカウントを削除する" / "Delete your account".
 
 LIVE WATCH PAGE (public, read only, opens in a browser)
 〔審査用の観戦リンク〕
