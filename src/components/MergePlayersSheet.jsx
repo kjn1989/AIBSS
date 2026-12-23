@@ -23,7 +23,7 @@ export default function MergePlayersSheet({ onClose }) {
     return m;
   }, [state.games]);
   const players = [...state.players].sort((a, b) => a.name.localeCompare(b.name, 'ja'));
-  const label = (p) => `${p.name}${p.number ? ` #${p.number}` : ''}（${t('set.dupUses', { n: counts.get(p.id) || 0 })}）`;
+  const label = (p) => `${p.name}${p.number ? ` #${p.number}` : ''}${t('sep.paren', { s: t('set.dupUses', { n: counts.get(p.id) || 0 }) })}`;
   const from = state.players.find((p) => p.id === fromId);
   const keep = state.players.find((p) => p.id === keepId);
   const ok = from && keep && from.id !== keep.id;

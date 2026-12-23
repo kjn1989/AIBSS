@@ -25,6 +25,7 @@ import MergePlayersSheet from './MergePlayersSheet.jsx';
 import { nameVariantKey } from '../lib/mergePlayers.js';
 import { copyText } from '../lib/share.js';
 import { isNative } from '../lib/nativeBridge.js';
+import { guidePage } from '../lib/webOrigin.js';
 import { aiAllowed, setAiAllowed } from '../lib/aiConsent.js';
 
 // 同じ名前で二重登録された選手を検出して統合を促すカード。
@@ -82,7 +83,7 @@ function TeamRoleRow() {
   const t = useT();
   const [picking, setPicking] = useState(null); // 'captain' | 'vice' | null
   const active = state.players.filter((p) => !isArchived(p));
-  const nameOf = (role) => active.filter((p) => p.teamRole === role).map((p) => p.name).join('・');
+  const nameOf = (role) => active.filter((p) => p.teamRole === role).map((p) => p.name).join(t('sep.names'));
   const cap = nameOf('captain');
   const vice = nameOf('vice');
 
@@ -350,7 +351,7 @@ function DuplicatePlayersCard() {
       {dups.map(([key, list]) => {
         // 出場記録が多い順、同数なら背番号がある方を優先して残す
         const ranked = [...list].sort((a, b) => (useCount(b.id) - useCount(a.id)) || ((b.number ? 1 : 0) - (a.number ? 1 : 0)));
-        const label = (p) => `${p.name}${p.number ? ` #${p.number}` : t('set.dupNoNumber')}（${t('set.dupUses', { n: useCount(p.id) })}）`;
+        const label = (p) => `${p.name}${p.number ? ` #${p.number}` : t('set.dupNoNumber')}${t('sep.paren', { s: t('set.dupUses', { n: useCount(p.id) }) })}`;
         const spellings = [...new Set(ranked.map((p) => p.name.trim()))];
         // 字が違う(髙島/高島): どちらの字が正しいかはアプリには分からないので、残す字を選んでもらう
         if (spellings.length > 1) {
@@ -359,7 +360,7 @@ function DuplicatePlayersCard() {
               <div className="grow">
                 <b>{spellings.join(' / ')}</b>
                 <div className="small dim">{t('set.dupVariant')}</div>
-                {ranked.map((p) => <div className="small dim" key={p.id}>・{label(p)}</div>)}
+                {ranked.map((p) => <div className="small dim" key={p.id}>{t('sep.bullet')}{label(p)}</div>)}
               </div>
               <div className="dup-pick">
                 {spellings.map((nm) => {
@@ -370,7 +371,7 @@ function DuplicatePlayersCard() {
                       key={nm}
                       className="primary small"
                       onClick={() => {
-                        if (!window.confirm(t('set.dupVariantConfirm', { keep: label(keep), others: others.map(label).join('、') }))) return;
+                        if (!window.confirm(t('set.dupVariantConfirm', { keep: label(keep), others: others.map(label).join(t('sep.list')) }))) return;
                         for (const o of others) dispatch({ type: 'MERGE_PLAYERS', keepId: keep.id, mergeId: o.id });
                       }}
                     >
@@ -874,7 +875,29 @@ export default function SettingsTab() {
 
       </details>
 
+      <HelpCard />
       <BuildInfoCard />
+    </div>
+  );
+}
+
+// 使い方ガイド・サポート・プライバシーポリシー(ストアの要件で、アプリの中から辿れる必要がある)。
+// 同じタブで開く: ネイティブのWKWebViewは target=_blank を新規タブで開けないため。
+// どのページも、上の帯に「アプリへ」がある。public/ に置いてあるので、Web版・アプリ版のどちらにも入る。
+// サポートとポリシーの英語版は同じファイルの後半にあるので、英語の画面からは、その見出しへ直接着くようにする
+function HelpCard() {
+  const { state } = useStore();
+  const t = useT();
+  const lang = state.settings.lang || 'ja';
+  const en = lang === 'en' ? '#en' : '';
+  return (
+    <div className="card">
+      <div className="section-title" style={{ marginTop: 0 }}>{t('set.helpTitle')}</div>
+      <nav className="link-list">
+        <a href={`./${guidePage(lang)}`}>{t('app.guide')}</a>
+        <a href={`./support.html${en}`}>{t('set.support')}</a>
+        <a href={`./privacy.html${en}`}>{t('set.privacyPolicy')}</a>
+      </nav>
     </div>
   );
 }
@@ -882,9 +905,7 @@ export default function SettingsTab() {
 // 動いているビルドの識別子。「直したのに反映されない」ときに、
 // 端末が新しいビルドを読めているかをその場で確認できるようにする。
 function BuildInfoCard() {
-  const { state } = useStore();
   const t = useT();
-  const lang = state.settings.lang || 'ja';
   const info = typeof __BUILD_INFO__ === 'undefined' ? { sha: 'dev', time: '' } : __BUILD_INFO__;
   const reload = async () => {
     try {
@@ -907,17 +928,6 @@ function BuildInfoCard() {
         <button className="small" onClick={reload}>{t('set.buildReload')}</button>
       </div>
       <p className="small dim" style={{ marginBottom: 0 }}>{t('set.buildHint')}</p>
-      {/* プライバシーポリシー。ストアの要件でアプリ内から辿れる必要がある。
-          同じタブで開く: ネイティブのWKWebViewは target=_blank を新規タブで
-          開けないため。privacy.html 側に「戻る」を用意してある。
-          public/ に置いてあるので、Web版・アプリ版のどちらでも同梱される。 */}
-      <p className="small" style={{ margin: '10px 0 0' }}>
-        {/* 英語版は同じファイルの後半にある。素のリンクだと日本語の先頭に着地し、
-            英語で読む人は全文スクロールしないと辿り着けなかった */}
-        <a href={`./privacy.html${lang === 'en' ? '#en' : ''}`}>{t('set.privacyPolicy')}</a>
-        {' · '}
-        <a href={`./support.html${lang === 'en' ? '#en' : ''}`}>{t('set.support')}</a>
-      </p>
     </div>
   );
 }

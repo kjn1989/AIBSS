@@ -14,7 +14,7 @@ function TitleCard({ crown, label, leaders, display, nameOf, pitcher }) {
       ) : (
         <>
           <div className={`holder${leaders.length > 1 ? ' multi' : ''}`}>
-            {leaders.map((id) => `${nameOf(id)}${honorific}`).join('・')}
+            {leaders.map((id) => `${nameOf(id)}${honorific}`).join(t('sep.names'))}
           </div>
           <div>
             <span className="value">{display}</span>

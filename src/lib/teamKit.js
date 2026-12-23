@@ -9,8 +9,7 @@
 // パスワードはこの文を作るためだけに使い、保存しない。
 // ============================================================
 
-// 使い方ガイド(誰でも見られる公開ページ)
-export const GUIDE_URL = 'https://claude.ai/artifact/D5WhjegaVAoyxyn51nYWHA';
+import { PUBLIC_WEB_URL, guidePage } from './webOrigin.js';
 
 const L = {
   ja: {
@@ -48,10 +47,11 @@ const L = {
 const fill = (s, v) => s.replace(/\{(\w+)\}/g, (_, k) => (v[k] ?? ''));
 
 // 送る文を2通り作る。
-//   team, liveUrl, scorerUrl, email, password, expiresAt(ms), lang, guideUrl
+//   team, liveUrl, scorerUrl, email, password, expiresAt(ms), lang
 // 戻り値: { all, scorer }。リンクが無い側は '' を返す
-export function buildTeamKit({ team = '', liveUrl = '', scorerUrl = '', email = '', password = '', expiresAt = null, lang = 'ja', guideUrl = GUIDE_URL } = {}) {
+export function buildTeamKit({ team = '', liveUrl = '', scorerUrl = '', email = '', password = '', expiresAt = null, lang = 'ja' } = {}) {
   const T = L[lang] || L.ja;
+  const guideUrl = PUBLIC_WEB_URL + guidePage(lang); // 送る文と同じ言葉のガイド
   const v = { team: team || (lang === 'en' ? 'Our team' : 'チーム') };
   const all = liveUrl
     ? [fill(T.allHead, v), liveUrl, T.allBody, T.allNext, '', T.guide, guideUrl].join('\n')

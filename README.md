@@ -7,6 +7,8 @@
 
 ブラウザで使う: https://aibss.vercel.app(スマホで開いて「ホーム画面に追加」すると、アプリのように使えます)
 
+使い方ガイド: [日本語](https://aibss.vercel.app/guide.html) ・ [English](https://aibss.vercel.app/guide-en.html)
+
 iPhone 版は App Store への申請を準備しています。
 
 ---

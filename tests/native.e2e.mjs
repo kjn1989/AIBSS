@@ -6,10 +6,11 @@
 //  - バックアップやCSVは、iPhoneの共有シートで保存できる。やめたら「保存した」と記録しない
 //  - 使えないもの(ブラウザの印刷・サインインリンク・自前Firebase・ホーム画面への追加)は出さない
 //  - スコアシートはPDFにして共有シートへ渡す(そこから印刷もできる)
-//  - 屋外モード(白い画面)では、時計の文字を黒にする
+//  - 屋外モード(白い画面)でも、上の帯は暗く、時計の文字は白い
 //  - 届いた招待リンクを貼り付けて、アプリの中で参加できる
 //  - 記録をAIへ送る前に、本人の許可を得る
 //  - 画面の中の記憶が全部消えても、アプリ専用のファイルから、チーム・選手・試合が戻る
+//  - ガイドやプライバシーポリシーを開いても、時計の下に隠れずに「アプリへ」がいつも見える
 import { chromium } from 'playwright-core';
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
@@ -59,8 +60,13 @@ try {
     ok('起動画面を閉じる', (await calls('SplashScreen.hide')).length >= 1);
     ok('ふだんの画面では、時計の文字は白', (await calls('StatusBar.setStyle')).at(-1)?.style === 'DARK', JSON.stringify(await calls('StatusBar.setStyle')));
     ok('Service Worker を登録しない', await p.evaluate(async () => (await navigator.serviceWorker.getRegistrations()).length) === 0);
+    // 時計のある所(上から20px)の、いちばん手前の色が暗いこと。白い文字が消えない
+    const topDark = () => p.evaluate(() => {
+      for (const e of document.elementsFromPoint(60, 20)) { const c = getComputedStyle(e).backgroundColor.match(/[\d.]+/g).map(Number); if ((c[3] ?? 1) > 0.9) return c[0] + c[1] + c[2] < 150; }
+      return false;
+    });
     await p.click('.outdoor-toggle'); await W(400);
-    ok('屋外モード(白い画面)では、時計の文字が黒になる', (await calls('StatusBar.setStyle')).at(-1)?.style === 'LIGHT', JSON.stringify(await calls('StatusBar.setStyle')));
+    ok('屋外モード(白い画面)でも、上の帯は暗く、時計の文字は白のまま', (await topDark()) && (await calls('StatusBar.setStyle')).at(-1)?.style === 'DARK' && (await p.evaluate(() => getComputedStyle(document.body).backgroundColor)) === 'rgb(255, 255, 255)');
     await p.click('.outdoor-toggle'); await W(300);
 
     await p.click('button[aria-label="設定"]'); await W(500);
@@ -243,6 +249,42 @@ try {
     await box.fill('チームに参加してください!\nhttps://aibss.vercel.app/?ct=ABCDEFGH1234&lang=ja'); await W(200);
     await p.locator('.join-link button').click(); await W(500);
     ok('招待リンクを貼ると、アプリの中で参加の画面が開く', (await p.locator('.invite-card').innerText().catch(() => '')).includes('参加'), await p.locator('.invite-card').innerText().catch(() => 'なし'));
+    await ctx.close();
+  }
+
+  // ---- 読みもの(ガイド・プライバシーポリシー・サポート)を開いて、アプリへ戻る ----
+  {
+    const { ctx, p, W } = await open();
+    // 時計とカメラの穴の分(上59)と、下の棒の分(34)。アプリの中の画面は、ここまで広がる
+    const cdp = await ctx.newCDPSession(p);
+    await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: { top: 59, topMax: 59, bottom: 34, bottomMax: 34 } });
+    ok('はじめての画面から、ガイドを開ける', (await p.locator('.main a:has-text("使い方ガイド")').getAttribute('href').catch(() => '')) === './guide.html');
+    const gear = 'button.header-gear:not(.outdoor-toggle)';
+    const wrong = [];
+    for (const [lang, names] of [
+      ['ja', { 使い方ガイド: 'guide.html', プライバシーポリシー: 'privacy.html', サポート: 'support.html' }],
+      ['en', { 'User guide': 'guide-en.html', 'Privacy Policy': 'privacy.html#en', Support: 'support.html#en' }],
+    ]) {
+      await p.locator(gear).click(); await W(400);
+      await p.locator(`.toggle-row button:has-text("${lang === 'ja' ? '日本語' : 'English'}")`).first().click(); await W(200);
+      for (const [name, file] of Object.entries(names)) {
+        await p.locator(gear).click(); await W(400); // 戻ってくると、ホームから始まる
+        await p.locator(`.main .link-list a:has-text("${name}")`).click();
+        await p.waitForLoadState('load'); await W(200);
+        const at = await p.evaluate(() => {
+          const r = document.querySelector('.topbar a').getBoundingClientRect();
+          const h = location.hash ? document.querySelector(location.hash).getBoundingClientRect().top : null;
+          return { url: location.pathname + location.hash, top: r.top, h: r.height, head: h, wide: document.documentElement.scrollWidth > innerWidth + 1, front: document.elementFromPoint(r.left + 20, r.top + r.height / 2)?.closest('.topbar') != null };
+        });
+        const good = at.url === `/${file}` && at.top >= 59 && at.h >= 44 && at.front && !at.wide && (at.head == null || (at.head >= 59 + 44 && at.head < 250));
+        await p.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight)); await W(100);
+        const end = await p.evaluate(() => document.querySelector('.topbar a').getBoundingClientRect().top);
+        if (!good || end < 59 || end > 100) wrong.push(JSON.stringify({ name, ...at, end }));
+        await p.click('.topbar a'); await p.waitForLoadState('load'); await W(700);
+        if (!(await p.locator(gear).count())) wrong.push(`${name}: アプリに戻らない ${p.url()}`);
+      }
+    }
+    ok('6ページとも、開いた所でも、いちばん下まで読んだ所でも「アプリへ」が見えて、押すと戻る', wrong.length === 0, wrong.join('\n'));
     await ctx.close();
   }
 } catch (e) {

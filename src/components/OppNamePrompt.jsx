@@ -58,7 +58,7 @@ export default function OppNamePrompt({ game }) {
       if (r.bat.hr) parts.push(t('oppname.hr', { n: r.bat.hr }));
     }
     if (r.pit) parts.push(t('oppname.pitLine', { ip: formatIP(r.pit.outs), k: r.pit.k }));
-    return parts.join(' ・ ');
+    return parts.join(t('sep.meta'));
   };
 
   const save = () => {

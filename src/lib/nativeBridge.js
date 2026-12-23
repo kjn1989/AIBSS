@@ -8,21 +8,9 @@ import { Capacitor } from '@capacitor/core';
 
 export const isNative = () => Capacitor.isNativePlatform();
 
-// 時計や電池の文字の色。Style.Dark = 暗い画面用(白い文字)、Style.Light = 明るい画面用(黒い文字)。
-// 屋外モード(白い画面)で白い文字のままだと、時計も電池も見えなくなる
-export async function setStatusBar(outdoor) {
-  if (!isNative()) return;
-  try {
-    const { StatusBar, Style } = await import('@capacitor/status-bar');
-    await StatusBar.setStyle({ style: outdoor ? Style.Light : Style.Dark });
-    await StatusBar.setBackgroundColor({ color: outdoor ? '#ffffff' : '#0d1117' }); // Androidだけ。iPhoneでは無視される
-  } catch {
-    /* プラットフォーム未対応・権限なし等は無視 */
-  }
-}
-
-// スプラッシュスクリーンの後始末(ネイティブのみ)。ステータスバーの色は App.jsx が決める。
-// main.jsxから起動時に1回呼ぶ。失敗しても致命的ではないため握りつぶす。
+// 起動時に1回だけ(main.jsx)。起動画面を閉じ、時計や電池の文字を白にする(Style.Dark = 暗い画面用の白い文字)。
+// 画面のいちばん上の帯は、屋外モード(白い画面)でも暗い色なので、いつも白でよい(styles.css の data-outdoor)。
+// 失敗しても致命的ではないため握りつぶす。
 export async function initNativeChrome() {
   if (!isNative()) return;
   try {
@@ -30,6 +18,13 @@ export async function initNativeChrome() {
     await SplashScreen.hide();
   } catch {
     /* ignore */
+  }
+  try {
+    const { StatusBar, Style } = await import('@capacitor/status-bar');
+    await StatusBar.setStyle({ style: Style.Dark });
+    await StatusBar.setBackgroundColor({ color: '#0d1117' }); // Androidだけ。iPhoneでは無視される
+  } catch {
+    /* プラットフォーム未対応・権限なし等は無視 */
   }
 }
 

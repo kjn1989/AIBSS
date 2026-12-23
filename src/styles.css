@@ -28,7 +28,7 @@
    .app 前提だとシートの中だけ色が継がれなかった */
 [data-edition='ブカツ(中高大)'] {
   --accent: #3fb950;
-  --accent-2: #2ea043;
+  --accent-2: #238636; /* 白い文字との差 4.6倍 */
   --bg: #0c1210;
   --bg-2: #12201a;
   --bg-3: #1b2c24;
@@ -36,7 +36,7 @@
 }
 [data-edition='少年野球'] {
   --accent: #ffa657;
-  --accent-2: #e8833a;
+  --accent-2: #b8500a; /* 白い文字との差 5.0倍 */
   --bg: #14100b;
   --bg-2: #201811;
   --bg-3: #2d2318;
@@ -70,9 +70,17 @@ button {
   transition: background 0.15s, transform 0.05s;
 }
 button:active { transform: scale(0.97); background: var(--border); }
-button.primary { background: var(--accent-2); border-color: var(--accent-2); font-weight: 700; }
+button.primary { background: var(--accent-2); border-color: var(--accent-2); color: #fff; font-weight: 700; }
 button.danger { background: rgba(248, 81, 73, 0.15); border-color: var(--red); color: var(--red); }
 button.ghost { background: transparent; }
+
+/* 文字のリンク。色を決めておかないと、暗い画面では読めない濃い青になる */
+a { color: var(--accent); }
+.text-link { display: inline-flex; align-items: center; min-height: 44px; font-size: 14px; }
+/* 行ごとに押せるリンクの一覧(設定のいちばん下) */
+.link-list a { display: flex; align-items: center; justify-content: space-between; min-height: 48px; border-top: 1px solid var(--border); color: var(--text); text-decoration: none; }
+.link-list a:first-child { border-top: 0; }
+.link-list a::after { content: '›'; color: var(--text-dim); font-size: 20px; }
 button.small { min-height: 36px; font-size: 13px; padding: 4px 10px; }
 button:disabled { opacity: 0.4; pointer-events: none; }
 
@@ -193,7 +201,8 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--a
   overflow: hidden;
 }
 .title-card .crown { font-size: 12px; font-weight: 700; color: var(--gold); display: flex; align-items: center; gap: 4px; }
-.title-card .holder { font-size: 19px; font-weight: 800; margin: 6px 0 2px; line-height: 1.25; word-break: break-all; }
+/* 何人も並ぶときは、名前の途中ではなく区切りで折り返す */
+.title-card .holder { font-size: 19px; font-weight: 800; margin: 6px 0 2px; line-height: 1.25; word-break: keep-all; overflow-wrap: anywhere; }
 .title-card .holder.multi { font-size: 15px; }
 .title-card .value { font-size: 30px; font-weight: 900; color: var(--accent); font-variant-numeric: tabular-nums; }
 .title-card .unit { font-size: 12px; color: var(--text-dim); margin-left: 3px; }
@@ -282,7 +291,7 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--a
   font-size: 13px; font-weight: 800; letter-spacing: 0;
   min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
-.led-inn .li-last i { font-style: normal; font-weight: 700; opacity: .7; margin-right: 4px; }
+.led-inn .li-last i { font-style: normal; font-weight: 700; margin-right: 4px; }
 .led-inn .dim { color: var(--text-dim); font-weight: 700; }
 
 /* 物理LEDボード: ラインスコア + B/S/O を1枚に */
@@ -327,7 +336,7 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--a
 .led-pccol .fill { display: block; height: 100%; background: linear-gradient(90deg, var(--green), var(--gold)); }
 .led-pccol .num { font-size: 9px; color: var(--text-dim); white-space: nowrap; font-variant-numeric: tabular-nums; flex: none; }
 .led-pccol .num b { color: var(--gold); font-size: 10.5px; font-weight: 800; }
-.led-pccol:not(.active) { opacity: .5; }
+.led-pccol:not(.active) { opacity: .88; }
 .led-pccol:not(.active) .who .ini, .led-pccol:not(.active) .num b { color: var(--text-dim); }
 .led-pccol:not(.active) .fill { background: var(--text-dim); }
 .led-pccol.warn .fill { background: var(--amber); }
@@ -2512,7 +2521,7 @@ button.manage-open {
 .gap-chip b { font-size: 11px; font-weight: 700; line-height: 1.25; text-align: center; }
 .gap-chip i { font-size: 9px; font-style: normal; opacity: .6; line-height: 1.2; text-align: center; }
 .gap-chip.active { background: var(--accent-2); color: #fff; border-color: var(--accent-2); }
-.gap-chip.active i { opacity: .85; }
+.gap-chip.active i { opacity: 1; }
 .gap-pick.compact .gap-chip { padding: 5px 2px; }
 
 /* ---- 得点期待値ヒートマップ ---- */
@@ -2562,7 +2571,7 @@ button.manage-open {
   width: 100%; margin: 0; padding: 2px 0; background: none; border: none;
   font-size: 15px; font-weight: 700; text-align: left; line-height: 1.35;
 }
-.need-dir-go { flex: 0 0 auto; font-size: 12px; font-weight: 700; color: var(--accent-2); white-space: nowrap; }
+.need-dir-go { flex: 0 0 auto; font-size: 12px; font-weight: 700; color: var(--accent); white-space: nowrap; }
 
 /* 大きく動いた区間の「いちばん動いた1打席」。数字だけでは試合を思い出せない */
 
@@ -2594,7 +2603,7 @@ button.manage-open {
   background: var(--bg-3); font-size: 15px; font-weight: 700;
 }
 .crash button { width: 100%; margin-top: 8px; }
-.crash-ok { color: var(--accent-2); font-weight: 700; margin: 6px 0 0; }
+.crash-ok { color: var(--accent); font-weight: 700; margin: 6px 0 0; }
 .crash-detail { margin-top: 14px; }
 .crash-detail summary { font-size: 12px; opacity: .6; cursor: pointer; }
 .crash-detail pre {
@@ -2734,7 +2743,8 @@ html[data-outdoor] body { font-size: 17px; }
 html[data-outdoor] button { min-height: 50px; font-size: 16px; font-weight: 700; border-width: 2px; }
 html[data-outdoor] .tabbar button { min-height: 0; font-size: 11px; font-weight: 600; border-width: 0; }
 html[data-outdoor] button.small { min-height: 42px; font-size: 15px; }
-html[data-outdoor] .result-pad button { min-height: 56px; font-size: 14px; padding-left: 0; padding-right: 0; min-width: 0; letter-spacing: -.03em; }
+/* 「スリーベース」が、幅の狭いスマホでもボタンに収まる大きさ */
+html[data-outdoor] .result-pad button { min-height: 56px; font-size: clamp(11.5px, 3.25vw, 14px); padding-left: 0; padding-right: 0; min-width: 0; letter-spacing: -.04em; }
 html[data-outdoor] .name-btn { min-height: 36px; font-size: 13px; padding: 0 8px; }
 html[data-outdoor] .header-gear { min-height: 40px; padding: 0 8px; }
 html[data-outdoor] input, html[data-outdoor] select, html[data-outdoor] textarea { font-size: 18px; border-width: 2px; min-height: 48px; }
@@ -2745,10 +2755,15 @@ html[data-outdoor] .mode-opt.sel b { color: var(--accent); }
 html[data-outdoor] .outdoor-toggle.on { background: var(--accent); color: #fff; }
 html[data-outdoor] .card { border-width: 2px; }
 .outdoor-toggle { margin-right: 4px; }
-/* ロゴは暗い背景に光る表示(LED)として作ってあるので、屋外モードでもヘッダーは暗いままにする */
-html[data-outdoor] .app-header { background: #0d1117; border-bottom-color: #30363d; --text: #e6edf3; --text-dim: #aab4bf; --border: #30363d; }
-html[data-outdoor] .app-header .header-gear { background: #21262d; color: #e6edf3; border-color: #4a5560; }
-html[data-outdoor] .app-header .outdoor-toggle.on { background: #1f6feb; border-color: #1f6feb; }
+/* 画面のいちばん上の帯は、屋外モードでも暗いままにする。ロゴは暗い背景に光る表示(LED)として作ってあり、
+   iPhoneの時計や電池の文字も、いつも白で出る(nativeBridge.js)。帯の中だけ、色を暗い画面用に戻す */
+html[data-outdoor] :is(.app-header, .fullscreen-header, .sb-head) {
+  --bg: #0d1117; --bg-2: #0d1117; --bg-3: #21262d; --border: #4a5560; --text: #e6edf3; --text-dim: #aab4bf;
+  --accent: #58a6ff; --accent-2: #1f6feb; --green: #3fb950; --red: #f85149; --amber: #d29922; --gold: #e3b341; --purple: #bc8cff;
+  color: var(--text); color-scheme: dark;
+}
+html[data-outdoor] .tabbar { background: var(--bg-2); }
+html[data-outdoor] .sheet .sheet-actions { box-shadow: 0 -8px 16px rgba(241, 243, 246, 0.9); }
 
 .live-game-row { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; margin-top: 8px; padding: 10px 12px; }
 .live-game-row .grow { flex: 1; min-width: 0; }
@@ -2906,7 +2921,7 @@ html[data-outdoor] .app-header .outdoor-toggle.on { background: #1f6feb; border-
 
 /* 選手交代(まとめて) */
 .lc-open { width: 100%; display: flex; flex-direction: column; align-items: center; gap: 2px; margin-bottom: 8px; padding: 10px 12px; }
-.lc-open .small { font-weight: 400; opacity: 0.9; }
+.lc-open .small { font-weight: 400; }
 
 .dup-pick { display: flex; gap: 6px; width: 100%; margin-top: 8px; }
 .dup-pick button { margin: 0; flex: 1; white-space: nowrap; }
@@ -2981,10 +2996,10 @@ html[data-outdoor] .app-header .outdoor-toggle.on { background: #1f6feb; border-
 .dq-actions button { margin: 0; }
 
 /* ---- 守備位置の色(球場のその場所の色)・小さな守備位置アイコン・適性の印 ---- */
-.pg-p { background: #d9773a; color: #fff; border-color: #d9773a; }
+.pg-p { background: #d9773a; color: #2b1000; border-color: #d9773a; }
 .pg-c { background: #eef1f5; color: #1b2430; border-color: #eef1f5; }
 .pg-if { background: #d8b46a; color: #2a1d06; border-color: #d8b46a; }
-.pg-of { background: #4caf50; color: #fff; border-color: #4caf50; }
+.pg-of { background: #4caf50; color: #06210a; border-color: #4caf50; }
 .pg-x { background: #3a4048; color: #d6dbe0; border-color: #3a4048; }
 .pos-g { display: inline-grid; place-items: center; min-width: 26px; height: 24px; padding: 0 6px; border-radius: 7px; font-weight: 800; font-size: 13px; border: 1px solid transparent; }
 select.pg { font-weight: 800; }
@@ -3004,10 +3019,10 @@ select.pg option { background: #1c2128; color: #e6edf3; }
 .bench-item .grow { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
 
 /* フィールド図の守備位置の丸も、球場のその場所の色に */
-.dq-pos.pg-p { background: #d9773a; color: #fff; }
+.dq-pos.pg-p { background: #d9773a; color: #2b1000; }
 .dq-pos.pg-c { background: #eef1f5; color: #1b2430; }
 .dq-pos.pg-if { background: #d8b46a; color: #2a1d06; }
-.dq-pos.pg-of { background: #4caf50; color: #fff; }
+.dq-pos.pg-of { background: #4caf50; color: #06210a; }
 
 .dq-name .fit-mark { margin-left: 2px; font-size: 11px; }
 
@@ -3144,7 +3159,7 @@ select.pg option { background: #1c2128; color: #e6edf3; }
 .sb-say p { margin: 0; font-size: 14px; font-weight: 600; line-height: 1.55; }
 .sb-say p::before { content: '📣 '; font-size: 12px; }
 .sb-say p.new { animation: sb-new 1.4s ease-out; }
-@keyframes sb-new { from { color: #ffcf5c; } 60% { color: #ffcf5c; } }
+@keyframes sb-new { from { color: var(--gold); } 60% { color: var(--gold); } }
 .sb-say p.note { font-size: 12px; font-weight: 500; color: var(--text-dim); }
 .sb-say p.note::before { content: ''; }
 .sb .sb-go { width: 100%; height: 48px; font-size: 16px; font-weight: 800; border-radius: 12px; }
@@ -3174,11 +3189,11 @@ html[data-outdoor] .sb .sb-plate, html[data-outdoor] .sb .sb-seat { min-height: 
 html[data-outdoor] .sb .sb-spot { min-height: 0; font-size: 13px; }
 html[data-outdoor] .sb .sb-x, html[data-outdoor] .sb .sb-undo, html[data-outdoor] .sb-acts > button, html[data-outdoor] .sb .sb-more { min-height: 36px; font-size: 13.5px; }
 html[data-outdoor] .sb-kinds button { min-height: 34px; border-width: 0 !important; }
-html[data-outdoor] .sb-no { color: #9a6700; }
+html[data-outdoor] .sb-no { color: #8a5c00; }
 html[data-outdoor] .sb .sb-col .pg-c { box-shadow: inset 0 0 0 1px #7d8896; }
 html[data-outdoor] .sb-tag.on { color: #fff; }
 html[data-outdoor] .sb-col .fit-off { color: #a85a00; }
-html[data-outdoor] .sb-col .fit-main { color: #1d7a2c; }
+html[data-outdoor] .fit-main { color: #1d7a2c; }
 html[data-outdoor] .sb-tag.out, html[data-outdoor] .sb-tag.skip, html[data-outdoor] .sb-acts > button.warn { color: #b3361c; border-color: #d9826d; }
 html[data-outdoor] .sb .sb-plate.chg { border-color: #c28a00; background: #fff4d6; }
 html[data-outdoor] .sb .sb-plate.sel, html[data-outdoor] .sb .sb-seat.sel { background: #dbeafe; }

@@ -4,6 +4,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { MESSAGES } from '../src/lib/i18n.js';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const read = (p) => fs.readFileSync(path.join(root, p), 'utf8');
@@ -78,15 +79,22 @@ export async function check({ online = true } = {}) {
   const types = ['EmailAddress', 'Name', 'PhotosorVideos', 'OtherUserContent', 'UserID'];
   ok('アプリ', types.every((x) => privacy.includes(`NSPrivacyCollectedDataType${x}<`)) && /PrivacyInfo\.xcprivacy in Resources/.test(pbx), `プライバシーの申告 ${types.length}項目(アプリに入る)`, 'ios/App/App/PrivacyInfo.xcprivacy');
 
-  // 5. 公開中のページ。審査の人は、ここに書いた URL を実際に開く
+  // 5. ほかのスマホやストアの名前。アプリの中と文面に書いてあると却下される(App Review Guidelines 2.3.10)
+  const pages = fs.readdirSync(path.join(root, 'public')).filter((f) => /\.(html|webmanifest)$/.test(f));
+  const words = [...pages.map((f) => [f, read(`public/${f}`)]), ...blocks.map((b) => [b.id, b.text]),
+    ...Object.entries(MESSAGES).flatMap(([lang, m]) => Object.entries(m).map(([k, v]) => [`${lang}:${k}`, v]))];
+  const other = words.filter(([, s]) => /android|アンドロイド|google ?play|グーグル ?プレイ|galaxy store/i.test(s)).map(([k]) => k);
+  ok('アプリ', !other.length, 'ほかのスマホやストアの名前を書いていない', `書いてある所: ${other.join('・')}`);
+
+  // 6. 公開中のページ。審査の人は、ここに書いた URL を実際に開く
   if (online) {
-    await Promise.all(['privacy.html', 'support.html'].map(async (p) => {
+    await Promise.all(['privacy.html', 'support.html', 'guide.html', 'guide-en.html'].map(async (p) => {
       try {
         const r = await fetch(`${SITE}/${p}`, { signal: AbortSignal.timeout(8000) });
         const html = r.ok ? await r.text() : '';
         if (!r.ok) add('✗', '公開中のページ', `${SITE}/${p} が開きません(${r.status})`, 'Vercel の状態を見てください');
         else if (/〔問い合わせ用メールアドレス〕/.test(html)) add('□', '公開中のページ', `${p} は開くが、連絡先が未設定のまま`, '連絡先を入れて main に送る(git push)');
-        else add('✓', '公開中のページ', `${p} が開き、連絡先も出ている`);
+        else add('✓', '公開中のページ', p.startsWith('guide') ? `${p} が開く` : `${p} が開き、連絡先も出ている`);
       } catch (e) { add('・', '公開中のページ', `${p} を確かめられませんでした(${e?.cause?.code || e?.name || e})`, 'ネットにつないでもう一度'); }
     }));
   }

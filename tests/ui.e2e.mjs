@@ -44,8 +44,20 @@ try {
   ok('html に印が付く', await p.evaluate(() => document.documentElement.hasAttribute('data-outdoor')));
   await p.reload({ waitUntil: 'load' }); await W(900);
   ok('再読み込みしても残る', (await bg()) === 'rgb(255, 255, 255)');
+  // 実際に起きたこと: 下のタブの帯だけが暗いまま残り、文字が見えなくなっていた
+  const faint = () => p.evaluate(() => {
+    const rgb = (c) => c.match(/[\d.]+/g).map(Number);
+    const lum = (c) => { const [r, g, b] = c.slice(0, 3).map((v) => (v / 255 <= 0.03928 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4)); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+    return [...document.querySelectorAll('.tabbar button, .brand-for, .brand-team, .brand-diamond-sub, .main button.primary, .main a')].map((e) => {
+      let q = e; while (q && (rgb(getComputedStyle(q).backgroundColor)[3] ?? 1) < 0.9) q = q.parentElement;
+      const [a, b] = [lum(rgb(getComputedStyle(e).color)), lum(rgb(getComputedStyle(q || document.body).backgroundColor))].sort((x, y) => y - x);
+      return [e.innerText.replace(/\s+/g, ' '), Math.round(((a + 0.05) / (b + 0.05)) * 10) / 10];
+    }).filter(([, r]) => r < 4.5);
+  });
+  ok('屋外モードの帯・タブ・ボタン・リンクが読める(明るさの差が4.5倍より大きい)', (await faint()).length === 0, JSON.stringify(await faint()));
   await p.click('.outdoor-toggle'); await W(300);
   ok('もう一度押すと戻る', (await bg()) !== 'rgb(255, 255, 255)');
+  ok('ふだんの画面でも読める', (await faint()).length === 0, JSON.stringify(await faint()));
 
   // ---- 設定の順序と畳み ----
   await p.click('button[aria-label="設定"]'); await W(500);

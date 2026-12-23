@@ -73,7 +73,7 @@ export default function DefenseFixSheet({ game, playerId, order, currentPos, onC
     <Sheet title={t('df.title')} onClose={onClose}>
       <p className="small dim" style={{ margin: '0 0 12px' }}>
         {order ? `${order}${t('gp.nlOrderSuffix')} ` : ''}{nameOf(playerId)}
-        {currentPos ? (lang === 'ja' ? `（${posName(currentPos)}）` : ` (${posName(currentPos)})`) : ''}
+        {currentPos ? t('sep.paren', { s: posName(currentPos) }) : ''}
       </p>
 
       <div className="section-title" style={{ marginTop: 0 }}>{t('df.whatToFix')}</div>

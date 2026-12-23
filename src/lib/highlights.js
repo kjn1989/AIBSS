@@ -100,7 +100,7 @@ export function highlightShareText(game, h, lang = 'ja') {
   if (h.topPitcher) lines.push(`💪 ${h.topPitcher.tag}: ${h.topPitcher.name} ${h.topPitcher.line}`);
   if (h.extraBaseHits.length > 0) {
     lines.push(T('hl.shareHighlights'));
-    for (const x of h.extraBaseHits) lines.push(`・${x}`);
+    for (const x of h.extraBaseHits) lines.push(`${T('sep.bullet')}${x}`);
   }
   return lines.join('\n');
 }

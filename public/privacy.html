@@ -2,17 +2,20 @@
 <html lang="ja">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>プライバシーポリシー — AI-BASE DIAMOND</title>
 <style>
   :root { color-scheme: dark; }
   body {
-    margin: 0; padding: 24px 18px 64px;
+    margin: 0;
     background: #0d1117; color: #e6edf3;
     font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Noto Sans JP", sans-serif;
     line-height: 1.8; font-size: 15px;
   }
-  main { max-width: 720px; margin: 0 auto; }
+  main {
+    max-width: 720px; margin: 0 auto;
+    padding: 24px max(18px, env(safe-area-inset-right, 0px)) calc(64px + env(safe-area-inset-bottom, 0px)) max(18px, env(safe-area-inset-left, 0px));
+  }
   h1 { font-size: 22px; margin: 0 0 4px; }
   h2 { font-size: 17px; margin: 32px 0 8px; padding-top: 12px; border-top: 1px solid #21262d; }
   h3 { font-size: 15px; margin: 20px 0 6px; color: #9fb3c8; }
@@ -29,23 +32,26 @@
   a { color: #58a6ff; }
   .todo { color: #f0a848; font-weight: 600; }
   hr { border: 0; border-top: 1px solid #21262d; margin: 40px 0; }
-  /* 英語版は前からあったが、アプリのリンクが日本語の先頭に着地するため、
-     日本語の全文をスクロールしないと辿り着けなかった */
-  .langjump { font-size: 13px; color: #8b949e; margin: 0 0 18px; }
-  .langjump b { color: #e6edf3; }
+  /* 上の帯。iPhoneアプリの中では、画面が時計の下まで広がるので、その分を空ける。
+     下まで読んでも、英語の所に直接来ても、アプリへ戻る道がいつも見えている */
+  html { scroll-padding-top: calc(56px + env(safe-area-inset-top, 0px)); -webkit-text-size-adjust: 100%; }
+  .topbar {
+    position: sticky; top: 0; z-index: 20; display: flex; justify-content: space-between; align-items: center; gap: 12px;
+    padding: env(safe-area-inset-top, 0px) max(18px, env(safe-area-inset-right, 0px)) 0 max(18px, env(safe-area-inset-left, 0px));
+    background: #0d1117; border-bottom: 1px solid #21262d; font-size: 14px;
+  }
+  .topbar a { display: inline-flex; align-items: center; min-height: 44px; font-weight: 600; text-decoration: none; }
+  .topbar .langs { display: flex; gap: 16px; }
+  @media print { .topbar { display: none; } }
 </style>
 </head>
 <body>
+<!-- アプリの中では、同じ画面で開く(iPhoneアプリは新しいタブを開けない)。戻る道はこの帯だけ -->
+<nav class="topbar">
+  <a href="./">← アプリへ / To the app</a>
+  <span class="langs"><a href="#top">日本語</a><a href="#en" lang="en">English</a></span>
+</nav>
 <main id="top">
-
-<!-- アプリから同じWebViewで開かれた場合に戻れるようにする。
-     ネイティブ版のWKWebViewは target=_blank を新規タブで開けないため、
-     アプリ内から遷移してきたときはこのリンクだけが戻る手段になる。
-     直接URLで開いた場合(履歴が無い)は出さない。 -->
-<p id="back" style="display:none"><a href="#" onclick="history.back();return false;">← 戻る / Back</a></p>
-<script>if (history.length > 1) document.getElementById('back').style.display = '';</script>
-
-<p class="langjump"><b>日本語</b> ／ <a href="#en">English</a></p>
 
 <h1>プライバシーポリシー</h1>
 <p class="dim">AI-BASE DIAMOND（以下「本アプリ」）<br>
@@ -155,8 +161,6 @@
 </div>
 
 <hr>
-
-<p class="langjump"><a href="#top">日本語</a> ／ <b>English</b></p>
 
 <h1 id="en">Privacy Policy</h1>
 <p class="dim">AI-BASE DIAMOND ("the App")<br>

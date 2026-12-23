@@ -231,6 +231,11 @@ try {
     check('少年のチームでも、日本の学年は出ない', !/Grade not set|By grade|Set grades/.test(await ph.locator('.main').innerText()));
     await start.selectOption('9'); await ph.waitForTimeout(300);
     check('9月からに変えられる', /\d{4}–\d{2}/.test(await ph.locator('.card').filter({ has: start }).innerText()));
+    // お遊びの推定年俸も、円ではなくドルで出す
+    await ph.locator('.main button:has-text("Load demo data")').click(); await ph.waitForTimeout(700);
+    await ph.locator('.tabbar button').nth(3).click(); await ph.waitForTimeout(600);
+    const pay = await ph.locator('.salary-card').evaluate((d) => { d.open = true; return d.innerText; }).catch(() => 'なし');
+    check('推定年俸はドル(円の話が残っていない)', /Total \$[\d.]+M/.test(pay) && pay.includes('from $100K to $100M') && !pay.includes('¥'), pay.slice(0, 300));
   }
   await phCtx.close();
 
@@ -259,6 +264,10 @@ try {
     check('答えると消える', (await p.locator('.region-setup').count()) === 0);
     await p.locator('.tabbar button').nth(1).click(); await p.waitForTimeout(500);
     check('日本の野球が先に並ぶ', (await p.locator('select optgroup').first().getAttribute('label')) === 'Baseball (Japan)', String(await p.locator('select optgroup').first().getAttribute('label')));
+    await p.click('button[aria-label="Settings"]'); await p.waitForTimeout(400);
+    await p.locator('.main button:has-text("Load demo data")').click(); await p.waitForTimeout(700);
+    await p.locator('.tabbar button').nth(3).click(); await p.waitForTimeout(600);
+    check('日本にいるチームの推定年俸は、円のまま', /Total ¥[\d.]+B?M?/.test(await p.locator('.salary-card summary').innerText().catch(() => 'なし')));
     await ctx.close();
   }
 

@@ -131,8 +131,9 @@ if (unknown.size) {
 // ベタ書きのままで、英語で使っている人が「参加に失敗したときだけ日本語」と
 // いう状態になっていた。参加は全員が通る導線なので、ここは見逃せない。
 //
-// そのまま利用者の目に入る経路(throw / alert / confirm)に限って検査する。
-// コメントとログは対象外(訳す必要が無い)。
+// そのまま利用者の目に入る経路(throw / alert / confirm と、画面の部品に直接書いた文・説明・区切りの記号)に
+// 限って検査する。コメントとログは対象外(訳す必要が無い)。
+// 記号も見る: 英語の画面で、名前が「Cruz・Reyes」のように日本語の「・」でつながっていた。
 const JA = /[぀-ゟ゠-ヿ一-鿿]/;
 const SURFACES = /(?:throw new Error|window\.alert|window\.confirm|alert|confirm)\(\s*(['"])((?:\\.|(?!\1)[^\\])*)\1/g;
 const ALLOW = [
@@ -145,6 +146,20 @@ for (const f of files) {
   for (const m of src.matchAll(SURFACES)) {
     if (JA.test(m[2])) hardcoded.push([f, m[2].slice(0, 48)]);
   }
+}
+const JA_ALL = '[ぁ-ゟァ-ヿ一-鿿、。「」（）／]';
+// store.jsx が作る記録の文は日本語のまま保存し、表示のときに logText が言葉を選ぶ。音声入力(VoiceControl)は日本語だけの機能で、いまは外してある
+for (const f of files.filter((x) => /components|App\.jsx/.test(x) && x.endsWith('.jsx') && !ALLOW.includes(x) && !x.endsWith('VoiceControl.jsx'))) {
+  const code = fs.readFileSync(f, 'utf8')
+    .replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"`])\/\/[^\n]*/g, '$1') // コメントは外す
+    .replace(/lang === 'ja' \?[^\n]*/g, ''); // 日本語のときだけ出す所
+  const found = [
+    ...code.matchAll(new RegExp(`>([^<>{}\\n]*${JA_ALL}[^<>{}\\n]*)[<{]`, 'g')), // <b>文</b>
+    ...code.matchAll(new RegExp(`(?:aria-label|title|placeholder|alt)="([^"]*${JA_ALL}[^"]*)"`, 'g')),
+    ...code.matchAll(new RegExp(`\\.join\\(['"]([^'"]*${JA_ALL}[^'"]*)['"]\\)`, 'g')), // 名前や項目のつなぎ
+    ...[...code.matchAll(/`[^`\n]*`/g)].map((m) => [m[0], m[0].replace(/\$\{[^}]*\}/g, '')]).filter(([, s]) => /[・、。「」（）／]/.test(s)),
+  ].map((m) => m[1].trim());
+  for (const s of found) hardcoded.push([f, s.slice(0, 48)]);
 }
 if (hardcoded.length) {
   failed = true;

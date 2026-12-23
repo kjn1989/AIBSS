@@ -184,7 +184,7 @@ function BenchDissolveSheet({ game, dh, onClose }) {
               </div>
             ))}
           </div>
-          {!ok && pid && <p className="small warn-text">{t('dh.benchInvalid', { list: [...missing, ...new Set(dup)].join('・') || '—' })}</p>}
+          {!ok && pid && <p className="small warn-text">{t('dh.benchInvalid', { list: [...missing, ...new Set(dup)].join(t('sep.names')) || '—' })}</p>}
         </>
       )}
       <div className="sheet-actions">

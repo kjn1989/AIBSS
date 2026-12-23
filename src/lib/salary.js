@@ -107,8 +107,13 @@ export function teamSalaries(players = [], battingMap = {}, pitchingMap = {}, to
   return rows;
 }
 
-// 表示。日本語は「3億2,000万円」、英語は「¥320M」
-export function formatSalary(man, lang = 'ja') {
+// 表示。日本語は「3億2,000万円」、英語は「¥320M」。
+// 英語で使う海外のチーム(usd)にはドルで出す。お遊びの数字なので、為替では動かさず1億円を100万ドルとする
+export function formatSalary(man, lang = 'ja', usd = false) {
+  if (usd) {
+    const k = man / 10; // 千ドル
+    return k >= 1000 ? `$${Number((k / 1000).toFixed(1))}M` : `$${Math.round(k)}K`;
+  }
   if (lang === 'en') {
     const m = man / 100; // 百万円
     return m >= 1000 ? `¥${(m / 1000).toFixed(m >= 10000 ? 0 : 1)}B` : `¥${m >= 10 ? Math.round(m) : m.toFixed(1)}M`;

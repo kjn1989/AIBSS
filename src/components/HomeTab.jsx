@@ -4,6 +4,7 @@ import { currentYear, labelOfYear, overseasSeasonStart, DEFAULT_YEAR_START_MONTH
 import { yearSummary } from '../lib/yearArchive.js';
 import { kindOf, kindPatch, DEFAULT_ADULT_TYPE } from '../lib/editionKind.js';
 import { rulesRegion, US_STARTS, presetById } from '../lib/rules.js';
+import { guidePage } from '../lib/webOrigin.js';
 import YearCloseView from './YearCloseView.jsx';
 import ProvisionalNames from './ProvisionalNames.jsx';
 
@@ -171,6 +172,9 @@ export default function HomeTab({ onNavigate }) {
           <button className="mt12" style={{ width: '100%' }} onClick={() => dispatch({ type: 'LOAD_DEMO' })}>
             {t('home.demo')}
           </button>
+          <p style={{ textAlign: 'center', margin: '6px 0 -8px' }}>
+            <a className="text-link" href={`./${guidePage(lang)}`}>{t('app.guide')}</a>
+          </p>
         </div>
       )}
 
@@ -194,7 +198,7 @@ export default function HomeTab({ onNavigate }) {
             <div className="row" key={g.id} role="button" onClick={() => openGame(g, 'result')}>
               <div className="grow">
                 <b>vs {g.opponent || t('restab.opponentFallback')}</b>
-                <div className="dim small">{g.date}{g.season ? ` ・${g.season}` : ''}</div>
+                <div className="dim small">{g.date}{g.season ? `${t('sep.meta')}${g.season}` : ''}</div>
               </div>
               <span style={{ fontWeight: 800, marginRight: 6 }}>{g.myScore} - {g.oppScore}</span>
               {resultPill(g)}

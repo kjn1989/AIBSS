@@ -6633,6 +6633,8 @@ test('推定年俸: 1位が最高額、順位ごとに0.8倍、記録なしは�
   assert.equal(formatSalary(50000), '5億円');
   assert.equal(formatSalary(32000), '3億2,000万円');
   assert.equal(formatSalary(500), '500万円');
+  assert.deepEqual([50000, 32000, 500, 1000000].map((m) => formatSalary(m, 'en')), ['¥500M', '¥320M', '¥5.0M', '¥10B']);
+  assert.deepEqual([50000, 32000, 500, 1000000].map((m) => formatSalary(m, 'en', true)), ['$5M', '$3.2M', '$50K', '$100M'], '海外のチームはドル');
   assert.equal(clampTop(500), 100);
   assert.equal(clampTop(0), 5);
   // 投手の点はマイナスにならない
@@ -6711,7 +6713,7 @@ test('名簿貼り付け: 「1番 6大槻」の守備番号・DH・打順の外�
 });
 
 test('チームに配る案内: 全員向けは観戦リンクだけ、記録係向けはログイン情報の真下に記録員リンク', async () => {
-  const { buildTeamKit, GUIDE_URL } = await import('../src/lib/teamKit.js');
+  const { buildTeamKit } = await import('../src/lib/teamKit.js');
   const k = buildTeamKit({
     team: 'バンコク・タイガース', liveUrl: 'https://x/?live=L', scorerUrl: 'https://x/?ct=C',
     email: 'team@example.com', password: 'pass123', expiresAt: new Date(2026, 11, 12).getTime(), lang: 'ja',
@@ -6719,7 +6721,7 @@ test('チームに配る案内: 全員向けは観戦リンクだけ、記録係
   // 全員向けにログイン情報や記録員リンクは入らない
   assert.ok(k.all.includes('https://x/?live=L') && k.all.includes('バンコク・タイガース'));
   assert.ok(!k.all.includes('pass123') && !k.all.includes('?ct=') && !k.all.includes('team@example.com'));
-  assert.ok(k.all.includes(GUIDE_URL));
+  assert.ok(k.all.endsWith('\nhttps://aibss.vercel.app/guide.html') && k.scorer.endsWith('\nhttps://aibss.vercel.app/guide.html'), k.all);
   // 記録係向け: ログイン情報 → 真下にリンク、期限、パスワードを変えない注意
   const lines = k.scorer.split('\n');
   const iPw = lines.findIndex((l) => l.includes('pass123'));
@@ -6737,6 +6739,7 @@ test('チームに配る案内: 全員向けは観戦リンクだけ、記録係
   // 英語
   const en = buildTeamKit({ team: 'T', liveUrl: 'L', scorerUrl: 'C', email: 'e@x', password: 'p', lang: 'en' });
   assert.ok(en.all.includes('No login') && en.scorer.includes('Email: e@x'));
+  assert.ok(en.all.endsWith('\nhttps://aibss.vercel.app/guide-en.html'), '英語の案内には、英語のガイド');
 });
 
 test('応援の要約: スタンプの合計・上位プレー・統合した選手のコインは残した選手に足す', async () => {

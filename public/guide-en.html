@@ -1,0 +1,1757 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>User Guide — AI-BASE DIAMOND</title>
+<meta name="description" content="How to use AI-BASE DIAMOND, the baseball scorekeeping app: starting a game, substitutions, reading the stats, and sharing live with your team.">
+<style>
+  :root {
+    --ground: #F4F6F2;
+    --surface: #FFFFFF;
+    --surface-2: #ECEFE9;
+    --ink: #15211C;
+    --ink-soft: #57635D;
+    --ink-faint: #8B958F;
+    --line: #E1E5DD;
+    --line-strong: #C9D0C6;
+    --teal: #0E9A82;
+    --teal-ink: #0A6F5E;
+    --teal-wash: #E4F3EF;
+    --gold: #A9760A;
+    --gold-wash: #F6EDD7;
+    --red: #BE4C2B;
+    --red-wash: #F7E6DF;
+    --wm-ink: #2C2417;
+    --hero-top: #FBF8F0;
+    --hero-glow: #EFEAD9;
+    --shadow: 0 1px 2px rgba(20,40,33,.05), 0 6px 22px -12px rgba(20,40,33,.18);
+    --r1: #E9F4F1; --r2: #C6E6DE; --r3: #94D2C4; --r4: #4FB8A2; --r5: #0A7462;
+    --r-ink-lo: #27352F; --r-ink-hi: #FFFFFF;
+
+    --font-display: Georgia, "Times New Roman", serif;
+    --font-body: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    --font-mono: ui-monospace, "SF Mono", SFMono-Regular, "DejaVu Sans Mono", Menlo, Consolas, monospace;
+
+    --maxw: 1120px;
+    --readw: 66ch;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --ground: #0B120F; --surface: #111A16; --surface-2: #17231E;
+      --ink: #E9EFEB; --ink-soft: #9DA9A3; --ink-faint: #6C7872;
+      --line: #21302A; --line-strong: #2C3E36;
+      --teal: #2FC7AA; --teal-ink: #63D8C0; --teal-wash: #10241F;
+      --gold: #E6B84F; --gold-wash: #241D0F;
+      --red: #E17954; --red-wash: #2A160F;
+      --wm-ink: #ECE3D0; --hero-top: #131C17; --hero-glow: #10241F;
+      --shadow: 0 1px 2px rgba(0,0,0,.3), 0 8px 26px -14px rgba(0,0,0,.6);
+      --r1: #12211D; --r2: #16342C; --r3: #1B5346; --r4: #1F7B66; --r5: #2FC7AA;
+      --r-ink-lo: #8CA098; --r-ink-hi: #06120E;
+    }
+  }
+  :root[data-theme="dark"] {
+    --ground: #0B120F; --surface: #111A16; --surface-2: #17231E;
+    --ink: #E9EFEB; --ink-soft: #9DA9A3; --ink-faint: #6C7872;
+    --line: #21302A; --line-strong: #2C3E36;
+    --teal: #2FC7AA; --teal-ink: #63D8C0; --teal-wash: #10241F;
+    --gold: #E6B84F; --gold-wash: #241D0F;
+    --red: #E17954; --red-wash: #2A160F;
+    --wm-ink: #ECE3D0; --hero-top: #131C17; --hero-glow: #10241F;
+    --shadow: 0 1px 2px rgba(0,0,0,.3), 0 8px 26px -14px rgba(0,0,0,.6);
+    --r1: #12211D; --r2: #16342C; --r3: #1B5346; --r4: #1F7B66; --r5: #2FC7AA;
+    --r-ink-lo: #8CA098; --r-ink-hi: #06120E;
+  }
+
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } * { transition: none !important; } }
+
+  body {
+    margin: 0; background: var(--ground); color: var(--ink);
+    font-family: var(--font-body); font-size: 17px; line-height: 1.72;
+    -webkit-font-smoothing: antialiased;
+  }
+  .wrap { max-width: var(--maxw); margin: 0 auto; padding: 0 max(20px, env(safe-area-inset-right, 0px)) 0 max(20px, env(safe-area-inset-left, 0px)); }
+
+  /* ---------- hero ---------- */
+  .hero {
+    position: relative; overflow: hidden; text-align: center;
+    border-bottom: 1px solid var(--line);
+    background:
+      radial-gradient(120% 120% at 50% -20%, var(--hero-glow) 0%, transparent 60%),
+      linear-gradient(180deg, var(--hero-top) 0%, var(--ground) 100%);
+  }
+  .hero .wrap { padding-block: 58px 50px; }
+  .eyebrow-top {
+    display: inline-flex; align-items: center; gap: 16px;
+    font-family: var(--font-mono); font-size: 12px; font-weight: 600;
+    letter-spacing: .26em; text-transform: uppercase;
+    color: var(--teal-ink); margin-bottom: 28px; padding-left: .26em;
+  }
+  .eyebrow-top::before, .eyebrow-top::after {
+    content: ""; width: 34px; height: 2px; border-radius: 2px;
+    background: color-mix(in srgb, var(--teal) 70%, transparent);
+  }
+  .wordmark {
+    margin: 0; font-family: var(--font-display); font-weight: 800; color: var(--wm-ink);
+    font-size: clamp(32px, 7.4vw, 60px); line-height: 1.08;
+    letter-spacing: -.015em; text-wrap: balance;
+  }
+  .wordmark .wm-sub { display: block; margin-top: .12em; font-size: clamp(24px, 5vw, 42px); font-weight: 600; }
+  .hero-lede { font-size: clamp(16px, 2.4vw, 19px); line-height: 1.8; color: var(--ink-soft); max-width: 46ch; margin: 24px auto 0; }
+  .hero-meta { margin: 20px auto 0; font-family: var(--font-mono); font-size: 12px; color: var(--ink-faint); }
+  /* The same guide in Japanese. Neither side used to link to the other. */
+  .hero-alt { margin: 10px auto 0; font-size: 13.5px; }
+  .hero-alt a {
+    color: var(--teal-ink); text-decoration: none;
+    border-bottom: 1px solid color-mix(in srgb, var(--teal) 45%, transparent);
+    padding-bottom: 1px;
+  }
+  .hero-alt a:hover { border-bottom-color: var(--teal); }
+
+  /* ---------- layout ---------- */
+  .layout { display: block; }
+  .layout > .toc { display: none; }
+  @media (min-width: 960px) {
+    .layout { display: grid; grid-template-columns: 260px minmax(0,1fr); gap: 52px; align-items: start; }
+    .layout > .toc {
+      display: block; max-height: calc(100vh - 40px); overflow-y: auto;
+      overscroll-behavior: contain; scrollbar-width: thin;
+    }
+  }
+  .toc-mobile { margin: 26px 0 8px; }
+  .toc-mobile summary {
+    cursor: pointer; font-family: var(--font-mono); font-size: 13px; letter-spacing: .1em;
+    text-transform: uppercase; color: var(--teal-ink); padding: 12px 14px;
+    border: 1px solid var(--line); border-radius: 12px; background: var(--surface); list-style: none;
+  }
+  .toc-mobile summary::-webkit-details-marker { display: none; }
+  .toc-mobile summary::after { content: " ▾"; }
+  .toc-mobile[open] summary::after { content: " ▴"; }
+  @media (min-width: 960px) { .toc-mobile { display: none; } }
+  .toc { position: sticky; top: 20px; font-size: 14.5px; padding: 4px 0; }
+  .toc .toc-head {
+    font-family: var(--font-mono); font-size: 11px; letter-spacing: .2em; text-transform: uppercase;
+    color: var(--ink-faint); padding-bottom: 12px; margin-bottom: 10px; border-bottom: 1px solid var(--line);
+  }
+  .toc ol { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 1px; }
+  .toc a { display: flex; gap: 10px; align-items: baseline; text-decoration: none; color: var(--ink-soft); padding: 6px 8px; border-radius: 8px; line-height: 1.4; }
+  .toc a .n { font-family: var(--font-mono); font-size: 11px; color: var(--ink-faint); min-width: 1.7em; }
+  .toc a:hover { background: var(--surface-2); color: var(--ink); }
+  .toc a:hover .n { color: var(--teal); }
+  .toc .pt {
+    font-family: var(--font-mono); font-size: 10.5px; letter-spacing: .16em; text-transform: uppercase;
+    color: var(--gold); padding: 5px 8px; line-height: 1.45; display: flex; gap: 8px; align-items: baseline;
+  }
+  /* 部の間の余白は li 側に持たせる。a に持たせるとホバーの下地が上に伸びて、
+     直前の章の行に被って見える */
+  .toc li.pt-li { padding-top: 11px; }
+  .toc li.pt-li:first-child { padding-top: 0; }
+  a.pt { border-radius: 8px; }
+  /* .toc a:hover が色を上書きしてくるので、金色を明示して戻す */
+  a.pt:hover { background: var(--surface-2); color: var(--gold); }
+  a.pt:hover .ptn { opacity: 1; }
+  .toc .pt .ptn { flex: none; opacity: .75; }
+  .toc .pt .ptt { color: var(--ink); font-family: var(--font-body); font-size: 13.5px; letter-spacing: .01em; text-transform: none; font-weight: 700; }
+  .toc-mobile .toc { position: static; max-height: none; overflow: visible; padding: 12px 6px 4px; }
+  main { min-width: 0; padding-bottom: 80px; }
+
+  /* ---------- parts & sections ---------- */
+  .part-head { scroll-margin-top: 20px; margin-top: 64px; padding: 26px 0 4px; border-top: 2px solid var(--line-strong); }
+  .part:first-child .part-head { margin-top: 12px; border-top: none; padding-top: 8px; }
+  .part-kicker {
+    display: flex; align-items: center; gap: 12px;
+    font-family: var(--font-mono); font-size: 12px; font-weight: 600;
+    letter-spacing: .2em; text-transform: uppercase; color: var(--gold); margin-bottom: 10px;
+  }
+  .part-kicker .tick { width: 26px; height: 1px; background: var(--gold); flex: none; }
+  .part-title { font-family: var(--font-display); font-size: clamp(26px, 4.2vw, 36px); line-height: 1.2; margin: 0 0 10px; font-weight: 700; letter-spacing: -.01em; text-wrap: balance; }
+  .part-lede { font-size: 16px; color: var(--ink-soft); margin: 0; max-width: var(--readw); }
+  .part > section.doc:first-of-type { padding-top: 30px; }
+
+  section.doc { scroll-margin-top: 20px; padding-top: 46px; }
+  .lead { border-bottom: 2px solid var(--line-strong); padding-bottom: 40px; }
+  .eyebrow { display: flex; align-items: center; gap: 12px; font-family: var(--font-mono); font-size: 11.5px; font-weight: 600; letter-spacing: .16em; text-transform: uppercase; color: var(--teal-ink); margin-bottom: 10px; }
+  .eyebrow .tick { width: 26px; height: 1px; background: var(--teal); }
+  .h { font-family: var(--font-display); font-size: clamp(22px, 3.1vw, 29px); line-height: 1.25; margin: 0 0 14px; font-weight: 700; letter-spacing: -.01em; text-wrap: balance; }
+  .lead-h { font-size: clamp(26px, 4.2vw, 36px); }
+  .sub { font-family: var(--font-display); font-size: 19px; font-weight: 600; margin: 30px 0 8px; }
+  p { margin: 0 0 14px; max-width: var(--readw); }
+  .opening { font-size: clamp(17px, 2.4vw, 20px); line-height: 1.7; font-weight: 600; max-width: 50ch; margin-bottom: 16px; }
+  .opening span { display: block; color: var(--ink-soft); font-weight: 400; font-size: 17px; margin-top: 8px; }
+  strong { font-weight: 700; }
+  a.inline { color: var(--teal-ink); text-decoration: underline; text-underline-offset: 2px; text-decoration-thickness: 1px; }
+  .kbd { font-family: var(--font-mono); font-size: .86em; padding: 1px 7px; border-radius: 6px; background: var(--surface-2); border: 1px solid var(--line); color: var(--ink); white-space: nowrap; }
+  .kbd.teal { color: var(--teal-ink); border-color: color-mix(in srgb, var(--teal) 40%, var(--line)); background: var(--teal-wash); }
+
+  ol.steps { counter-reset: st; list-style: none; margin: 8px 0 14px; padding: 0; display: flex; flex-direction: column; gap: 14px; max-width: var(--readw); }
+  ol.steps > li { position: relative; padding-left: 46px; }
+  ol.steps > li::before {
+    counter-increment: st; content: counter(st); position: absolute; left: 0; top: -1px;
+    width: 30px; height: 30px; border-radius: 9px; display: grid; place-items: center;
+    font-family: var(--font-mono); font-weight: 700; font-size: 14px; background: var(--teal); color: #fff;
+  }
+  :root[data-theme="dark"] ol.steps > li::before { color: #06120E; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) ol.steps > li::before { color: #06120E; } }
+
+  ul.plain { margin: 8px 0 14px; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 10px; max-width: var(--readw); }
+  ul.plain > li { position: relative; padding-left: 22px; }
+  ul.plain > li::before { content: ""; position: absolute; left: 4px; top: .68em; width: 6px; height: 6px; border-radius: 50%; background: var(--teal); }
+
+  .note { border-radius: 14px; padding: 15px 18px 15px 46px; position: relative; margin: 18px 0; border: 1px solid; max-width: var(--readw); }
+  .note::before { position: absolute; left: 15px; top: 15px; font-size: 16px; line-height: 1.4; }
+  .note p:last-child { margin-bottom: 0; }
+  .note .lbl { font-weight: 700; }
+  .note.tip { background: var(--teal-wash); border-color: color-mix(in srgb, var(--teal) 30%, var(--line)); }
+  .note.tip::before { content: "💡"; }
+  .note.tip .lbl { color: var(--teal-ink); }
+  .note.warn { background: var(--red-wash); border-color: color-mix(in srgb, var(--red) 30%, var(--line)); }
+  .note.warn::before { content: "⚠️"; }
+  .note.warn .lbl { color: var(--red); }
+  .note.new { background: var(--gold-wash); border-color: color-mix(in srgb, var(--gold) 34%, var(--line)); }
+  .note.new::before { content: "✦"; color: var(--gold); }
+  .note.new .lbl { color: var(--gold); }
+
+  .grid { display: grid; gap: 14px; margin: 16px 0; }
+  @media (min-width: 560px) { .grid.two { grid-template-columns: 1fr 1fr; } }
+  .tile { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 16px 18px; }
+  .tile h4 { margin: 0 0 6px; font-size: 15.5px; font-weight: 700; font-family: var(--font-body); }
+  .tile p { margin: 0; font-size: 15px; color: var(--ink-soft); }
+
+  /* the loop */
+  .loop { display: flex; flex-direction: column; margin: 16px 0 4px; max-width: var(--readw); }
+  .loop-step { position: relative; display: flex; gap: 15px; padding-bottom: 20px; }
+  .loop-step::before { content: ""; position: absolute; left: 15px; top: 34px; bottom: 0; width: 2px; background: var(--line-strong); }
+  .loop-step:last-of-type::before { background: none; border-left: 2px dashed var(--line-strong); }
+  .ls-n { flex: none; width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; position: relative; z-index: 1; background: var(--teal); color: #fff; font-family: var(--font-mono); font-weight: 700; font-size: 14px; }
+  :root[data-theme="dark"] .ls-n { color: #06120E; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .ls-n { color: #06120E; } }
+  .ls-body { padding-top: 3px; }
+  .ls-body b { display: block; font-size: 17px; margin-bottom: 3px; font-family: var(--font-display); }
+  .ls-body p { margin: 0; font-size: 15.5px; color: var(--ink-soft); }
+  .loop-back { display: flex; gap: 15px; align-items: center; }
+  .loop-back .lb-i { flex: none; width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; font-size: 16px; color: var(--teal-ink); border: 2px dashed color-mix(in srgb, var(--teal) 45%, var(--line)); }
+  .loop-back span { font-size: 15px; font-weight: 700; color: var(--teal-ink); }
+
+  /* before / after */
+  .swap { display: grid; gap: 1px; background: var(--line); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; max-width: var(--readw); font-size: 15px; margin: 14px 0; }
+  @media (min-width: 640px) { .swap { grid-template-columns: 1fr 1fr; } }
+  .swap > div { background: var(--surface); padding: 14px 16px; display: flex; flex-direction: column; gap: 4px; line-height: 1.6; }
+  .swap .lab { font-family: var(--font-mono); font-size: 10px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; }
+  .swap .was { color: var(--ink-soft); }
+  .swap .was .lab { color: var(--ink-faint); }
+  .swap .now { background: var(--teal-wash); }
+  .swap .now .lab { color: var(--teal-ink); }
+
+  .formula { font-family: var(--font-mono); font-size: 14px; line-height: 1.9; background: var(--surface-2); border-radius: 10px; padding: 13px 16px; margin: 14px 0; max-width: var(--readw); overflow-x: auto; font-variant-numeric: tabular-nums; }
+  .formula .lbl { color: var(--teal-ink); font-weight: 600; }
+
+  .table-wrap { overflow-x: auto; margin: 16px 0; border: 1px solid var(--line); border-radius: 14px; }
+  table { border-collapse: collapse; width: 100%; font-size: 15px; min-width: 440px; }
+  th, td { text-align: left; padding: 11px 14px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  thead th { font-family: var(--font-mono); font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-faint); background: var(--surface-2); }
+  tbody tr:last-child td { border-bottom: none; }
+  td.k { font-weight: 700; white-space: nowrap; }
+  td.mono, th.mono { font-family: var(--font-mono); white-space: nowrap; }
+  @media (max-width: 619px) {
+    table.stack { min-width: 0; }
+    table.stack thead { display: none; }
+    table.stack, table.stack tbody, table.stack tr, table.stack td { display: block; width: 100%; }
+    table.stack tr { padding: 13px 15px; border-bottom: 1px solid var(--line); }
+    table.stack tr:last-child { border-bottom: none; }
+    table.stack td { border: none; padding: 0; }
+    table.stack td.k { font-size: 16px; white-space: normal; }
+    table.stack td[data-l]::before {
+      content: attr(data-l); display: block; margin: 9px 0 1px;
+      font-family: var(--font-mono); font-size: 10.5px; letter-spacing: .1em;
+      text-transform: uppercase; color: var(--ink-faint);
+    }
+  }
+
+  /* figures */
+  figure { margin: 20px 0 0; max-width: 46em; }
+  .fig-ttl { font-weight: 700; font-size: 16px; margin-bottom: 10px; font-family: var(--font-display); }
+  figcaption { font-size: 15px; color: var(--ink-soft); margin-top: 12px; max-width: var(--readw); }
+  .src { font-family: var(--font-mono); font-size: 11.5px; color: var(--ink-faint); margin-top: 10px; line-height: 1.75; }
+  table.re { border-collapse: separate; border-spacing: 2px; min-width: 340px; font-variant-numeric: tabular-nums; margin: 0; }
+  table.re th { font-family: var(--font-mono); font-size: 10.5px; font-weight: 600; letter-spacing: .08em; color: var(--ink-faint); padding: 3px 8px; text-align: center; border: none; background: none; text-transform: uppercase; }
+  table.re th[scope="row"] { text-align: right; white-space: nowrap; font-size: 12.5px; letter-spacing: 0; text-transform: none; }
+  table.re td { font-family: var(--font-mono); font-size: 14px; font-weight: 500; text-align: center; padding: 9px 6px; border: none; border-radius: 4px; min-width: 62px; cursor: default; }
+  .ramp { display: flex; align-items: center; gap: 9px; margin-top: 13px; font-family: var(--font-mono); font-size: 11px; color: var(--ink-faint); }
+  .ramp i { display: flex; }
+  .ramp i b { width: 24px; height: 9px; }
+  .chart { width: 100%; height: auto; display: block; max-width: 40em; }
+  .chart text { font-family: var(--font-mono); font-size: 11px; fill: var(--ink-faint); }
+  .chart text.val { fill: var(--ink); font-weight: 600; font-size: 12px; }
+  .chart .gl { stroke: var(--line); stroke-width: 1; }
+  .chart .ax { stroke: var(--line-strong); stroke-width: 1; }
+  #tip { position: fixed; z-index: 20; pointer-events: none; opacity: 0; transition: opacity .1s; background: var(--ink); color: var(--ground); font-family: var(--font-mono); font-size: 12px; line-height: 1.6; padding: 6px 10px; border-radius: 6px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  #tip.on { opacity: 1; }
+  .numbers { border-top: 1px solid var(--line); margin-top: 14px; padding-top: 10px; max-width: var(--readw); }
+  .numbers summary { cursor: pointer; list-style: none; font-family: var(--font-mono); font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: var(--teal-ink); }
+  .numbers summary::-webkit-details-marker { display: none; }
+  .numbers summary::after { content: " ▾"; }
+  .numbers[open] summary::after { content: " ▴"; }
+  .numbers table { border-collapse: collapse; font-family: var(--font-mono); font-size: 13px; margin-top: 10px; min-width: 0; font-variant-numeric: tabular-nums; }
+  .numbers th, .numbers td { text-align: right; padding: 4px 16px 4px 0; border: none; color: var(--ink-soft); font-weight: 400; background: none; }
+  .numbers th { color: var(--ink-faint); font-size: 10.5px; letter-spacing: .08em; text-transform: uppercase; }
+
+  /* FAQ */
+  .faq { border: 1px solid var(--line); border-radius: 14px; background: var(--surface); overflow: hidden; margin: 14px 0; max-width: var(--readw); }
+  .faq details { border-bottom: 1px solid var(--line); }
+  .faq details:last-child { border-bottom: none; }
+  .faq summary { cursor: pointer; list-style: none; padding: 15px 18px; font-weight: 700; font-size: 16px; display: flex; gap: 12px; align-items: baseline; }
+  .faq summary::-webkit-details-marker { display: none; }
+  .faq summary .q { font-family: var(--font-mono); color: var(--red); font-size: 13px; flex: none; }
+  .faq summary::after { content: "＋"; margin-left: auto; color: var(--ink-faint); font-family: var(--font-mono); }
+  .faq details[open] summary::after { content: "−"; }
+  .faq .a { padding: 0 18px 16px 45px; color: var(--ink-soft); font-size: 15.5px; }
+  .faq .a p { margin: 0 0 10px; max-width: none; }
+  .faq .a p:last-child { margin: 0; }
+
+  .newtag { font-family: var(--font-mono); font-size: 10px; letter-spacing: .12em; text-transform: uppercase; color: var(--gold); border: 1px solid color-mix(in srgb, var(--gold) 45%, var(--line)); background: var(--gold-wash); padding: 2px 7px; border-radius: 6px; margin-left: 8px; vertical-align: 2px; white-space: nowrap; }
+  .seealso { font-size: 14.5px; color: var(--ink-faint); margin-top: 10px; }
+  .seealso a { color: var(--teal-ink); }
+
+  footer.doc-footer { border-top: 1px solid var(--line); margin-top: 40px; padding: 28px 0 60px; color: var(--ink-faint); font-size: 14px; }
+  footer.doc-footer .brand-mini { font-family: var(--font-mono); letter-spacing: .04em; color: var(--ink-soft); }
+  :where(a, summary, details, td):focus-visible { outline: 2px solid var(--teal); outline-offset: 2px; border-radius: 6px; }
+
+  /* アプリの中で開いたときは、上の帯だけがアプリへ戻る手段になる。
+     iPhoneのアプリは画面のいちばん上から描くので、時計とカメラの穴の分を空ける。
+     長いページなので、どこまで読んでも見えるように貼り付けておく */
+  html { color-scheme: light dark; scroll-padding-top: calc(60px + env(safe-area-inset-top, 0px)); -webkit-text-size-adjust: 100%; }
+  .topbar {
+    position: sticky; top: 0; z-index: 20;
+    display: flex; justify-content: space-between; align-items: center; gap: 16px;
+    padding: env(safe-area-inset-top, 0px) max(20px, env(safe-area-inset-right, 0px)) 0 max(20px, env(safe-area-inset-left, 0px));
+    background: var(--ground); border-bottom: 1px solid var(--line); font-size: 14px;
+  }
+  .topbar a { display: inline-flex; align-items: center; min-height: 44px; color: var(--teal-ink); text-decoration: none; font-weight: 600; }
+  /* 長いボタン名は、スマホの幅で折り返す(折り返さないと、ページごと横にはみ出す) */
+  @media (max-width: 700px) { table.fit { min-width: 0; } table.fit td.k { white-space: normal; min-width: 4.6em; } table.fit th, table.fit td { padding-inline: 9px; } }
+  .kbd.long { white-space: normal; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+  @media (min-width: 940px) { .layout > .toc { top: 66px; max-height: calc(100vh - 86px); } }
+  @media print { .topbar { display: none; } }
+</style>
+</head>
+<body>
+<nav class="topbar" aria-label="Page navigation"><a href="./">← To the app</a><a href="./guide.html" lang="ja">日本語</a></nav>
+
+<div class="hero">
+  <div class="wrap">
+    <div class="eyebrow-top">User Guide</div>
+    <h1 class="wordmark">AI-BASE DIAMOND<span class="wm-sub">Scoring, and what the record tells you</span></h1>
+    <p class="hero-lede">A scorekeeping app for amateur baseball. Tap a game into it, and get back more than a box score — the flow of the game, the shape of your team, and a record that outlasts the people who made it.</p>
+    <p class="hero-meta">Phone, tablet and computer &nbsp;·&nbsp; <span style="white-space:nowrap">Updated 2026-12-24</span></p>
+    <p class="hero-alt"><a href="./guide.html" lang="ja">日本語版 — AI-BASE DIAMOND 使い方ガイド</a></p>
+  </div>
+</div>
+
+<div class="wrap">
+  <details class="toc-mobile" open>
+    <summary>Contents</summary>
+    <nav class="toc" aria-label="Contents (mobile)"><ol id="toc-list-m"></ol></nav>
+  </details>
+
+  <div class="layout">
+    <nav class="toc" aria-label="Contents">
+      <div class="toc-head">Contents</div>
+      <ol id="toc-list"></ol>
+    </nav>
+
+    <main>
+      <section class="doc lead" id="intro">
+        <div class="eyebrow"><span class="tick"></span>Overview</div>
+        <h2 class="h lead-h">Start here</h2>
+        <p class="opening">AI-BASE DIAMOND records baseball games. Tap the buttons, and batting averages and ERA are calculated for you.<span>It runs on a phone, a tablet or a computer, works offline, and needs no account to score a game.</span></p>
+
+        <div class="note new">
+          <p><span class="lbl">It asks you one question: what do you play?</span> <span class="newtag">New</span> Little League or youth, high school, an adult league or college, fastpitch or slow-pitch. One tap sets the innings, the run rule, the pitch limit and the month your season starts. <a class="inline" href="#team">Chapter 3</a> says exactly what each answer sets.</p>
+        </div>
+
+        <h3 class="sub">How the app works</h3>
+        <p>This is not an app with a long feature list. It is <strong>one loop that keeps turning</strong>.</p>
+        <div class="loop">
+          <div class="loop-step">
+            <span class="ls-n">1</span>
+            <div class="ls-body"><b>Score</b>
+              <p>One person keeps the book on a phone. Tapping, mostly. No more work than a paper scorebook (→ <a class="inline" href="#score">Part II</a>).</p></div>
+          </div>
+          <div class="loop-step">
+            <span class="ls-n">2</span>
+            <div class="ls-body"><b>Gain</b>
+              <p>Beyond average and ERA you also keep <strong>the flow of the game, the gap between the two teams, and the quality of contact</strong>. You can score <strong>the opposing team the same way</strong>, which becomes your scouting for the next meeting. No extra buttons (explained below).</p></div>
+          </div>
+          <div class="loop-step">
+            <span class="ls-n">3</span>
+            <div class="ls-body"><b>Spread</b>
+              <p>When the game ends, a newspaper page is written for it. Highlights go out as an image. Families and fans get a link to follow the game live. <strong>Analysis isn't shown to people — it's inside something they want to read</strong> (→ <a class="inline" href="#result">Ch. 12</a>, <a class="inline" href="#cloud">Ch. 15</a>).</p></div>
+          </div>
+          <div class="loop-step">
+            <span class="ls-n">4</span>
+            <div class="ls-body"><b>Pay off</b>
+              <p>Coaches use it for decisions, players find what to work on. And <strong>the scorer's reads become the scorer's own record</strong>. Now there's a reason to keep going (→ <a class="inline" href="#gain-flow">Part V</a>).</p></div>
+          </div>
+          <div class="loop-step">
+            <span class="ls-n">5</span>
+            <div class="ls-body"><b>Sharpen</b>
+              <p>The more you record, the more the measuring stick fits your baseball. Then it passes to the next group (→ <a class="inline" href="#gain-own">Ch. 21</a>).</p></div>
+          </div>
+          <div class="loop-back">
+            <span class="lb-i">↻</span>
+            <span>A sharper record makes the next game more interesting</span>
+          </div>
+        </div>
+
+        <h3 class="sub">More to keep, without more buttons to press</h3>
+        <p>This is where the loop starts. <strong>The moment the scorer's workload goes up, the loop stops turning.</strong> So the new measures are either computed from what you already enter, or optional.</p>
+        <ul class="plain">
+          <li><strong>Game flow</strong> — the scorer does <strong>nothing</strong>. It is computed from the plays already recorded.</li>
+          <li><strong>Gap between the teams</strong> — one choice from five, when you create the game. You can also change it later on the flow screen. Left alone it means "even".</li>
+          <li><strong>Batted-ball direction and depth</strong> — the same single tap as before. Tapping the position chip still works.</li>
+          <li><strong>Contact quality</strong> — one tap per plate appearance, and <strong>optional</strong>. Skip it and it stays unrecorded, out of the denominator.</li>
+          <li><strong>The scorer's read</strong> — press ▲▼ only when you feel it. <strong>Optional</strong>, with no target number of presses.</li>
+        </ul>
+        <div class="note tip">
+          <p><span class="lbl">When in doubt, tap the result and move on.</span> Direction, contact and reads can be added later from the play-by-play. Keeping up with the game comes first.</p>
+        </div>
+
+        <h3 class="sub">What makes it different from other scoring apps</h3>
+        <p>Batting average and ERA are records of <strong>what happened</strong>. Stack up hundreds of them and they still never tell you <strong>what kind of team you are</strong>.</p>
+        <p>Are you strong in close games, or brittle? Which single plate appearance decided it? How far did you push a team far better than you? And the man hitting .200 — is he really not hitting, or is he hitting the ball hard straight at people?</p>
+        <p>Anyone watching the game senses all of that. <strong>The scorebook never had a column for it.</strong> This app does.</p>
+        <div class="note tip">
+          <p><span class="lbl">Recording is not the point. Seeing yourselves is.</span> What becomes visible is collected in <a class="inline" href="#gain-flow">Part V — Insight</a>. It reads better once you know the screens, so if you're in a hurry, start at <a class="inline" href="#start">Chapter 1</a>.</p>
+        </div>
+
+        <h3 class="sub">How to read this guide</h3>
+        <ul class="plain">
+          <li><strong>Parts I–II</strong>&nbsp; Get set up and score a game. This much is enough to keep the book.</li>
+          <li><strong>Parts III–IV</strong>&nbsp; Read the record and run the team. A bit at a time during the season.</li>
+          <li><strong>Part V</strong>&nbsp; What the record shows you. The best part of the app.</li>
+          <li><strong>Part VI</strong>&nbsp; Data, troubleshooting, and what the app cannot do.</li>
+        </ul>
+      </section>
+
+      <div class="part" data-part="Setup: getting to first pitch" data-partno="I">
+      <div class="part-head" id="part-start">
+        <div class="part-kicker"><span class="tick"></span>Part I</div>
+        <h2 class="part-title">Setup: getting to first pitch</h2>
+        <p class="part-lede">From opening the app to recording your first game. This part alone is enough to keep score.</p>
+      </div>
+
+      <section class="doc" id="start">
+        <div class="eyebrow"><span class="tick"></span>Getting Started</div>
+        <h3 class="h">1. Three steps to start</h3>
+        <p>No difficult setup. Just these three.</p>
+        <ol class="steps">
+          <li><strong>Add your players.</strong> <span class="kbd">⚙️ Settings</span> → Players, type a name, <span class="kbd">Add a player</span>. <strong>If you have a roster, <span class="kbd long">📋 Paste a roster to register everyone</span> adds the whole list at once.</strong> Number and bats/throws are optional and editable later.</li>
+          <li><strong>Start a game.</strong> <span class="kbd">🏆 Home</span> → <span class="kbd teal">⚾ Start a New Game</span>. Type the opponent, pick <strong>how to score (Simple or Detailed)</strong>, and you're playing. Home or away can wait if it isn't decided yet (→ <a class="inline" href="#newgame">Ch. 4</a>).</li>
+          <li><strong>Record the plays.</strong> <span class="kbd">⚾ Score</span>, tap the buttons. Stats are compiled for you.</li>
+        </ol>
+        <div class="note new">
+          <p><span class="lbl">You can score the other team too.</span> Not just your own side. Opposing batters and pitchers, and where their batted balls went, all go in on the same screen. Do it and you have scouting for the next meeting — who runs, which pitcher you hit, where to shift (→ <a class="inline" href="#analysis">Ch. 11</a>). <strong>The first few games can be your side only.</strong> Add the rest when you have room, and it accumulates from there.</p>
+        </div>
+        <div class="note tip">
+          <p><span class="lbl">Want to look around first?</span> <span class="kbd long">🎮 Try it with demo data first</span> on the Home tab, or Settings → <span class="kbd">Load demo data</span>, fills the app with 12 fictional players and three finished games, so every screen in this guide has something in it. <span class="kbd">Delete demo data</span> removes it without touching your own records.</p>
+        </div>
+      </section>
+
+      <section class="doc" id="screen">
+        <div class="eyebrow"><span class="tick"></span>Layout</div>
+        <h3 class="h">2. Reading the screens</h3>
+        <p>The header shows your <strong>edition</strong> and <strong>team name</strong>, with <span class="kbd">☀️</span> outdoor mode and <span class="kbd">⚙️</span> Settings at top right. Five tabs sit along the bottom.</p>
+        <div class="grid two">
+          <div class="tile"><h4>🏆 Home</h4><p>Start or resume a game, career record, recent games.</p></div>
+          <div class="tile"><h4>⚾ Score</h4><p>The heart of it. Plate appearances, pitches, runners, substitutions. <strong>Opposing batters and pitchers go in here too.</strong></p></div>
+          <div class="tile"><h4>📋 Lineup</h4><p>Batting order and positions, substitutions, AI lineup suggestion.</p></div>
+          <div class="tile"><h4>📊 Stats</h4><p>Batting, pitching and fielding with leaderboards, matchup history, scouting for both teams, player pages.</p></div>
+          <div class="tile"><h4>🏟️ Results</h4><p>Game report, game flow, AI newspaper, score sheet (print or PDF), highlight sharing, CSV import.</p></div>
+          <div class="tile"><h4>⚙️ Settings</h4><p>Players, team settings, language, AI features, cloud sharing, backup, multiple teams.</p></div>
+        </div>
+        <div class="note tip">
+          <p><span class="lbl">Hard to see in bright sun? Tap ☀️ at top right.</span> The screen turns white, with darker text and bigger buttons (outdoor mode). Tap it again to go back.</p>
+        </div>
+        <div class="note new">
+          <p><span class="lbl">You can change the range being totaled.</span> At the top of the Stats tab, switch between <span class="kbd">All-time</span> / <span class="kbd">Season</span> / <span class="kbd">Game</span>. The same screen, a different span — "just this game" and a multi-year career read the same way.</p>
+        </div>
+      </section>
+
+      <section class="doc" id="team">
+        <div class="eyebrow"><span class="tick"></span>Setup</div>
+        <h3 class="h">3. Team, players, and what to set before the first game</h3>
+        <p>Right after install the team is called <strong>"My Team"</strong>. Start by making it yours. Everything here is under <span class="kbd">⚙️ Settings</span>.</p>
+
+        <h4 class="sub">The first question: what do you play?<span class="newtag">Read first</span></h4>
+        <p>The first time you open the app, the Home tab asks <strong>"What do you play?"</strong> One tap sets the rules your games start with.</p>
+        <div class="table-wrap">
+          <table class="stack">
+            <thead><tr><th>Your answer</th><th>Innings</th><th>Run rule</th><th>Also set</th></tr></thead>
+            <tbody>
+              <tr><td class="k">Little League / youth</td><td data-l="Innings">6</td><td data-l="Run rule">15 runs after 3, 10 after 4</td><td data-l="Also set">85 pitches, with a warning at 75</td></tr>
+              <tr><td class="k">High school</td><td data-l="Innings">7</td><td data-l="Run rule">10 runs after 5</td><td data-l="Also set">—</td></tr>
+              <tr><td class="k">Adult league / college</td><td data-l="Innings">9</td><td data-l="Run rule">None</td><td data-l="Also set">—</td></tr>
+              <tr><td class="k">Fastpitch softball</td><td data-l="Innings">7</td><td data-l="Run rule">12 runs after 3, 10 after 4, 8 after 5</td><td data-l="Also set">Extra innings start with a runner on second</td></tr>
+              <tr><td class="k">Slow-pitch softball</td><td data-l="Innings">7</td><td data-l="Run rule">15 runs after 4, 10 after 5</td><td data-l="Also set">10 fielders, all 10 bat, 60-minute limit</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p><strong>These are starting points, not your league's rulebook.</strong> Innings, run rule, pitch limit and time limit can be changed for any game, and the app remembers the rules you used last.</p>
+        <div class="note new">
+          <p><span class="lbl">It also sets when your season starts.</span> <span class="newtag">New</span> That is January, or September in Australia and New Zealand, where a season runs through the new year. To move it: <span class="kbd">⚙️ Settings</span> → <strong>Season starts in</strong>. Past games are sorted again at once, because the season comes from the date of each game.</p>
+        </div>
+        <div class="note tip">
+          <p><span class="lbl">Using the app in Japan?</span> On a device set to Japan time the question is "How many innings do you play?" instead. Japanese rules apply, the season runs from April to March, and school teams get school years (→ <a class="inline" href="#grade">Ch. 13</a>).</p>
+        </div>
+        <div class="note warn">
+          <p><span class="lbl">One thing looks after itself: ERA.</span> The app scales ERA to the game length you actually play most often, not to a fixed nine. Once one nine-inning game exists you get nine-inning ERA. <strong>Before any games exist it falls back to seven</strong>, so ignore ERA until your first game is in. There is a <span class="kbd">Basis</span> toggle on the Stats tab to force it (→ <a class="inline" href="#stats">Ch. 9</a>).</p>
+        </div>
+
+        <h4 class="sub">Team settings</h4>
+        <ul class="plain">
+          <li><strong>Team name</strong> — appears in the header, and as the masthead of the AI newspaper.</li>
+          <li><strong>Edition</strong> — your answer above picks it. Changing it later is fine; recorded games are untouched (→ <a class="inline" href="#editions">Ch. 24</a>).</li>
+        </ul>
+
+        <h4 class="sub">Adding players</h4>
+        <ol class="steps">
+          <li><strong>Have a roster? Pasting it is the fastest way.</strong><span class="newtag">New</span> <span class="kbd long">📋 Paste a roster to register everyone</span> takes a list copied from a message or a note, one player per line, and registers everyone at once. Uniform numbers are read too.</li>
+          <li><strong>One at a time</strong>: Settings → Players, type a name, <span class="kbd">Add a player</span>.</li>
+          <li><strong>Number and bats/throws are optional.</strong> You can start a game with them blank.</li>
+          <li>Players appear in the roster list. <strong>Edit or delete from the row</strong> at any time.</li>
+        </ol>
+        <div class="note tip">
+          <p><span class="lbl">You don't need a full squad to begin.</span> Fewer than nine is fine, and you can add people mid-season. Positions are worth filling in when you can — without them the app cannot warn you that nobody on the roster covers shortstop, and it will.</p>
+        </div>
+
+        <h4 class="sub">People who don't play</h4>
+        <p>Settings → <strong>Participants</strong> is a separate list from players: managers, supporters, people who only come to the socials. <strong>Attendance is tracked without them ever appearing in a box score.</strong></p>
+        <div class="note warn">
+          <p><span class="lbl">Don't add them as players.</span> A player with zero plate appearances still shows up in the batter list and the leaderboards. Scorers are kept separately for the same reason (→ <a class="inline" href="#gain-scorer">Ch. 20</a>).</p>
+        </div>
+        <div class="note tip">
+          <p><span class="lbl">Photos are optional.</span> If you add them, read <a class="inline" href="#backup">Ch. 22</a> first — photos sync to the cloud alongside names. Without one the app shows the player's initial.</p>
+        </div>
+      </section>
+
+      <section class="doc" id="newgame">
+        <div class="eyebrow"><span class="tick"></span>Kickoff</div>
+        <h3 class="h">4. Starting, pausing and finishing a game</h3>
+        <p><span class="kbd">🏆 Home</span> → <span class="kbd teal">⚾ Start a New Game</span>. It looks like a lot of choices, but <strong>the only one you have to make is how to score</strong>. Type the opponent and leave the rest at their defaults.</p>
+
+        <h4 class="sub">What you set when creating a game</h4>
+        <div class="table-wrap">
+          <table class="stack">
+            <thead><tr><th>Field</th><th>What it does</th><th>Skippable</th></tr></thead>
+            <tbody>
+              <tr><td class="k">How to score</td><td data-l="What it does"><strong>Simple</strong> (the result of each plate appearance and where the ball went) or <strong>Detailed</strong> (every pitch and the count, plus contact quality and depth). Your last choice is remembered (→ <a class="inline" href="#score">Ch. 5</a>)</td><td data-l="Skippable">Pick one</td></tr>
+              <tr><td class="k">Opponent</td><td data-l="What it does">Their team name. If you've played them before, the spelling is matched to what you used then</td><td data-l="Skippable">Can be blank</td></tr>
+              <tr><td class="k">Away / Home</td><td data-l="What it does">Not decided yet? Choose <span class="kbd">Later</span>, <strong>set the lineup now, and tap it once you know</strong></td><td data-l="Skippable">Can wait</td></tr>
+              <tr><td class="k">Season / Tournament</td><td data-l="What it does">Lets you filter stats by competition later</td><td data-l="Skippable">Optional</td></tr>
+              <tr><td class="k">Game rules</td><td data-l="What it does">Innings, mercy rule, pitch limit, time limit. Preset or your own (→ <a class="inline" href="#score">Ch. 5</a>)</td><td data-l="Skippable">"No rule management" is an option</td></tr>
+              <tr><td class="k">Re-entry</td><td data-l="What it does">Whether a player who left may return. Allowed here means no warning either</td><td data-l="Skippable">Has a default</td></tr>
+              <tr><td class="k">Scorer</td><td data-l="What it does">Who keeps the book today. Momentum-tag results accrue to this person (→ <a class="inline" href="#gain-scorer">Ch. 20</a>)</td><td data-l="Skippable">Optional</td></tr>
+              <tr><td class="k">Strength gap</td><td data-l="What it does">"Out of ten, how many do we win?" on a five-step scale (→ <a class="inline" href="#gain-flow">Ch. 18</a>)</td><td data-l="Skippable">Defaults to even</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h4 class="sub">"Who is here today" comes last</h4>
+        <p>If you have registered players, the last screen asks who turned up. The people from your last game are already selected; tap to add or remove, then <strong>"Start with these N"</strong>.</p>
+        <div class="note new">
+          <p><span class="lbl">Leaving absentees out saves you work later.</span> Anyone you deselect <strong>stays out of the auto lineup and the AI suggestion</strong>. You never build an order around people who aren't there. When everyone came, <span class="kbd">Select all</span> does it in one tap.</p>
+        </div>
+        <div class="note new">
+          <p><span class="lbl">No players registered? You can still start.</span> <span class="newtag">New</span> This screen is skipped, and <span class="kbd long">Start without registering players</span> fills the order with placeholder names, "Player 1" to "Player 9". Put in the real names and positions during the game or after it; everything recorded follows the player.</p>
+        </div>
+        <div class="note tip">
+          <p><span class="lbl">You can carry over the opponent's order.</span> Playing the same club again, the lineup you entered last time can be reused. Put real names on their players and the matchup history accumulates across games (→ <a class="inline" href="#analysis">Ch. 11</a>).</p>
+        </div>
+
+        <h4 class="sub">Pausing and resuming</h4>
+        <p>Close the app mid-game and nothing is lost. The Home tab shows <span class="kbd">▶ Back to the game</span>. It survives across days.</p>
+
+        <h4 class="sub">Finishing</h4>
+        <p>Confirm with <span class="kbd">Finish game</span> on the Score tab. The Results tab then has the report, the AI newspaper and the highlights (→ <a class="inline" href="#result">Ch. 12</a>).</p>
+        <div class="note warn">
+          <p><span class="lbl">The game never ends by itself.</span> Regulation reached, mercy rule met, time or pitch limit hit — the app raises a suggestion and stops there. <strong>Whether to finish is always a person's call.</strong> Real games are full of exceptions, and a friendly that keeps going is one of them.</p>
+        </div>
+      </section>
+      </div>
+
+      <div class="part" data-part="Scoring: during the game" data-partno="II">
+      <div class="part-head" id="part-record">
+        <div class="part-kicker"><span class="tick"></span>Part II</div>
+        <h2 class="part-title">Scoring: during the game</h2>
+        <p class="part-lede">What you do in the dugout. Everything here is tapping.</p>
+      </div>
+
+      <section class="doc" id="score">
+        <div class="eyebrow"><span class="tick"></span>Scoring</div>
+        <h3 class="h">5. Score entry</h3>
+        <p>The Score tab shows the batter at the plate and the pitcher for each side. You move the game along by tapping.</p>
+
+        <h4 class="sub">Two ways to score: Simple and Detailed<span class="newtag">New</span></h4>
+        <div class="grid two">
+          <div class="tile"><h4>Simple</h4><p>Just the result of each plate appearance and where the ball went. Two or three taps. For practice games and first-time scorers.</p></div>
+          <div class="tile"><h4>Detailed</h4><p>Every pitch and the count, plus contact quality and depth. For official games.</p></div>
+        </div>
+        <p>Either way you get batting averages and ERA, and <strong>you can switch during the game</strong>. The pitch results and pitch counts in this chapter belong to Detailed.</p>
+        <p><strong>Missed something? Simple keeps going.</strong> <span class="kbd">❓ Unknown (skip)</span> moves past a plate appearance nobody saw, and <span class="kbd long">📝 Just the score this inning</span> takes only the runs for an inning you missed. Fill in the rest later, once you've asked a teammate.</p>
+
+        <h4 class="sub">Pitches and results</h4>
+        <ul class="plain">
+          <li><strong>Choose the pitcher first.</strong> Until you do, the app says so and refuses pitches — a guard against gaps in the record.</li>
+          <li><strong>Pitch results</strong> (strike / ball / foul / swinging strike) raise the count. <strong>The third strike becomes a strikeout and the fourth ball a walk automatically.</strong></li>
+          <li><strong>Result pad</strong>: single, double, triple, home run, out, strikeout, walk, HBP, error, bunt, sacrifice fly, interference.</li>
+          <li><strong>Tapping every pitch is optional.</strong> Confirm a result without it and the app fills in the minimum consistent count — four pitches for a walk, three for a strikeout.</li>
+        </ul>
+        <div class="note tip">
+          <p><span class="lbl">Third strike asks first.</span> A confirmation appears: take the strikeout, or record a dropped third strike and enter the runners. A mis-tap can be undone one pitch at a time.</p>
+        </div>
+
+        <h4 class="sub">Runners — steals, wild pitches, pickoffs, pinch runners</h4>
+        <p><strong>Tap a base on the diamond</strong> and the options for that runner appear. Independent of the plate appearance, any time.</p>
+        <div class="table-wrap">
+          <table class="stack">
+            <thead><tr><th>Option</th><th>What it records</th></tr></thead>
+            <tbody>
+              <tr><td class="k">Stolen Base → 2nd / 3rd / Home</td><td data-l="What it records">Two runners at once is recorded as a <strong>double steal</strong></td></tr>
+              <tr><td class="k">Caught Stealing</td><td data-l="What it records">Feeds the catcher-by-catcher caught-stealing rate</td></tr>
+              <tr><td class="k">Wild Pitch / Passed Ball / Balk</td><td data-l="What it records">All runners advance one</td></tr>
+              <tr><td class="k">Picked Off / pickoff (safe)</td><td data-l="What it records">Accrues as a pitcher-by-pitcher weakness</td></tr>
+              <tr><td class="k">Advance / Score</td><td data-l="What it records">Moving a runner with no plate appearance involved</td></tr>
+              <tr><td class="k">Pinch runner</td><td data-l="What it records">Opens the substitution screen with that runner already selected. Tap who runs, then confirm (→ <a class="inline" href="#order">Ch. 8</a>)</td></tr>
+              <tr><td class="k">Courtesy runner</td><td data-l="What it records">Swaps only the runner on base — <strong>the lineup is unchanged</strong></td></tr>
+              <tr><td class="k">Place / remove runner</td><td data-l="What it records">For fixing the record. You can place a runner on an empty base</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="note new">
+          <p><span class="lbl">A courtesy runner costs you nothing in the order.</span> Used to rest a catcher's or pitcher's legs. Only the runner on base changes; <strong>the player stays in the lineup and bats normally next time up</strong>. It sits next to the pinch-runner button, so take care not to press the wrong one.</p>
+        </div>
+        <div class="note new">
+          <p><span class="lbl">Balks are on the same sheet.</span> Tap the base and press <span class="kbd">Balk (all advance)</span>; all runners advance one, and it accrues as an opposing-battery weakness (→ <a class="inline" href="#analysis">Ch. 11</a>).</p>
+        </div>
+        <div class="note tip">
+          <p><span class="lbl">Whether you press these decides what the scouting can say.</span> Opponent running game and battery weaknesses are built from exactly this input. Skip it and the app treats it as <strong>"not recorded"</strong>, not as "didn't happen" — and prints the sample size on the scouting screen. The same buttons work during the opponent's at-bats.</p>
+        </div>
+
+        <h4 class="sub">One play, two records</h4>
+        <p>A double where the outfielder's throw gets away and the batter takes third is <strong>a hit and an error</strong>. Enter both — that is what the scorebook says. Recording only one leaves your book disagreeing with everyone else's.</p>
+
+        <h4 class="sub">Fielding — fine plays and errors</h4>
+        <ul class="plain">
+          <li><strong>Fine play</strong> — a defensive gem, recorded as it happens, with its own mark distinct from the double-play symbol. <strong>Fine plays are not sub-typed</strong> (there is no settled vocabulary for it).</li>
+          <li><strong>Error</strong> — choosing an error then asks <span class="kbd">Fielding</span> or <span class="kbd">Throwing</span>. A muff and a wild throw mean different things.</li>
+        </ul>
+        <div class="note warn">
+          <p><span class="lbl">With no one assigned to the position, it attaches to nobody.</span> The play is still recorded, but <strong>it accrues to no player's fielding line</strong>. If no name is showing, that's why. Set positions on the Lineup tab (→ <a class="inline" href="#order">Ch. 8</a>).</p>
+        </div>
+        <p>Both are counted per player on the Stats tab (→ <a class="inline" href="#stats">Ch. 9</a>).</p>
+
+        <h4 class="sub">Impossible records are stopped</h4>
+        <p>A result that cannot happen in the current out and runner situation is caught before it is confirmed, with the reason and an alternative. A slip that goes unnoticed corrupts the totals later.</p>
+        <div class="table-wrap">
+          <table class="fit">
+            <thead><tr><th>Stopped</th><th>Reason</th></tr></thead>
+            <tbody>
+              <tr><td class="k">Double play with two out</td><td>The first out ends the inning; there is no second to take</td></tr>
+              <tr><td class="k">Sacrifice with two out</td><td>Sacrifices only exist before the second out (Rule 9.08)</td></tr>
+              <tr><td class="k">Sacrifice with no runners</td><td>Nobody to advance or score</td></tr>
+              <tr><td class="k">Sacrifice fly with no run scored</td><td>A sac fly needs a runner to score</td></tr>
+              <tr><td class="k">Dropped third strike with first occupied, under two out</td><td>The batter may not run (Rule 5.05)</td></tr>
+              <tr><td class="k">Two runners sent to the same base</td><td>The destinations collide</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="note tip">
+          <p><span class="lbl">If it stops, record a plain out.</span> A sacrifice bunt with two out is, for scoring purposes, just an out. Sacrifices <strong>don't count as at-bats</strong>, so entering one wrongly changes the denominator of the batting average too.</p>
+        </div>
+
+        <h4 class="sub">Pitching changes and pitch counts</h4>
+        <ul class="plain">
+          <li><strong>Changing the pitcher</strong><span class="newtag">New</span> — <span class="kbd">Change</span> next to the pitcher's name → who pitches next → <span class="kbd teal">Confirm</span>. The app keeps the batting order and the positions in step (→ <a class="inline" href="#order">Ch. 8</a>).</li>
+          <li><strong>Changing the defense</strong><span class="newtag">New</span> — while you are in the field, <span class="kbd">🔁 Defense</span> sits right beside it. It opens the same screen: tap the two players who change places (→ <a class="inline" href="#order">Ch. 8</a>).</li>
+          <li><strong>Pitch counts are per pitcher.</strong> Every pitch result adds to whoever is on the mound. A new pitcher starts from zero.</li>
+          <li><strong>Pitch-limit warning</strong> — as the limit approaches you get a named warning. <strong>Nobody is removed automatically.</strong> Who pitches is the manager's decision.</li>
+          <li><strong>Opposing pitching changes are recorded too</strong>, which splits their line by pitcher in the matchup history (→ <a class="inline" href="#analysis">Ch. 11</a>).</li>
+        </ul>
+        <div class="note tip">
+          <p><span class="lbl">Runs across a change are attributed correctly.</span> When a runner left by the previous pitcher scores after the change, the confirmation asks <strong>which pitcher the run belongs to</strong>. Earned versus unearned is decided on the same screen.</p>
+        </div>
+
+        <h4 class="sub">Earned and unearned</h4>
+        <p>When a run scores you choose <strong>earned / unearned (error involved)</strong>. Counting an error-assisted run as earned puts ERA off by that run.</p>
+
+        <h4 class="sub">Recording the opposing team</h4>
+        <ul class="plain">
+          <li>Opposing batters are held as letters <strong>A, B, C…</strong> — fast to enter, and no personal data about other teams.</li>
+          <li><strong>Their pinch hitter is two taps.</strong><span class="newtag">New</span> <span class="kbd">Sub</span> next to their batter → <span class="kbd teal">A new player comes in</span>. Add the name if you know it, now or later. <span class="kbd">Change</span> next to their pitcher does the same for a reliever.</li>
+          <li><strong>Add real names and they resolve retroactively.</strong> Names are stored separately and substituted at display time, so adding one later also fixes every log entry already written.</li>
+          <li><strong>Their batted-ball direction, depth and contact go in too.</strong> That is what becomes your scouting (→ <a class="inline" href="#analysis">Ch. 11</a>).</li>
+          <li>Half-innings change automatically, and there is a manual override.</li>
+        </ul>
+
+        <h4 class="sub">Game rules</h4>
+        <p>Per game you can set <strong>innings, mercy rule, pitch limit and time limit</strong>. Warnings appear as you approach or reach them; <strong>the game never ends by itself</strong>. There are presets for Little League, travel ball, high school, adult leagues, and fastpitch and slow-pitch softball. They are starting points — adjust them to your league's rules.</p>
+
+        <h4 class="sub">When the rules change mid-game<span class="newtag">New</span></h4>
+        <p>A player leaves and you're down to eight. Extra innings start with runners on. You switch to a continuous batting order. <strong>All of these can be changed during the game.</strong></p>
+        <div class="note new">
+          <p><span class="lbl">You say which inning it applies from.</span> A changed rule <strong>applies from the inning you pick and leaves earlier innings alone</strong>. <strong>Innings already played can be picked too</strong> — so "we lost a player in the 6th but never said so" can be fixed after the fact.</p>
+        </div>
+        <ul class="plain">
+          <li><strong>Fielders</strong> — below nine, the empty-position warnings stop. No more being told shortstop is open when you are deliberately playing eight. To skip the batting spot of a player who left, use the substitution screen (→ <a class="inline" href="#order">Ch. 8</a>).</li>
+          <li><strong>Everyone bats</strong> — a continuous batting order. Batters who don't field are treated as normal.</li>
+          <li><strong>Tiebreak</strong> — this one is set by <strong>which inning it starts in</strong>, not when you declared it. Innings that begin with runners placed are also left out of the flow calculation, because the base-out state means something different.</li>
+        </ul>
+
+        <h4 class="sub">"Other — Unclear Play" (AI conversion)</h4>
+        <p>For a play you can't classify, write what happened in plain words. AI turns it into candidate scoring entries and you confirm. Without an AI key it falls back to a simple keyword guess.</p>
+        <div class="note new">
+          <p><span class="lbl">Undo.</span> Plate appearances, pitches, runner events and substitutions can all be undone. Delete something by mistake and an <strong>Undo</strong> appears at the bottom of the screen for a few seconds.</p>
+        </div>
+      </section>
+
+      <section class="doc" id="batted">
+        <div class="eyebrow"><span class="tick"></span>Batted Ball</div>
+        <h3 class="h">6. Batted ball — direction, depth, contact</h3>
+        <p>Where it went, how deep, and what kind of contact — a few taps per plate appearance. Recording only the fielder's position makes a bloop to right and a gapper to right-center the same thing.</p>
+
+        <h4 class="sub">Tap anywhere on the field</h4>
+        <ul class="plain">
+          <li><strong>Anywhere on the grass works</strong>, not just the position chips. Where you press is where the ball landed.</li>
+          <li><strong>Slide your finger to adjust.</strong> It commits where you lift.</li>
+          <li><strong>The position chips are still there</strong> as a shortcut when you're in a hurry.</li>
+        </ul>
+
+        <h4 class="sub">Depth is six named bands</h4>
+        <p>Distance from home is held as a ratio of the distance to the fence, and shown as a word. A scale stands at the left of the diagram and <strong>the band you're in lights up</strong>.</p>
+        <div class="table-wrap">
+          <table class="fit">
+            <thead><tr><th>Band</th><th>Meaning</th></tr></thead>
+            <tbody>
+              <tr><td class="k">Over the fence</td><td>Gone. There is a place to press for a home run</td></tr>
+              <tr><td class="k">Track</td><td>Carried to the warning track</td></tr>
+              <tr><td class="k">Deep</td><td>Over the outfielders' heads</td></tr>
+              <tr><td class="k">Normal</td><td>About where the outfielders stand</td></tr>
+              <tr><td class="k">Shallow</td><td>Dropping in front of the outfield</td></tr>
+              <tr><td class="k">Infield</td><td>Inside the dirt</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="note tip">
+          <p><span class="lbl">No feet, no exit velocity.</span> Putting "278 ft" on an eyeball estimate from the bench makes it look measured. Words are the honest record of what someone saw.</p>
+        </div>
+
+        <h4 class="sub">Foul flies can be recorded<span class="newtag">New</span></h4>
+        <p>Foul ground is tappable, but <strong>only for outs, errors and sacrifice flies</strong>. There is no such thing as a foul hit, and a foul bunt is a strike rather than a sacrifice. When a result allows it, the foul side brightens and is labelled.</p>
+        <div class="note tip">
+          <p><span class="lbl">Fouls are kept out of the spray chart.</span> They fall outside the wedge, and pull/oppo rates are <strong>rates over fair balls</strong>. They aren't discarded silently, though — the count is printed under the chart.</p>
+        </div>
+
+        <h4 class="sub">Contact quality (hard-hit)</h4>
+        <p>A jam-shot infield single and a scorched liner are not the same "hit". One press from a 3×3 of trajectory × strength records it in the words people actually say.</p>
+        <div class="table-wrap">
+          <table class="fit">
+            <thead><tr><th></th><th>Soft</th><th>Medium</th><th>Hard</th></tr></thead>
+            <tbody>
+              <tr><td class="k">Ground</td><td>Weak grounder</td><td>Grounder</td><td><strong>Hard grounder</strong></td></tr>
+              <tr><td class="k">Liner</td><td>Jammed</td><td>Liner</td><td><strong>Hard liner</strong></td></tr>
+              <tr><td class="k">Fly</td><td>Bloop</td><td>Fly</td><td><strong>Deep fly</strong></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>The right-hand column counts as <strong>hard-hit</strong>, and the Stats tab carries a <strong>Hard-Hit%</strong>. Batting average swings on luck; hard-hit rate reflects how well you are actually striking the ball.</p>
+        <div class="note new">
+          <p><span class="lbl">You may skip it, and a blank stays blank.</span> Contact is optional. Leave it and it stays <strong>unrecorded and out of the hard-hit denominator</strong> — counting unpressed plate appearances as "medium" would make the rate a lie within a week. The chart always prints how many of your plate appearances have contact recorded.</p>
+        </div>
+
+        <h4 class="sub">Editable afterwards</h4>
+        <p>Open a plate appearance from the game log and direction, depth and contact come back on <strong>the same pad you entered them on</strong>.</p>
+      </section>
+
+      <section class="doc" id="voice">
+        <div class="eyebrow"><span class="tick"></span>Voice</div>
+        <h3 class="h">7. Why there is no voice input</h3>
+        <p><strong>Everything is recorded by tapping.</strong> An earlier version could take spoken play-by-play in Japanese. We took it out.</p>
+        <ul class="plain">
+          <li><strong>A ballpark is a hard place to listen.</strong> Cheers, the umpire and the talk on the bench got mixed in, and fixing a misheard play took longer than tapping it.</li>
+          <li><strong>The app never asks for your microphone</strong>, and nobody's voice is sent anywhere.</li>
+          <li><strong>We made the taps faster instead.</strong> Pinch hitters, pinch runners, pitching changes and defensive switches now share one screen (→ <a class="inline" href="#order">Ch. 8</a>).</li>
+        </ul>
+        <div class="note tip">
+          <p><span class="lbl">Rather describe a play in words?</span> Write it under "Other — Unclear Play" on the Score tab and turn it into a scoring entry later (→ <a class="inline" href="#score">Ch. 5</a>).</p>
+        </div>
+      </section>
+
+      <section class="doc" id="order">
+        <div class="eyebrow"><span class="tick"></span>Lineup</div>
+        <h3 class="h">8. Lineup and substitutions</h3>
+        <p>The <span class="kbd">📋 Lineup</span> tab sets the batting order and the fielding positions. Substitutions during the game open from the Score tab or the Lineup tab, and <strong>both lead to the same screen</strong>.</p>
+
+        <h4 class="sub">Building the lineup</h4>
+        <p>Three steps, with your progress shown along the top: <strong>Select → Order → Positions</strong>.</p>
+        <ol class="steps">
+          <li><strong>Select</strong> — <strong>the order you tap becomes the batting order.</strong> Tapping 1 through 9 in sequence is the fastest way through.</li>
+          <li><strong>Order</strong> — drag the <span class="kbd">≡</span> on the right, or use <span class="kbd">▲▼</span> to swap.</li>
+          <li><strong>Positions</strong> — tap a position to choose who plays it. Tap a filled spot to swap or change.</li>
+        </ol>
+        <div class="note tip">
+          <p><span class="lbl">Four shortcuts.</span></p>
+          <p><span class="kbd long">📋 Paste a roster to set the lineup</span> — paste the order from a message, just as it was sent. "1 Santos (SS)" is read as batting first, at shortstop.</p>
+          <p><span class="kbd">Reference a past lineup</span> — brings back the order from an earlier game. <strong>If yours barely changes, this is the fastest.</strong></p>
+          <p><span class="kbd long">Pick first 9 by registration</span> — fills it in one go.</p>
+          <p><span class="kbd">Select all (bat-only)</span> — everyone bats, including players who don't field, up to 20.</p>
+        </div>
+        <ul class="plain">
+          <li><strong>DH rule</strong> — the DH bats and the pitcher doesn't. Choose the starting pitcher by tapping P on the position diagram. A starter who also hits can be the DH too, and goes on batting after leaving the mound (the "Ohtani rule").</li>
+          <li><strong>Adjustable later</strong> — change a position on its row, reorder with <span class="kbd">▲▼</span>, or press <span class="kbd">↻ Rebuild</span> to start over.</li>
+          <li><span class="kbd">🤖 AI Suggest</span> — an "AI head coach" proposes an order (Amateur &amp; Club edition, with an AI key set).</li>
+        </ul>
+
+        <h4 class="sub" id="sub-board">Substitutions: tap the two players who change places<span class="newtag">New</span></h4>
+        <p>Pinch hitter, pinch runner, new pitcher, defensive switch: <strong>it is always the same move</strong>. Tap two players, in either order, and they swap.</p>
+        <ol class="steps">
+          <li><strong>Open it.</strong> <span class="kbd">Sub</span> next to your batter, <span class="kbd">Change</span> next to your pitcher, <span class="kbd">🔁 Defense</span> while you are in the field, or <span class="kbd">🔁 Substitutions</span> on the Lineup tab. They all open the same screen.</li>
+          <li><strong>Tap two players.</strong> On the diagram, in the batting order or on the bench, wherever they are. Keep tapping to make several changes in one go.</li>
+          <li><strong>Read the sentence at the bottom, then <span class="kbd teal">Confirm</span>.</strong> It says what you would <strong>tell the umpire</strong>: "Now batting for Castillo in the 9 spot: Navarro." If the sentence is right, the record is right.</li>
+        </ol>
+        <div class="note new">
+          <p><span class="lbl">A pinch hitter or a new pitcher takes three taps.</span> Open → who comes in → <span class="kbd teal">Confirm</span>. The player who is leaving is already selected when the screen opens.</p>
+        </div>
+        <div class="table-wrap">
+          <table class="stack">
+            <thead><tr><th>The two you tap</th><th>What happens</th></tr></thead>
+            <tbody>
+              <tr><td class="k">A player in the order + one on the bench</td><td data-l="What happens">A substitution. At the plate it is a <strong>pinch hitter</strong>, on base a <strong>pinch runner</strong>. They take over the batting spot and the position</td></tr>
+              <tr><td class="k">The pitcher + one on the bench</td><td data-l="What happens">A <strong>pitching change</strong></td></tr>
+              <tr><td class="k">Two fielders</td><td data-l="What happens">They trade positions. The batting order stays as it is</td></tr>
+              <tr><td class="k">An open position + a player</td><td data-l="What happens">That player goes there</td></tr>
+              <tr><td class="k">The pitcher + a player in the order (with a DH)</td><td data-l="What happens"><strong>The DH ends.</strong> The pitcher bats from then on</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <ul class="plain">
+          <li><strong>Marks show who can play where.</strong> ◎ is a player's usual position, ○ means they can play there, △ means out of position.</li>
+          <li><strong>A wrong tap is easy to take back.</strong> <span class="kbd">Undo one</span> before you confirm. After you confirm, <span class="kbd">Undo</span> in the message that appears takes the whole change back.</li>
+          <li><strong>You can show it to the umpire.</strong> <span class="kbd">Show the umpire</span> in the same message puts the change on the screen in large type.</li>
+          <li><strong>Nobody to come in?</strong> Tap the player who is leaving, then <span class="kbd">No replacement (skip)</span>. The game goes on without that spot, and the player can return later. <strong>If your league counts the empty spot as an out, don't skip it</strong>; record an out each time it comes up.</li>
+          <li><strong>Someone who isn't on the roster?</strong> <span class="kbd">+ Not on the roster</span> takes a name on the spot and puts them in.</li>
+          <li><strong>Nobody can hold two spots</strong>, and if a position is open or doubled up, the screen says so before you confirm.</li>
+        </ul>
+
+        <h4 class="sub">Your defense, checked every time you take the field<span class="newtag">New</span></h4>
+        <p>When your side goes out to the field, the current positions appear on a diagram. If they are right, <span class="kbd teal">✓ Defense is OK</span>. If not, <span class="kbd">🔁 Change positions</span>. <strong>After an inning with a pinch hitter or a pinch runner, the screen for placing them opens by itself</strong>, so nobody goes out without a position.</p>
+        <div class="note tip">
+          <p><span class="lbl">Don't want it every inning?</span> <span class="kbd">⚙️ Settings</span> → "Check positions when taking the field" turns it off. The screen after a pinch hitter or runner still opens.</p>
+        </div>
+
+        <h4 class="sub">Re-entry</h4>
+        <p>Returning a player who has left raises a caution, but <strong>is not blocked</strong> — plenty of amateur and youth competitions allow it. Allow re-entry when you create the game and the caution disappears too (→ <a class="inline" href="#newgame">Ch. 4</a>).</p>
+
+        <h4 class="sub">When the order was wrong from the start<span class="newtag">New</span></h4>
+        <p>"Seven and eight were swapped and we're already in the third." Not a substitution — the order itself was entered wrong. Use <span class="kbd long">Fix the batting order (if it was set up wrong)</span> on the Lineup tab. Swapping the names alone doesn't fix it, because the plate appearances already recorded are attached to the names that were on screen.</p>
+        <ul class="plain">
+          <li>The swap also <strong>reassigns the plate appearances already recorded</strong> to the correct players. You are told how many records will move before it runs.</li>
+          <li><strong>Only adjacent slots</strong> can be swapped. Repeat to move further.</li>
+          <li>Only <strong>those two players'</strong> appearances move. A pinch hitter who came in between stays put.</li>
+          <li>Fielding positions follow the player — only the batting order changes.</li>
+        </ul>
+        <div class="note tip"><p><span class="lbl">Viewers cannot edit.</span> For someone who joined as a viewer, the lineup is read-only (→ <a class="inline" href="#cloud">Ch. 15</a>).</p></div>
+      </section>
+      </div>
+
+      <div class="part" data-part="Analysis: after the game" data-partno="III">
+      <div class="part-head" id="part-read">
+        <div class="part-kicker"><span class="tick"></span>Part III</div>
+        <h2 class="part-title">Analysis: after the game</h2>
+        <p class="part-lede">Reading the record, scouting both teams, and getting it out to everyone.</p>
+      </div>
+
+      <section class="doc" id="stats">
+        <div class="eyebrow"><span class="tick"></span>Stats</div>
+        <h3 class="h">9. Stats and leaderboards</h3>
+        <p><strong>Batting, pitching and fielding</strong> are compiled automatically, with per-metric <strong>leaderboards</strong> and batting/pitching titles (ties shown in full).</p>
+
+        <h4 class="sub">Definitions</h4>
+        <p>Most are the definitions you know. <strong>Two differ from MLB</strong> and are marked below.</p>
+        <div class="formula">
+          <span class="lbl">AVG</span> = H ÷ AB<br>
+          <span class="lbl">OBP</span> = (H + BB + HBP) ÷ (AB + BB + HBP + SF)<br>
+          <span class="lbl">SLG</span> = TB ÷ AB &nbsp;&nbsp; <span class="lbl">OPS</span> = OBP + SLG<br>
+          <span class="lbl">RISP</span> = H ÷ AB <em>(only PAs that began with a runner on 2nd or 3rd)</em><br>
+          <span class="lbl">P/PA</span> = pitches seen ÷ plate appearances
+        </div>
+        <ul class="plain">
+          <li><strong>Productive out rate</strong> — of outs made with runners on (strikeouts excluded), the share that advanced or scored a runner.</li>
+          <li><strong>Clutch hits</strong> — a <strong>count, not a rate</strong>: hits that opened the scoring, tied it, took the lead back, or broke a tie. Judged from the margin at the <em>start</em> of the plate appearance against the RBI produced, so a hit with no RBI is never clutch.</li>
+          <li><strong>First-pitch hit rate</strong> — hits ÷ plate appearances decided on the first pitch.</li>
+          <li><strong>Hard-Hit%</strong> — appears once you record contact quality (→ <a class="inline" href="#batted">Ch. 6</a>).</li>
+        </ul>
+        <div class="note warn">
+          <p><span class="lbl">ERA is scaled to the innings you actually play, not fixed at nine.</span> The app uses the most common game length across your recorded games. Nine-inning teams get nine-inning ERA <strong>once games exist</strong>; with none recorded it falls back to seven. The <span class="kbd">Basis</span> toggle sets it by hand.</p>
+          <p><span class="lbl">WHIP here includes hit batters:</span> <code>(H + BB + HBP) ÷ IP</code>. The MLB definition counts walks only, so this reads slightly higher than a figure computed elsewhere.</p>
+        </div>
+        <p>Innings are stored as outs and shown conventionally — <code>4.2</code> is four and two-thirds. Wins, saves and holds are awarded by you, not inferred.</p>
+
+        <h4 class="sub">Fielding</h4>
+        <p>Fine plays and errors, counted per player, sorted by fine plays then by fewest errors. Deliberately nothing more — see <a class="inline" href="#limits">Ch. 25</a>.</p>
+
+        <h4 class="sub">Contribution (WPA / RE24)</h4>
+        <p>Average and RBI both throw the situation away: a single with two out in a tie game in the ninth counts the same as one in a blowout. Two measures keep it — <strong>WPA</strong>, how much each plate appearance moved your win probability, and <strong>RE24</strong>, the same idea measured in expected runs.</p>
+
+        <h4 class="sub">Spray chart</h4>
+        <p>Tap a player's name for their page and their batted-ball distribution.</p>
+        <ul class="plain">
+          <li><span class="kbd">Every ball</span> — one ball, one dot. Color and size grow from single to home run, and both scale down automatically as the count rises so it never turns into a blob.</li>
+          <li><span class="kbd">Zones</span> — 5 angles × 3 depths with <strong>shading plus the actual count</strong>. Shading alone invites impressions, so the numbers are there too.</li>
+          <li><strong>Filters</strong> — all / hits / grounders / air balls / <strong>hard-hit</strong>. Only options with data appear.</li>
+          <li><strong>Pull / center / oppo</strong> rates sit underneath, handed correctly for left-handed batters.</li>
+        </ul>
+        <div class="note tip">
+          <p><span class="lbl">Older records sit on the same chart.</span> Plate appearances entered before landing spots were recorded are placed from the fielding position instead, and the caption says how many of the balls have a real landing spot.</p>
+        </div>
+
+        <h4 class="sub">Estimated salary, just for fun<span class="newtag">New</span></h4>
+        <p>At the bottom of the Stats tab, <span class="kbd long">💰 Team salary ranking (estimated)</span> turns the record into a "salary" for everyone: batting, pitching, innings played, chances in the field, fine plays, and the cheer coins sent by fans on the watch page. Players who field all game do well even when they aren't hitting. Open it to see the formula and to change the top salary. <strong>It is a game between teammates, not a model of real contracts.</strong></p>
+      </section>
+
+      <section class="doc" id="flow">
+        <div class="eyebrow"><span class="tick"></span>Game Flow</div>
+        <h3 class="h">10. Turning the flow of the game into numbers</h3>
+        <p>Everyone says baseball is a game of momentum, and no scorebook has a number for it. <strong>This part supplies one, and asks for no extra input.</strong> Open it from the Results tab.</p>
+
+        <h4 class="sub">Run expectancy — built from your own games</h4>
+        <p>For each of the 24 base-out states, how many runs score on average from there to the end of the inning. The app builds it <strong>from your games</strong>, opposing half-innings included. States you haven't seen often are pulled toward a baseline, and <strong>the sample count is always on screen</strong> so you can see how much is yours and how much is still borrowed.</p>
+        <div class="note tip">
+          <p><span class="lbl">Where the baseline comes from.</span> The starting table is Japanese professional baseball; the School Club editions start from a Kōshien study. Full sourcing, the actual 24-state table, and how fast it becomes yours are in <a class="inline" href="#gain-own">Ch. 21</a>.</p>
+        </div>
+
+        <h4 class="sub">The chart is win probability</h4>
+        <p>Drawn from <strong>win probability</strong>, not run expectancy. Run expectancy always drifts down across an inning as outs accumulate, so a chart built on it would show the team batting first as ahead in a scoreless game.</p>
+        <p>Two lines summarize a game: the <strong>biggest single-PA swing</strong> in each direction, and the <strong>lowest point</strong> you came back from. Walk-offs count toward the swing. The lowest point ignores plate appearances that decided the game — otherwise every loss reports its low as the final out, which says nothing.</p>
+
+        <h4 class="sub">Momentum tags — pressed when the scorer feels it</h4>
+        <p>Press ▲ or ▼ on the scoring screen when momentum feels like it has turned. <strong>There is no target number of presses.</strong></p>
+        <p>What makes it more than a diary is that the presses are marked. <strong>The test is order, not agreement.</strong> Pressing right after a bases-clearing double is easy and worth nothing — it only describes what already happened. A press counts as a read only when it comes <em>before</em> the move.</p>
+        <div class="table-wrap">
+          <table class="fit">
+            <thead><tr><th>Verdict</th><th>Condition</th></tr></thead>
+            <tbody>
+              <tr><td class="k">Read</td><td>Win probability moved that way by a meaningful margin within the next five plate appearances</td></tr>
+              <tr><td class="k">Reaction</td><td>It had already moved that way within the previous three</td></tr>
+              <tr><td class="k">Miss</td><td>Neither</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>Two figures come out, chained so it's obvious which to read first:</p>
+        <div class="formula">Pressed <strong>11</strong> &nbsp;→&nbsp; read before the move <strong>3</strong> &nbsp;→&nbsp; average swing when read <strong>31%</strong></div>
+        <p class="seealso">Figures are an example. Each tag is stamped with whoever was keeping the book, so this accrues to the scorer (→ <a class="inline" href="#gain-scorer">Ch. 20</a>).</p>
+      </section>
+
+      <section class="doc" id="analysis">
+        <div class="eyebrow"><span class="tick"></span>Scouting</div>
+        <h3 class="h">11. Scouting — the opponent and yourselves</h3>
+        <p>Once records accumulate, the Stats tab carries <strong>team-level scouting</strong>. Every card has a <span class="kbd">Them</span> / <span class="kbd">Us</span> toggle — <strong>the same eye you read them with, turned on yourselves</strong>.</p>
+
+        <h4 class="sub">Matchup history</h4>
+        <p><strong>Your batters × their pitchers</strong> and <strong>your pitchers × their batters</strong>, stacked across games. "We hit that pitcher" and "that batter hits us" become numbers. Club-by-club career records (games, W-L, runs for and against) too.</p>
+        <div class="note tip">
+          <p><span class="lbl">Put names on their players and it connects.</span> Opponents are recorded per game as letters, and only named players accumulate across games. <strong>Adding a name later reaches back through past games.</strong> Enter them from the Results tab.</p>
+        </div>
+
+        <h4 class="sub">Running game</h4>
+        <ul class="plain">
+          <li><strong>Stolen-base success rate</strong>, <strong>sacrifices</strong>, <strong>first-pitch swing</strong> rates.</li>
+          <li><strong>When they move</strong> — bunts by base-out situation.</li>
+          <li><strong>Who runs</strong>, with success rates.</li>
+        </ul>
+
+        <h4 class="sub">Battery</h4>
+        <ul class="plain">
+          <li><strong>Caught-stealing rate by catcher</strong> — down to "you can run on this one".</li>
+          <li><strong>By pitcher</strong> — wild pitches, passed balls, pickoffs, balks.</li>
+        </ul>
+        <div class="note new">
+          <p><span class="lbl">Zero and "not recorded" are always kept apart.</span> Wild pitches and passed balls are easy to miss on entry, so a zero doesn't prove it never happened. Every card therefore prints its sample — <strong>"base-running is recorded in 4 of 9 games"</strong> — so nobody reads a number without knowing what's behind it.</p>
+        </div>
+
+        <h4 class="sub">Their batters, one at a time</h4>
+        <p>Tap an opposing batter for their <strong>spray chart</strong>, <strong>pull rate</strong> ("pulls 68% — worth shifting that way"), <strong>batted-ball type</strong>, <strong>base running</strong>, and their line <strong>against each of your pitchers</strong>.</p>
+        <div class="note warn">
+          <p><span class="lbl">This is your record of them, not theirs.</span> You don't see their other games, so the sample is limited, and only plate appearances where direction was recorded are counted.</p>
+        </div>
+      </section>
+
+      <section class="doc" id="result">
+        <div class="eyebrow"><span class="tick"></span>Reports</div>
+        <h3 class="h">12. Results and reports</h3>
+        <p>Pick a game on the Results tab for a report covering <strong>the play-by-play, pitching, MVP and the moments that mattered</strong>. Everything else is exported from here.</p>
+
+        <h4 class="sub">📰 AI newspaper</h4>
+        <ul class="plain">
+          <li><span class="kbd">📰 Create AI sports paper</span> writes a sports page for the game, with your team name in the masthead.</li>
+          <li>A logo top right, the <strong>line score</strong> under the headline (only innings actually played), then a photo with the text wrapping around it.</li>
+          <li>Layout switches for landscape or portrait photos. A <strong>review and edit</strong> screen follows, so you can fix the headline or the copy.</li>
+          <li>In English it writes English.</li>
+        </ul>
+
+        <h4 class="sub">Other exports</h4>
+        <ul class="plain">
+          <li><span class="kbd long">📋 Open &amp; edit score sheet</span><span class="newtag">New</span> — every plate appearance for both teams, laid out like a paper scorebook. <strong>Tap a square to fix that plate appearance.</strong> Print and PDF are here too.</li>
+          <li><strong>Highlights</strong> — <span class="kbd">🖼 Share image</span> / <span class="kbd">📤 Share text</span>. The decisive hit, MVP and turning points are pulled out for you.</li>
+          <li><strong>Game details</strong> — date, opponent and competition are editable afterwards; games can be deleted.</li>
+          <li><span class="kbd long">📄 Import past games via CSV</span> — bring in paper scorebooks or another app through a template. Stats export as CSV with English column headers.</li>
+        </ul>
+        <div class="note tip">
+          <p><span class="lbl">Scoresheet marks.</span> Standard abbreviations, prefixed by the fielding position: <code>SS GO</code> is a ground out to short, <code>LF 2B</code> a double to left. On the box score a substitute's line joins appearances with a dash — <code>PH-CF</code> is pinch hit then center field. The live strip above the count on the scoring screen uses the same marks in the same colors, so anyone watching reads exactly what the scorer is writing.</p>
+        </div>
+      </section>
+      </div>
+
+      <div class="part" data-part="Operations: members, sharing, settings" data-partno="IV">
+      <div class="part-head" id="part-setup">
+        <div class="part-kicker"><span class="tick"></span>Part IV</div>
+        <h2 class="part-title">Operations: members, sharing, settings</h2>
+        <p class="part-lede">What lives in the Settings tab. Decide it once and you rarely touch it again.</p>
+      </div>
+
+      <section class="doc" id="grade">
+        <div class="eyebrow"><span class="tick"></span>New Season</div>
+        <h3 class="h">13. Closing a season</h3>
+        <p>When a season is over, the Home tab says so and offers <span class="kbd">Close the season</span>. It is two steps.</p>
+        <ol class="steps">
+          <li><strong>Who has left?</strong> Pick the players who won't be back. Anyone who didn't play a game that season is listed on their own, so they are easy to find. Pick nobody and everyone stays.</li>
+          <li><strong>Export and keep a copy.</strong> A complete file, a spreadsheet, or both. Exporting removes nothing from your device.</li>
+        </ol>
+        <ul class="plain">
+          <li><strong>Their records stay.</strong> A player who has left drops off the front of the roster and out of the lineup picker, and still counts in the career totals. You can bring them back from the roster at any time.</li>
+          <li><strong>The month a season starts</strong> is yours to choose: <span class="kbd">⚙️ Settings</span> → Season starts in (→ <a class="inline" href="#team">Ch. 3</a>).</li>
+        </ul>
+        <div class="note tip">
+          <p><span class="lbl">School years are for teams in Japan.</span> There, the School Club and Youth editions also hold each player's school year. It is stored as the year of entry, so grades move up on their own, and the final-year players are already selected when you close the season. The grades are the Japanese ones, so teams elsewhere don't see them.</p>
+        </div>
+      </section>
+
+      <section class="doc" id="ai">
+        <div class="eyebrow"><span class="tick"></span>AI</div>
+        <h3 class="h">14. AI features (Gemini)</h3>
+        <p>Six features use AI. <strong>One Gemini key turns on all six.</strong> Without a key <strong>the whole app still works</strong> — only the AI parts fall back to on-device processing, and the app tells you when they have.</p>
+
+        <h4 class="sub">Adding a key</h4>
+        <ol class="steps">
+          <li>Sign in to Google AI Studio (aistudio.google.com) with a Google account.</li>
+          <li>"Get API key" → "Create API key". You may be asked to create a project first; any name works.</li>
+          <li>Copy the key into the Gemini API Key field in Settings (under "More settings").</li>
+        </ol>
+        <div class="grid two">
+          <div class="tile"><h4>💰 Free to use</h4><p>Unless you attach Cloud Billing, you stay inside the free tier. No card required.</p></div>
+          <div class="tile"><h4>🔒 Stored on this device only</h4><p>Even with cloud sync on, the key is never sent to other devices or to our servers.</p></div>
+        </div>
+
+        <h4 class="sub">The six, and what happens without a key</h4>
+        <div class="table-wrap">
+          <table class="stack">
+            <thead><tr><th>Feature</th><th>Where it is</th><th>Without a key</th></tr></thead>
+            <tbody>
+              <tr><td class="k">📇 AI player profile</td><td data-l="Where it is">Stats → player page → 📇 Profile <br><em>Amateur &amp; Club only</em></td><td data-l="Without a key">Placeholder text is filled in</td></tr>
+              <tr><td class="k">🤖 AI lineup suggestion</td><td data-l="Where it is">Lineup → 🤖 AI Suggest <br><em>Amateur &amp; Club only</em></td><td data-l="Without a key">No suggestion (it says so)</td></tr>
+              <tr><td class="k">📰 AI newspaper</td><td data-l="Where it is">Results → 📰 Create AI sports paper</td><td data-l="Without a key">A page assembled from the record itself</td></tr>
+              <tr><td class="k">📝 Note → scoring entry</td><td data-l="Where it is">Score → "Other — Unclear Play"</td><td data-l="Without a key">On-device keyword guess</td></tr>
+              <tr><td class="k">✏️ AI correction</td><td data-l="Where it is">Game log → open a plate appearance</td><td data-l="Without a key">On-device parsing only</td></tr>
+              <tr><td class="k">📄 CSV import completion</td><td data-l="Where it is">Results → 📄 Import past games via CSV</td><td data-l="Without a key">The completion button is disabled</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h4 class="sub">Whether AI was actually reached is printed every time</h4>
+        <div class="note new">
+          <p><span class="lbl">It never hides which path was used.</span> AI correction always states the route — <strong>interpreted by AI</strong> / <strong>no API key, so on-device parsing</strong> / <strong>offline, so on-device parsing</strong> / <strong>the AI request failed, so on-device parsing</strong>. When something goes wrong you can tell whether it was the key or the signal.</p>
+        </div>
+        <p>On a failure the reason Google returned is shown as-is (<strong>429</strong> is the free-tier limit, <strong>400</strong> a bad key). AI is layered <em>on top of</em> the on-device result, never in place of it — if AI falls over, the local interpretation survives.</p>
+
+        <h4 class="sub">How player names are handled</h4>
+        <p><strong>The real names of your registered players are never sent to the AI.</strong><span class="newtag">New</span> In all six features, names are swapped for made-up ones on your device before anything is sent, and swapped back in the reply. There is no switch for it. It is always on.</p>
+        <ul class="plain">
+          <li><strong>The app asks first.</strong> The first time you use an AI feature it shows what will be sent and where, and sends nothing until you agree. You can take that back in Settings at any time.</li>
+          <li><strong>AI features are for people aged 18 and over.</strong> That is a condition of Google's key.</li>
+        </ul>
+        <div class="note warn">
+          <p><span class="lbl">Notes are sent as you wrote them.</span> Only the names of registered players are swapped, so don't write anyone else's name or contact details in a note. <strong>With a free key, Google may use what is sent to improve its services, and people at Google may read it.</strong></p>
+        </div>
+
+        <h4 class="sub">Anything AI writes is confirmed before it is saved</h4>
+        <p>Profiles, newspapers and note conversions all put a <strong>review and edit screen</strong> in front of you. <strong>AI output never becomes a record on its own.</strong></p>
+      </section>
+
+      <section class="doc" id="cloud">
+        <div class="eyebrow"><span class="tick"></span>Team Cloud</div>
+        <h3 class="h">15. Sharing with your team</h3>
+        <p>Sharing is <strong>optional</strong> — skip it and the app runs entirely on one device. Turn it on and several scorers can take turns while everyone else follows the game live.</p>
+        <p>Sign in with an email address and password. The first time, use <span class="kbd long">New here? Create a new account</span>. <strong>Mistyping a password never creates an account or changes a password.</strong> Then register the team: players, games and members upload, and everything you record from then on syncs by itself.</p>
+
+        <h4 class="sub">Roles</h4>
+        <div class="table-wrap">
+          <table class="stack">
+            <thead><tr><th>Role</th><th>Can do</th><th>Invite</th></tr></thead>
+            <tbody>
+              <tr><td class="k">Admin</td><td data-l="Can do">Score, edit, manage members, invite, delete the team</td><td data-l="Invite">—</td></tr>
+              <tr><td class="k">Scorer</td><td data-l="Can do">Score and edit (read/write)</td><td data-l="Invite">🔗 Invite a scorer</td></tr>
+              <tr><td class="k">Viewer</td><td data-l="Can do">Read only — follow the game live</td><td data-l="Invite">👀 Invite a viewer</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>Invite links are copied when you create them (<strong>valid 14 days</strong>) and carry your language, so a link you send opens in English. Permissions are enforced on the server, not only in the app. <strong>For families and fans, the live watch link below is the better choice.</strong></p>
+
+        <h4 class="sub" id="two-links">Two links run a game day<span class="newtag">New</span></h4>
+        <p>At a tournament, a few people share the scoring and everyone else watches: the team, families, coworkers. So there are only two links to hand out. During a game both are on the Score tab, and <span class="kbd">⚙️ Settings</span> → "Share with your team" → <span class="kbd teal long">📨 Make a message for your team</span> writes a message you can paste into your group chat.</p>
+        <div class="grid two">
+          <div class="tile"><h4>✍️ Scorer link</h4><p>For <strong>people who keep score</strong>. They open it, sign in, and are a scorer for your team. After that they just open the app.</p></div>
+          <div class="tile"><h4>📺 Watch link</h4><p>For <strong>everyone who watches</strong>. <strong>No sign-in and no app to install.</strong> It opens on the live score, and one post in the group chat is enough.</p></div>
+        </div>
+
+        <h4 class="sub">Getting your scorers in</h4>
+        <ol class="steps">
+          <li><strong>The admin makes one sign-in for all the scorers to share</strong>, with an email address the team controls, from <span class="kbd long">New here? Create a new account</span>. Nobody else has to create an account: the scorer link is the invitation.</li>
+          <li><strong>Send the sign-in and the scorer link together</strong>, the sign-in first and the link right below it.</li>
+          <li><strong>Each scorer opens the link, signs in and types their own name.</strong> The name belongs to the phone, so even on a shared sign-in you can see <strong>whose phone is scoring</strong>.</li>
+        </ol>
+        <div class="note warn">
+          <p><span class="lbl">Passwords and accounts belong to the admin.</span> A scorer's phone cannot delete the account or change the password, so a shared sign-in can't change behind everyone's back and lock the whole team out.</p>
+        </div>
+
+        <h4 class="sub">One phone scores at a time</h4>
+        <p>Two phones writing the same game would end up disagreeing. So <strong>only one records at a time</strong>, and the other scorers' phones are view-only.</p>
+        <ul class="plain">
+          <li><strong>To take over</strong> — the next scorer taps <span class="kbd teal">Take over scoring</span> on their own phone. The last one becomes view-only at that moment. Nothing has to be handed across.</li>
+          <li><strong>While you wait</strong> — you see a broadcast-style screen: what the batter has done today, or the pitcher's count, strikeouts and runs.</li>
+          <li><strong>To rotate automatically</strong> — <span class="kbd long">Rotate scorers automatically…</span> hands scoring to the next person as innings or halves change.</li>
+        </ul>
+        <div class="note tip">
+          <p><span class="lbl">Taking over needs a connection</span> , so that nobody overwrites the latest plays. If someone takes over while you are out of signal, you choose which record to keep when you are back.</p>
+        </div>
+
+        <h4 class="sub">What people see on the watch page</h4>
+        <ul class="plain">
+          <li><strong>It moves to the game being played.</strong> All through a tournament, the same link shows the next game.</li>
+          <li><strong>Like a broadcast</strong>, it shows the batter's day so far and the pitcher's pitches, strikeouts and runs.</li>
+          <li><strong>Every player on both teams, and every play.</strong><span class="newtag">New</span> <span class="kbd">📊 Box score</span>, <span class="kbd">📋 Scorebook</span> and <span class="kbd">Show every play</span> let someone who joins late catch up.</li>
+          <li><strong>The flow of the game as a line.</strong><span class="newtag">New</span> You can see where the chance of winning moved.</li>
+          <li><strong>"👀 N watching"</strong> counts the devices watching now. It doesn't record names or email addresses.</li>
+        </ul>
+
+        <h4 class="sub">Cheers and cheer coins</h4>
+        <p>People watching can send a <strong>cheer</strong> on every play. There is no text to type, only a fixed set of stamps.</p>
+        <div class="table-wrap">
+          <table class="stack">
+            <thead><tr><th>Stamp</th><th>How many</th><th>What it does</th></tr></thead>
+            <tbody>
+              <tr><td class="k">👏 😱</td><td data-l="How many">Unlimited</td><td data-l="What it does">Applause and groans, as many as you like</td></tr>
+              <tr><td class="k">🔥 ⚾ 🏆</td><td data-l="How many">Costs cheer coins (🔥 1, ⚾ 3, 🏆 10)</td><td data-l="What it does">Gives those <strong>cheer coins</strong> to the player who made the play. Everyone has 50 for each game</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <ul class="plain">
+          <li><strong>No money is involved.</strong> Coins are points inside the app.</li>
+          <li>They add up by player into a <strong>cheer coin ranking</strong> and a bonus in the estimated salary (→ <a class="inline" href="#stats">Ch. 9</a>).</li>
+          <li><strong>The scorer sees them too</strong>, on the Score tab. The noise from the stands reaches the bench.</li>
+        </ul>
+
+        <h4 class="sub">Setting up a new team<span class="newtag">New</span></h4>
+        <ol class="steps">
+          <li><strong>The team lead creates an account and registers the team.</strong> Start from "Share with your team" near the top of <span class="kbd">⚙️ Settings</span>.</li>
+          <li><strong>Follow "🚀 Setting up your team" in order</strong>: register the team, add players, send the message, create the watch link, get a scorer in. Finished steps are ticked for you.</li>
+          <li><strong><span class="kbd teal long">📨 Make a message for your team</span> writes two messages.</strong> One for everyone, with the watch link and this guide. One for scorers only, with the sign-in and the scorer link. <strong>The password is used to build the message and is not saved</strong>, in the app or in the cloud.</li>
+        </ol>
+        <p>The scorer link stops working after 14 days. Make a new one with the same button. People who have already joined keep working.</p>
+
+        <h4 class="sub">Connecting another device</h4>
+        <p>On a new phone, sign in, find your team under <strong>☁️ Connect to your team</strong> and tap <span class="kbd">Connect</span>. Players and games sync down.</p>
+        <div class="note new">
+          <p><span class="lbl">A cloud team maps one-to-one to a team on the device.</span> Connecting switches to a <strong>profile dedicated to that team</strong> (created if needed), so two clubs' players and games never mix, and the header name follows.</p>
+        </div>
+        <ul class="plain">
+          <li><strong>Switch teams</strong> — move between clubs you belong to in one tap.</li>
+          <li><strong>Disconnect</strong> — stops syncing only. Nothing is deleted on either side.</li>
+          <li><strong>🗑 Delete from cloud</strong> (admin) — removes the team from the cloud entirely. Local data stays. Not reversible.</li>
+        </ul>
+
+        <h4 class="sub">Who owns the team</h4>
+        <p>A team belongs to <strong>one account — the one that created it</strong>. That is separate from the <em>admin</em> role, which any number of members can hold. The member list marks the owning account, because <strong>deleting that account deletes the team for everyone in it</strong>.</p>
+        <div class="note tip">
+          <p><span class="lbl">It can be handed on.</span> <span class="newtag">New</span> The owner can pass the team to another member with <span class="kbd">Make owner</span> in the member list. Use it when the role changes hands — a manager stepping down, a coach moving on — so nobody has to keep an account alive just to hold the team. Create the team on an address your organization controls and this comes up less often.</p>
+        </div>
+
+        <h4 class="sub">Deleting your account</h4>
+        <p>Settings → AI-BASE Official Cloud → <strong>Delete your account</strong>, at any time. You type your email address and confirm, so it can't happen by accident. It removes teams you own with their games, players, photos and member records, your membership in other teams, and your sign-in credentials. <strong>Records on your own device are untouched</strong> and the app keeps working offline.</p>
+        <div class="note tip">
+          <p><span class="lbl">Someone who joined as a viewer sees no entry buttons.</span> They get the score and the play-by-play, and nothing to press by mistake.</p>
+        </div>
+      </section>
+
+      <section class="doc" id="teams">
+        <div class="eyebrow"><span class="tick"></span>Multiple Teams</div>
+        <h3 class="h">16. Running more than one team</h3>
+        <p>If you play for one team and coach another, Settings → <strong>My Teams</strong> adds and switches between them. <strong>Players, games, settings and cloud sharing are independent per team.</strong></p>
+        <ul class="plain">
+          <li><span class="kbd">＋ Add a team</span> — name it, pick an edition, switch to it.</li>
+          <li>Tap a team name to switch (the screen reloads). The last remaining team cannot be deleted.</li>
+        </ul>
+        <div class="note new">
+          <p><span class="lbl">🛟 Restoring a deleted team.</span> Deleting a team leaves its data on the device. If you deleted one by mistake, restore it from under "My Teams" — the player and game counts are shown so you can confirm before restoring.</p>
+        </div>
+      </section>
+
+      <section class="doc" id="lang">
+        <div class="eyebrow"><span class="tick"></span>Language</div>
+        <h3 class="h">17. Language</h3>
+        <p>The app opens in <strong>English automatically on any device not set to Japanese</strong>. To change it: <span class="kbd">⚙️ Settings</span> → 🌐 Language.</p>
+        <ul class="plain">
+          <li>The choice is remembered <strong>on the device</strong> and applies to every team kept on it.</li>
+          <li>Invite and spectator links <strong>carry your language</strong>, so they open in English for the person you send them to.</li>
+          <li>Adding <code>?lang=en</code> to the URL forces English for that visit.</li>
+        </ul>
+        <div class="note warn">
+          <p><span class="lbl">Play-by-play is written in your language.</span> Batted balls, base running and runs are rebuilt from the record at display time, so a game scored in Japanese still reads in English. Player names and substitution lines keep the language they were entered in. Statistics, tables and charts all switch.</p>
+        </div>
+      </section>
+      </div>
+
+      <div class="part" data-part="Insight: what the record shows" data-partno="V">
+      <div class="part-head" id="part-gain">
+        <div class="part-kicker"><span class="tick"></span>Part V</div>
+        <h2 class="part-title">Insight: what the record shows</h2>
+        <p class="part-lede">Up to here was how to keep and read the book. From here, what it tells you. Making numbers finer is not the goal — seeing what you couldn't see is.</p>
+      </div>
+
+      <section class="doc" id="gain-flow">
+        <div class="eyebrow"><span class="tick"></span>Your Team</div>
+        <h3 class="h">18. What the flow of a game tells you</h3>
+        <p>"That's where it turned" gets said after every game. Look back at the scorebook and there is no column for it — and by the next week nobody remembers.</p>
+        <div class="swap">
+          <div class="was"><span class="lab">Before</span>"Momentum came in the third" existed only in that evening's conversation</div>
+          <div class="now"><span class="lab">With this app</span>Which plate appearance moved it, and by how much, stays as a line</div>
+        </div>
+
+        <h4 class="sub">From a single game</h4>
+        <ul class="plain">
+          <li><strong>Which plate appearance was the hinge.</strong> The biggest mover of win probability in each direction. "That sacrifice fly mattered" becomes a number rather than an impression.</li>
+          <li><strong>The lowest point.</strong> Searched excluding the plate appearances that decided the game — otherwise every loss bottoms out on the final out, which says nothing.</li>
+          <li><strong>Share of the game spent ahead.</strong> Of all plate appearances, the percentage played ahead, level and behind. <strong>Grinding out a close one and cruising are no longer the same result.</strong></li>
+        </ul>
+
+        <h4 class="sub">Once a few games pile up</h4>
+        <p>When games of the same shape line up, the character of the team appears. <strong>"We can't come back once we're scored on first." "We're good in close games." "We fade late."</strong> What was the manager's gut becomes a shape everyone can see.</p>
+
+        <h4 class="sub">How far you pushed a better team</h4>
+        <p>Losing by one to a far stronger side and losing by one to an equal is not the same game. In the record they were both "lost by one".</p>
+        <p>So before the game the app asks: <strong>out of ten, how many do we win?</strong> Telling you to set run expectancy to "0.85×" puts a number on screen that nothing justifies. "Three out of ten" is a question a scorer can answer.</p>
+        <div class="table-wrap">
+          <table class="fit">
+            <thead><tr><th>Choice</th><th>Meaning</th></tr></thead>
+            <tbody>
+              <tr><td class="k">Long shot</td><td>maybe 1 in 10</td></tr>
+              <tr><td class="k">Underdog</td><td>3 wins in 10</td></tr>
+              <tr><td class="k">Even</td><td>5 in 10</td></tr>
+              <tr><td class="k">Favorite</td><td>7 wins in 10</td></tr>
+              <tr><td class="k">Heavy favorite</td><td>9 or more in 10</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>The app then <strong>solves for the multiplier</strong> that puts win probability at that value at first pitch. The multiplier is a result of a calculation, not a number someone picked.</p>
+        <div class="note new">
+          <p><span class="lbl">"We pushed them from 30% to here" becomes visible.</span> Set <strong>Underdog</strong> and the flow line <strong>starts at 30%</strong>. Push it to 60% and fall short, and that is no longer a loss — <strong>it is a performance in the record</strong>. You can also confirm the setting took effect just by looking at where the line begins.</p>
+        </div>
+        <div class="note tip">
+          <p><span class="lbl">Seven- and nine-inning games need different multipliers for the same 30%.</span> Shorter games produce more upsets, so <strong>a shorter game needs a bigger talent gap</strong> to reach the same win probability. That behavior never appears if a person picks the multiplier.</p>
+        </div>
+        <p class="seealso">→ Opening the screen and the tag conditions are in <a class="inline" href="#flow">Ch. 10</a></p>
+      </section>
+
+      <section class="doc" id="gain-self">
+        <div class="eyebrow"><span class="tick"></span>Yourself</div>
+        <h3 class="h">19. The player a batting average hides</h3>
+        <p>Batting average is the most famous number in baseball and the most misleading. <strong>A scorched liner at someone is .000; a jam-shot dribbler through the hole is 1.000.</strong> They line up as the same plate appearance.</p>
+        <div class="swap">
+          <div class="was"><span class="lab">Before</span>Hitting .200. Nothing beyond that</div>
+          <div class="now"><span class="lab">With this app</span>"Striking it well" and "not striking it" come apart</div>
+        </div>
+
+        <h4 class="sub">Separating luck from skill</h4>
+        <ul class="plain">
+          <li><strong>Hard-Hit%</strong> — the share of hard grounders, hard liners and deep flies. Average falls when you hit it at people; this reflects <strong>how well you are actually striking the ball</strong>. A low average with a high hard-hit rate is a luck problem, and it corrects.</li>
+          <li><strong>Pull / center / oppo</strong> — under the spray chart. Plenty of hitters learn here for the first time that they pull everything.</li>
+          <li><strong>Batted-ball type</strong> — all on the ground, or getting under it.</li>
+        </ul>
+
+        <h4 class="sub">The player in context</h4>
+        <ul class="plain">
+          <li><strong>RISP</strong> — only plate appearances that began with a runner on second or third.</li>
+          <li><strong>Clutch hits</strong> — first runs, game-tying, lead-taking, tie-breaking. <strong>A count, not a rate.</strong> A hit with no RBI is never clutch.</li>
+          <li><strong>Productive out rate</strong> — outs that still moved a runner along. A contribution batting average cannot see at all.</li>
+          <li><strong>First-pitch hit rate and P/PA</strong> — a first-ball swinger, or someone who runs up a count.</li>
+        </ul>
+        <div class="note tip">
+          <p><span class="lbl">You can watch yourself change.</span> The player page carries a trend and a plate-appearance history. First half against second, last year against this. <strong>Whether you got better stops being a feeling and becomes a shape.</strong> On the Amateur &amp; Club edition, <span class="kbd">📇 AI player profile</span> also writes it up as a person rather than a table.</p>
+        </div>
+        <p class="seealso">→ Definitions in <a class="inline" href="#stats">Ch. 9</a> &nbsp;/&nbsp; recording contact in <a class="inline" href="#batted">Ch. 6</a></p>
+      </section>
+
+      <section class="doc" id="gain-scorer">
+        <div class="eyebrow"><span class="tick"></span>The Scorer</div>
+        <h3 class="h">20. The scorer's eye gets sharper</h3>
+        <p>The scorer was <strong>the one participant who never appeared in a stat line</strong>. However long you keep the book, nothing shows whether you got better at it.</p>
+        <div class="swap">
+          <div class="was"><span class="lab">Before</span>The scorer's job is to copy things down accurately</div>
+          <div class="now"><span class="lab">With this app</span>The eye that reads the game becomes the scorer's own record</div>
+        </div>
+        <p>Press a tag when momentum feels about to turn and the app marks it afterwards. Two figures accumulate — <strong>accuracy</strong> (of your presses, the share that came before the move) and <strong>size</strong> (how far win probability moved when you read it).</p>
+
+        <h4 class="sub">What you can see</h4>
+        <ul class="plain">
+          <li><strong>Whether your eye is improving.</strong> Accuracy climbing across a season means you are watching the game differently.</li>
+          <li><strong>What kind of moment you read.</strong> The situations you pressed in are kept, so a pattern emerges.</li>
+          <li><strong>Comparison with the scorer before you.</strong> Tags are stamped with whoever was keeping the book. Three years of scoring leaves three years of record, and it survives their leaving — <strong>the next scorer has a number to aim at.</strong></li>
+        </ul>
+        <div class="note new">
+          <p><span class="lbl">One thing is deliberately not scored.</span> Big moves you <em>didn't</em> press are counted but kept out of the stat. Turning it into a rate would <strong>punish you for not pressing a tag the app itself says to press only when you feel it</strong>. There is no target number of presses.</p>
+        </div>
+        <p class="seealso">→ Read / reaction / miss conditions in <a class="inline" href="#flow">Ch. 10</a></p>
+      </section>
+
+      <section class="doc" id="gain-own">
+        <div class="eyebrow"><span class="tick"></span>Over the Years</div>
+        <h3 class="h">21. What years of records show</h3>
+        <p>In most apps the hundredth game shows you the same things the first one did; only the row count grows. This is where it differs.</p>
+        <div class="swap">
+          <div class="was"><span class="lab">Before</span>More games, same measuring stick</div>
+          <div class="now"><span class="lab">With this app</span>You learn what a run is worth <em>in your baseball</em></div>
+        </div>
+
+        <h4 class="sub">What a run is worth where you play</h4>
+        <p>How many runs score on average from first base with nobody out is <strong>completely different from league to league</strong>. Where walks and errors are plentiful, far more score. Apply a professional table to amateur baseball and the value of a sacrifice, and the weight of a one-run lead, are both wrong.</p>
+        <p>So the app <strong>recounts all 24 base-out states from your own games</strong>. The more you record, the better the stick fits your baseball.</p>
+
+        <figure>
+          <div class="fig-ttl">The 24-state table you start from</div>
+          <div class="table-wrap" style="border:none;border-radius:0;overflow-x:auto">
+            <table class="re" id="retable">
+              <thead><tr><th></th><th scope="col">0 out</th><th scope="col">1 out</th><th scope="col">2 out</th></tr></thead>
+              <tbody></tbody>
+            </table>
+          </div>
+          <div class="ramp"><span>fewer</span><i></i><span>more</span><span style="margin-left:6px">runs</span></div>
+          <figcaption>Darker means more runs score from that state to the end of the inning. <strong>One extra out costs more than moving a runner from second to third gains</strong> — visible at a glance. This is the starting point; recorded games replace it with your own values.</figcaption>
+          <p class="src">Baseline source: baseball.piupapp.com run-expectancy tables, Nippon Professional Baseball, 2023–2025, all plate appearances including pitchers. Published values copied without adjustment.<br><strong>This matters for you: your baseline is Japanese professional baseball</strong>, a lower-scoring environment than most amateur play. It is a starting point, not a claim about your league. No published run-expectancy table exists for amateur baseball anywhere, which is why the app builds one from your record rather than pretending otherwise.</p>
+        </figure>
+
+        <div class="formula">your share of the table = plate appearances recorded ÷ (plate appearances recorded + 720)</div>
+        <p><strong>That share is shown on screen.</strong> Nothing hides how much is yours and how much is still borrowed, and states with few observations say so.</p>
+
+        <figure>
+          <div class="fig-ttl">The more you record, the more the stick is yours</div>
+          <svg class="chart" id="curve" viewBox="0 0 640 300" role="img"
+            aria-label="A curve showing the share of the run-expectancy table that comes from your own games rising with plate appearances recorded, reaching 50 percent at 720 plate appearances."></svg>
+          <figcaption>A game is roughly 70–80 plate appearances across both teams, so <strong>about ten games gets you halfway</strong>. Past that, the borrowed baseline keeps fading.</figcaption>
+          <details class="numbers">
+            <summary>See the numbers</summary>
+            <table id="curvetable"><thead><tr><th>PA</th><th>Your share</th><th>Roughly</th></tr></thead><tbody></tbody></table>
+          </details>
+        </figure>
+
+        <h4 class="sub">You learn the opposition too</h4>
+        <ul class="plain">
+          <li><strong>"We hit that pitcher."</strong> Your batters against their pitchers stack up across games. Add their names later and <strong>past games connect retroactively</strong> (→ <a class="inline" href="#analysis">Ch. 11</a>).</li>
+          <li><strong>"They always bunt with a man on first, nobody out."</strong> Their tendencies by situation.</li>
+          <li><strong>"You can run on that catcher."</strong> Down to caught-stealing rate by catcher.</li>
+        </ul>
+
+        <h4 class="sub">The record outlives the squad</h4>
+        <p>A high school team turns over completely in a few years; an adult roster changes more slowly, but it changes. The team's record goes on either way. <strong>The season comes from the date of each game</strong>, so moving the month it starts in sorts past games again, with nothing to re-enter.</p>
+        <div class="note tip">
+          <p><span class="lbl">A player from ten years ago is still there for today's squad to look up.</span> Records survive a player leaving — they simply drop out of the front of the roster and off the lineup picker. The export is <strong>plain JSON</strong>, readable as text even without the app (→ <a class="inline" href="#backup">Ch. 22</a>).</p>
+        </div>
+        <div class="note warn">
+          <p><span class="lbl">What can't be said, isn't said.</span> Everything here is backed by the implementation. By the same standard, what still can't be claimed is listed in <a class="inline" href="#limits">Ch. 25</a> — defensive contribution all going to the pitcher, scouting limited to games you recorded yourselves. The inconvenient half is in the same place.</p>
+        </div>
+      </section>
+      </div>
+
+      <div class="part" data-part="Reference: data, FAQ, limits" data-partno="VI">
+      <div class="part-head" id="part-know">
+        <div class="part-kicker"><span class="tick"></span>Part VI</div>
+        <h2 class="part-title">Reference: data, FAQ, limits</h2>
+        <p class="part-lede">Keeping the record safe, finding your way out of trouble, and what this app cannot do.</p>
+      </div>
+
+      <section class="doc" id="backup">
+        <div class="eyebrow"><span class="tick"></span>Your Data</div>
+        <h3 class="h">22. Data and privacy</h3>
+        <p><strong>Offline first, by design.</strong> A ballpark with no signal is the normal case, not the exception.</p>
+        <ul class="plain">
+          <li><strong>Two copies on the device.</strong> Records are written to two separate stores, so if one is cleared the app tries to recover from the other.</li>
+          <li><strong>Using it in a browser? Add it to the Home Screen.</strong> On iPhone this takes the app out of the browser's automatic data cleanup, which makes records much less likely to disappear. Share → "Add to Home Screen".</li>
+          <li><strong>Backup / restore.</strong> Everything — players, all games, settings — exports to a single file: <span class="kbd">⬇ Save backup</span> / <span class="kbd">⬆ Restore (choose file)</span>. The app reminds you when you haven't saved one for a while.</li>
+          <li><strong>CSV export</strong> of statistics uses English column headers.</li>
+        </ul>
+        <div class="note warn">
+          <p><span class="lbl">Restoring overwrites.</span> Restore and full reset cannot be undone. Take a backup of what you have before running either.</p>
+        </div>
+
+        <h4 class="sub">What leaves the device</h4>
+        <p><strong>No advertising, no analytics, no tracking</strong> — there are no such SDKs in the app at all. Nothing leaves the device unless you turn on cloud sync or the AI features.</p>
+        <div class="note warn">
+          <p><span class="lbl">Most of what you enter describes other people.</span> Player names — and photos if you add them — <strong>sync to the cloud when sync is on</strong>. Get each player's consent, and a parent or guardian's where the player is a minor, before entering them. Photos are always optional.</p>
+        </div>
+        <p>The full policy is linked from the bottom of the Settings tab as <strong>Privacy Policy</strong>. Account deletion is in <a class="inline" href="#cloud">Ch. 15</a>.</p>
+      </section>
+
+      <section class="doc" id="troubleshoot">
+        <div class="eyebrow"><span class="tick"></span>Help</div>
+        <h3 class="h">23. When something goes wrong</h3>
+
+        <h4 class="sub">Getting set up</h4>
+        <div class="faq">
+          <details>
+            <summary><span class="q">Q</span>The team is still called "My Team"</summary>
+            <div class="a"><p>That is the starting name. <span class="kbd">⚙️ Settings</span> → Team Settings → Team Name. It shows in the header and on the AI newspaper masthead (→ <a class="inline" href="#team">Ch. 3</a>).</p></div>
+          </details>
+          <details>
+            <summary><span class="q">Q</span>Games have the wrong number of innings</summary>
+            <div class="a"><p>Choose the rules when you create the game. The app remembers your last choice and starts the next game with it. Innings, run rule, pitch limit and time limit can each be changed for a single game (→ <a class="inline" href="#team">Ch. 3</a>).</p></div>
+          </details>
+          <details>
+            <summary><span class="q">Q</span>ERA looks wrong</summary>
+            <div class="a"><p>ERA is scaled to the game length you actually play, not to a fixed nine. <strong>With no games recorded it falls back to seven</strong>, so ignore it until your first game is in. After that it follows your real game length, and the <span class="kbd">Basis</span> toggle on the Stats tab sets it by hand (→ <a class="inline" href="#stats">Ch. 9</a>).</p></div>
+          </details>
+          <details>
+            <summary><span class="q">Q</span>I can't start a game</summary>
+            <div class="a"><p><strong>Choose how to score first: Simple or Detailed.</strong> The game doesn't start until you do. If you aren't sure, take Simple; you can switch during the game.</p><p>You don't need registered players. <span class="kbd long">Start without registering players</span> uses placeholder names, and you can put in the real ones later (→ <a class="inline" href="#newgame">Ch. 4</a>).</p></div>
+          </details>
+          <details>
+            <summary><span class="q">Q</span>My season is split in the wrong place</summary>
+            <div class="a"><p><span class="kbd">⚙️ Settings</span> → <strong>Season starts in</strong>, and pick the month yours begins. Past games are sorted again at once. <span class="kbd">All-time</span> and <span class="kbd">Game</span> are not affected (→ <a class="inline" href="#team">Ch. 3</a>).</p></div>
+          </details>
+        </div>
+
+        <h4 class="sub">Stuck while scoring</h4>
+        <div class="faq">
+          <details>
+            <summary><span class="q">Q</span>I can't record a pitch</summary>
+            <div class="a"><p>No pitcher is selected. Choose one first — it's a guard against gaps in the record.</p></div>
+          </details>
+          <details>
+            <summary><span class="q">Q</span>"Double play" won't press</summary>
+            <div class="a"><p>Are there already two out? A double play takes two outs, so it cannot happen from two — the first one ends the inning. Record a plain out. The same applies with no runners on.</p></div>
+          </details>
+          <details>
+            <summary><span class="q">Q</span>"Sacrifice fly" won't confirm</summary>
+            <div class="a"><p>A sac fly requires <strong>a run to score</strong> and only exists <strong>before the second out</strong> (Rule 9.08). A fly that merely advanced runners from first and second is not one. Either set a runner to score, or record a plain out.</p></div>
+          </details>
+          <details>
+            <summary><span class="q">Q</span>Where do I record steals and wild pitches?</summary>
+            <div class="a"><p><strong>Tap the base on the diamond.</strong> Stolen base, caught stealing, wild pitch, passed ball, pickoff and pinch/courtesy runners all appear for that runner, independent of the plate appearance (→ <a class="inline" href="#score">Ch. 5</a>).</p><p><strong>Balks are in the same list.</strong></p></div>
+          </details>
+          <details>
+            <summary><span class="q">Q</span>Players who aren't here show up in the auto lineup</summary>
+            <div class="a"><p>Deselect them on the <strong>"Who is here today"</strong> screen when you create the game, and they stay out of the auto lineup and the AI suggestion. You can fix it mid-game from the same place (→ <a class="inline" href="#newgame">Ch. 4</a>).</p></div>
+          </details>
+          <details>
+            <summary><span class="q">Q</span>We're down to eight players / the position warning won't go away</summary>
+            <div class="a"><p>Change the <strong>number of fielders</strong> mid-game. You pick which inning the change applies from, and <strong>innings already played can be selected</strong>, so forgetting to declare it at the time is recoverable (→ <a class="inline" href="#score">Ch. 5</a>).</p><p>To skip the batting spot of the player who left, tap them on the substitution screen and choose <span class="kbd">No replacement (skip)</span> (→ <a class="inline" href="#order">Ch. 8</a>).</p></div>
+          </details>
+          <details>
+            <summary><span class="q">Q</span>I made the wrong substitution</summary>
+            <div class="a"><p>Right after confirming, tap <span class="kbd">Undo</span> in the message on the screen and the whole change is taken back. Once the message is gone, undo the last action on the Score tab instead (→ <a class="inline" href="#order">Ch. 8</a>).</p></div>
+          </details>
+          <details>
+            <summary><span class="q">Q</span>I entered the batting order wrong</summary>
+            <div class="a"><p>Fixable mid-game. Swapping adjacent slots in the lineup <strong>also reassigns the plate appearances already recorded</strong> to the right players, and tells you how many records will move first. Repeat the swap to move a player further (→ <a class="inline" href="#order">Ch. 8</a>).</p></div>
+          </details>
+          <details>
+            <summary><span class="q">Q</span>I forgot to press contact quality</summary>
+            <div class="a"><p>Leave it. Contact is optional; unpressed stays "not recorded" and out of the hard-hit denominator. To add it later, open the plate appearance from the game log and the same pad comes back.</p></div>
+          </details>
+          <details>
+            <summary><span class="q">Q</span>The game won't end</summary>
+            <div class="a"><p><strong>It never ends by itself</strong> — reaching regulation or the mercy rule only raises a warning. Confirm with <span class="kbd">Finish game</span> on the Score tab (→ <a class="inline" href="#newgame">Ch. 4</a>).</p></div>
+          </details>
+        </div>
+
+        <h4 class="sub">The numbers don't look right</h4>
+        <div class="faq">
+          <details>
+            <summary><span class="q">Q</span>Nothing shows up in the opponent scouting</summary>
+            <div class="a"><p>There are two causes.</p><p><strong>① You didn't record their batted balls.</strong> Press direction and depth during their at-bats the same way you do your own. With nothing there, there is nothing to analyse (→ <a class="inline" href="#score">Ch. 5</a>).</p><p><strong>② Their players have no names.</strong> Opponents are held as letters per game, and only named players accumulate across games. <strong>Adding a name later reaches back</strong>, so entering it whenever you notice is fine (→ <a class="inline" href="#analysis">Ch. 11</a>).</p></div>
+          </details>
+          <details>
+            <summary><span class="q">Q</span>Nobody's fielding stats are moving</summary>
+            <div class="a"><p>If no player is assigned to the position, the play is recorded but attaches to nobody. Set fielding positions on the Lineup tab (→ <a class="inline" href="#order">Ch. 8</a>).</p></div>
+          </details>
+        </div>
+
+        <h4 class="sub">Sharing, the app, and your data</h4>
+        <div class="faq">
+          <details>
+            <summary><span class="q">Q</span>I updated the app but the new features aren't there</summary>
+            <div class="a"><p>An app added to the Home Screen from a browser can hold on to the screen it was showing. <strong>Close it and open it again</strong> and it switches to the latest version.</p></div>
+          </details>
+          <details>
+            <summary><span class="q">Q</span>Cloud says "Load failed" / won't sync</summary>
+            <div class="a"><p>Check your connection and try again shortly. You only sign in once per device. If it persists, <a class="inline" href="./support.html#en">let us know</a>.</p></div>
+          </details>
+          <details>
+            <summary><span class="q">Q</span>I connected a team but the header name didn't change / players are mixed together</summary>
+            <div class="a"><p>Close and reopen the app, then connect to the team again. It switches to a profile dedicated to that team and the name follows.</p><p>Already-mixed data is sorted out by <strong>connecting to each team and deleting the players that don't belong there</strong>. Deletion only applies to the team you are connected to, so it cannot damage the other one (→ <a class="inline" href="#cloud">Ch. 15</a>).</p></div>
+          </details>
+          <details>
+            <summary><span class="q">Q</span>I forgot my password / can't sign in</summary>
+            <div class="a"><p>Put your email address in the sign-in field and open <strong>Forgot your password</strong> → <span class="kbd long">✉️ Email me a sign-in link</span>. Opening the link in your inbox signs you in without a password, whatever your role. Sending is rate-limited, so wait a few minutes before asking for another.</p><p><strong>Scorers and viewers</strong> have a second route: register again with a different email address and open the invite link once more. Games and players belong to the team, so nothing is lost.</p></div>
+          </details>
+          <details>
+            <summary><span class="q">Q</span>I deleted something by mistake</summary>
+            <div class="a"><p>Immediately afterwards, use the <strong>Undo</strong> at the bottom of the screen. If you deleted a whole team, restore it from <strong>🛟</strong> under "My Teams" in Settings (→ <a class="inline" href="#teams">Ch. 16</a>).</p></div>
+          </details>
+        </div>
+      </section>
+
+      <section class="doc" id="editions">
+        <div class="eyebrow"><span class="tick"></span>Editions</div>
+        <h3 class="h">24. Edition differences</h3>
+        <p>The edition decides which features appear and which rules a game starts with. Your answer to "What do you play?" picks it (→ <a class="inline" href="#team">Ch. 3</a>).</p>
+        <div class="table-wrap">
+          <table class="stack">
+            <thead><tr><th>Edition</th><th>For</th><th>AI profile &amp; lineup</th></tr></thead>
+            <tbody>
+              <tr><td class="k">Amateur &amp; Club</td><td data-l="For">Adult leagues, college, softball</td><td data-l="AI profile &amp; lineup">✅ Available</td></tr>
+              <tr><td class="k">School Club (JH–Univ)</td><td data-l="For">High school and junior high teams</td><td data-l="AI profile &amp; lineup">— Hidden</td></tr>
+              <tr><td class="k">Youth</td><td data-l="For">Little League and other youth teams, with pitch limits and re-entry in mind</td><td data-l="AI profile &amp; lineup">— Hidden</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>Change it in Settings → Team Settings. Game rules can also be adjusted per game. <strong>Batted-ball recording, spray charts, matchup history, scouting and game flow work in every edition.</strong></p>
+        <div class="note tip">
+          <p><span class="lbl">Why are the two AI features hidden for school and youth teams?</span> They talk about weaknesses as well as strengths, which doesn't suit minors.</p>
+        </div>
+      </section>
+
+      <section class="doc" id="limits">
+        <div class="eyebrow"><span class="tick"></span>Limits</div>
+        <h3 class="h">25. What this app cannot do</h3>
+        <p>Stated plainly, because a tool that overstates itself is worse than one with gaps you can plan around.</p>
+        <ul class="plain">
+          <li><strong>No advanced fielding metrics.</strong> UZR and its relatives need batted-ball coordinates and league averages, and neither exists here. Fielding is fine plays and errors, counted.</li>
+          <li><strong>Errors carry the position and whether it was fielding or throwing</strong> — but not whose ball it should have been, so nothing that depends on range can be computed.</li>
+          <li><strong>No WAR.</strong> It needs a league average and a replacement level, which one team's records cannot supply.</li>
+          <li><strong>Defensive win probability all goes to the pitcher.</strong> A fielder's share is not separated out yet.</li>
+          <li><strong>No published run-expectancy table exists for amateur baseball</strong>, so the starting baseline is professional and converges to yours as you record.</li>
+          <li><strong>Scouting only covers games you recorded.</strong> You don't see the opposition's other games, so the sample is limited.</li>
+          <li><strong>Softball support stops at the rules.</strong> Seven innings, slow-pitch and the extra-inning tiebreaker are there. DP/FLEX and a name for the tenth fielder are not.</li>
+          <li><strong>No video.</strong> The watch page is numbers, words and a diagram. It does not stream or record the game.</li>
+          <li><strong>Extra innings are modeled one inning ahead.</strong> Win probability late in a tied extra-inning game is approximate.</li>
+          <li><strong>No offline write queue for cloud sync.</strong> Entries made offline stay on the device and catch up when you reconnect — never lost, but not queued and pushed either.</li>
+          <li><strong>Player names and substitution lines keep the language they were written in.</strong> The play itself — batted ball, base running, runs — is rebuilt in your language, but names and substitution text are not.</li>
+        </ul>
+        <div class="note tip">
+          <p><span class="lbl">Zero and "not recorded" are always kept apart.</span> Wherever a count could be zero because nobody pressed the button, the app prints the sample size next to it rather than letting the number speak for itself. That habit is what makes the rest of these numbers usable.</p>
+        </div>
+      </section>
+      </div>
+
+      <footer class="doc-footer">
+        <p class="brand-mini">AI·BASE DIAMOND — User Guide</p>
+        <p>This guide describes the app as of 2026-12-24. Wording and layout may change with updates. Questions and requests: <a class="inline" href="./support.html#en">Support</a>. The same guide exists in <a class="inline" href="./guide.html" lang="ja">Japanese</a>.</p>
+      </footer>
+    </main>
+  </div>
+</div>
+
+<script>
+  // Contents are generated from the headings so the list can never drift from the body.
+  (function () {
+    var secs = document.querySelectorAll('main section.doc');
+    var lists = [document.getElementById('toc-list'), document.getElementById('toc-list-m')];
+    var lastPart = null;
+    secs.forEach(function (sec) {
+      var head = sec.querySelector('.h');
+      if (!head) return;
+      var part = sec.closest('.part');
+      var pkey = part ? part.getAttribute('data-part') : null;
+      if (pkey && pkey !== lastPart) {
+        lastPart = pkey;
+        lists.forEach(function (list) {
+          if (!list) return;
+          var li = document.createElement('li');
+          li.className = 'pt-li';
+          // 部の見出し(.part-head)に飛ばす。id が無ければリンクにしない
+          var ph = part.querySelector('.part-head');
+          var a = document.createElement(ph && ph.id ? 'a' : 'span');
+          if (ph && ph.id) a.href = '#' + ph.id;
+          a.className = 'pt';
+          a.innerHTML = '<span class="ptn">Part ' + part.getAttribute('data-partno') + '</span><span class="ptt"></span>';
+          a.querySelector('.ptt').textContent = pkey;
+          li.appendChild(a);
+          list.appendChild(li);
+        });
+      }
+      var clone = head.cloneNode(true);
+      clone.querySelectorAll('.newtag').forEach(function (n) { n.remove(); });
+      var label = clone.textContent.replace(/\s+/g, ' ').trim();
+      var m = label.match(/^(\d+)\.\s*(.*)$/);
+      // A chapter with no number (the opener) must not borrow one from its position.
+      var num = m ? m[1].padStart(2, '0') : '—';
+      var text = m ? m[2] : label;
+      lists.forEach(function (list) {
+        if (!list) return;
+        var li = document.createElement('li');
+        var a = document.createElement('a');
+        a.href = '#' + sec.id;
+        a.innerHTML = '<span class="n">' + num + '</span><span></span>';
+        a.lastChild.textContent = text;
+        li.appendChild(a);
+        list.appendChild(li);
+      });
+    });
+  })();
+
+  // The two figures in Ch. 21. Values are the app's own; the curve is drawn from its formula.
+  (function () {
+    var tip = document.createElement('div');
+    tip.id = 'tip';
+    document.body.appendChild(tip);
+    function show(e, html) {
+      tip.innerHTML = html;
+      tip.classList.add('on');
+      var x = e.clientX + 14, y = e.clientY - 10;
+      var w = tip.offsetWidth, h = tip.offsetHeight;
+      if (x + w > window.innerWidth - 8) x = e.clientX - w - 14;
+      if (y + h > window.innerHeight - 8) y = window.innerHeight - h - 8;
+      tip.style.left = x + 'px';
+      tip.style.top = Math.max(8, y) + 'px';
+    }
+    function hide() { tip.classList.remove('on'); }
+
+    var ROWS = [
+      ['Bases empty', 0.38, 0.20, 0.07], ['1st', 0.70, 0.42, 0.19],
+      ['2nd', 0.99, 0.59, 0.27], ['3rd', 1.25, 0.92, 0.33],
+      ['1st & 2nd', 1.26, 0.79, 0.40], ['1st & 3rd', 1.60, 1.06, 0.42],
+      ['2nd & 3rd', 1.76, 1.23, 0.48], ['Loaded', 2.05, 1.41, 0.66]
+    ];
+    var STEPS = ['--r1', '--r2', '--r3', '--r4', '--r5'];
+    var OUTS = ['0 out', '1 out', '2 out'];
+    var lo = 0.07, hi = 2.05;
+    var tb = document.querySelector('#retable tbody');
+    if (tb) {
+      ROWS.forEach(function (r) {
+        var tr = document.createElement('tr');
+        var th = document.createElement('th');
+        th.scope = 'row'; th.textContent = r[0];
+        tr.appendChild(th);
+        for (var i = 1; i <= 3; i++) {
+          var v = r[i];
+          var s = Math.min(4, Math.floor((v - lo) / (hi - lo) * 5));
+          var td = document.createElement('td');
+          td.textContent = v.toFixed(2);
+          td.style.background = 'var(' + STEPS[s] + ')';
+          td.style.color = s >= 3 ? 'var(--r-ink-hi)' : 'var(--r-ink-lo)';
+          td.tabIndex = 0;
+          var txt = r[0] + ', ' + OUTS[i - 1] + '<br>' + v.toFixed(2) + ' runs on average';
+          td.setAttribute('aria-label', r[0] + ' ' + OUTS[i - 1] + ' ' + v.toFixed(2) + ' runs');
+          (function (td, txt) {
+            td.addEventListener('mouseenter', function (e) { show(e, txt); });
+            td.addEventListener('mousemove', function (e) { show(e, txt); });
+            td.addEventListener('mouseleave', hide);
+            td.addEventListener('focus', function () {
+              var b = td.getBoundingClientRect();
+              show({ clientX: b.left + b.width / 2, clientY: b.top }, txt);
+            });
+            td.addEventListener('blur', hide);
+          })(td, txt);
+          tr.appendChild(td);
+        }
+        tb.appendChild(tr);
+      });
+      var ramp = document.querySelector('.ramp i');
+      if (ramp) STEPS.forEach(function (s) {
+        var b = document.createElement('b');
+        b.style.background = 'var(' + s + ')';
+        ramp.appendChild(b);
+      });
+    }
+
+    var svg = document.getElementById('curve');
+    if (!svg) return;
+    var K = 720, XMAX = 3000, W = 640, H = 300, L = 52, R = 18, T = 22, B = 46;
+    var pw = W - L - R, ph = H - T - B;
+    var sx = function (n) { return L + (n / XMAX) * pw; };
+    var sy = function (p) { return T + (1 - p) * ph; };
+    var share = function (n) { return n / (n + K); };
+    var NS = 'http://www.w3.org/2000/svg';
+    function el(t, a) { var e = document.createElementNS(NS, t); for (var k in a) e.setAttribute(k, a[k]); return e; }
+
+    [0, 0.25, 0.5, 0.75, 1].forEach(function (p) {
+      svg.appendChild(el('line', { class: 'gl', x1: L, x2: L + pw, y1: sy(p), y2: sy(p) }));
+      var t = el('text', { x: L - 9, y: sy(p) + 4, 'text-anchor': 'end' });
+      t.textContent = Math.round(p * 100) + '%';
+      svg.appendChild(t);
+    });
+    [0, 720, 1500, 2250, 3000].forEach(function (n) {
+      var t = el('text', { x: sx(n), y: H - B + 20, 'text-anchor': n === 0 ? 'start' : (n === XMAX ? 'end' : 'middle') });
+      t.textContent = n;
+      svg.appendChild(t);
+    });
+    var xl = el('text', { x: L + pw, y: H - 6, 'text-anchor': 'end' });
+    xl.textContent = 'plate appearances recorded';
+    svg.appendChild(xl);
+
+    var d = '';
+    for (var n = 0; n <= XMAX; n += 20) d += (n === 0 ? 'M' : 'L') + sx(n).toFixed(1) + ' ' + sy(share(n)).toFixed(1);
+    svg.appendChild(el('path', { d: d + 'L' + sx(XMAX).toFixed(1) + ' ' + sy(0) + 'L' + sx(0) + ' ' + sy(0) + 'Z', fill: 'var(--teal)', 'fill-opacity': '.12', stroke: 'none' }));
+    svg.appendChild(el('path', { d: d, fill: 'none', stroke: 'var(--teal)', 'stroke-width': '2', 'stroke-linejoin': 'round' }));
+    svg.appendChild(el('line', { class: 'ax', x1: L, x2: L + pw, y1: sy(0), y2: sy(0) }));
+
+    svg.appendChild(el('line', { x1: sx(K), x2: sx(K), y1: sy(0), y2: sy(.5), stroke: 'var(--teal)', 'stroke-width': '1', 'stroke-dasharray': '3 3' }));
+    svg.appendChild(el('circle', { cx: sx(K), cy: sy(.5), r: '5', fill: 'var(--teal)', stroke: 'var(--surface)', 'stroke-width': '2' }));
+    var lab = el('text', { class: 'val', x: sx(K) + 12, y: sy(.5) - 9 });
+    lab.textContent = '720 PA → 50%';
+    svg.appendChild(lab);
+    var lab2 = el('text', { x: sx(K) + 12, y: sy(.5) + 8 });
+    lab2.textContent = '(about 10 games)';
+    svg.appendChild(lab2);
+
+    var hl = el('line', { y1: T, y2: T + ph, stroke: 'var(--line-strong)', 'stroke-width': '1', opacity: '0' });
+    var hd = el('circle', { r: '4.5', fill: 'var(--teal)', stroke: 'var(--surface)', 'stroke-width': '2', opacity: '0' });
+    svg.appendChild(hl); svg.appendChild(hd);
+    var hit = el('rect', { x: L, y: T, width: pw, height: ph, fill: 'transparent' });
+    svg.appendChild(hit);
+    hit.addEventListener('mousemove', function (e) {
+      var b = svg.getBoundingClientRect();
+      var n = Math.max(0, Math.min(XMAX, ((e.clientX - b.left) / b.width * W - L) / pw * XMAX));
+      n = Math.round(n / 20) * 20;
+      var p = share(n);
+      hl.setAttribute('x1', sx(n)); hl.setAttribute('x2', sx(n)); hl.setAttribute('opacity', '1');
+      hd.setAttribute('cx', sx(n)); hd.setAttribute('cy', sy(p)); hd.setAttribute('opacity', '1');
+      show(e, n + ' PA<br>your share ' + (p * 100).toFixed(1) + '%');
+    });
+    hit.addEventListener('mouseleave', function () {
+      hl.setAttribute('opacity', '0'); hd.setAttribute('opacity', '0'); hide();
+    });
+
+    var ct = document.querySelector('#curvetable tbody');
+    [[0, 'start'], [360, 'about 5 games'], [720, 'about 10 games'], [1500, 'about 20 games'], [3000, 'about 40 games']].forEach(function (r) {
+      var tr = document.createElement('tr');
+      [r[0], (share(r[0]) * 100).toFixed(1) + '%', r[1]].forEach(function (v) {
+        var td = document.createElement('td');
+        td.textContent = v;
+        tr.appendChild(td);
+      });
+      ct.appendChild(tr);
+    });
+  })();
+</script>
+</body>
+</html>

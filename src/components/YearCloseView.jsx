@@ -105,8 +105,8 @@ export default function YearCloseView({ year, onClose }) {
         <span className="yc-name">
           <b>{p.name}</b>
           <i>
-            {g != null && `${t('grade.nth', { n: g })} ・ `}
-            {tn ? `${tn.from}–${tn.to} ・ ${t('archive.games', { n: tn.games })}` : t('yc.noGames')}
+            {g != null && `${t('grade.nth', { n: g })}${t('sep.meta')}`}
+            {tn ? `${tn.from}–${tn.to}${t('sep.meta')}${t('archive.games', { n: tn.games })}` : t('yc.noGames')}
           </i>
         </span>
         {checked && (

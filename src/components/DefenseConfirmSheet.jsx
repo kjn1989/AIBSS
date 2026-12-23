@@ -52,8 +52,8 @@ export default function DefenseConfirmSheet({ game, onOk, onChange, onNever }) {
       )}
       {/* 9人そろっていないときに空くのは正常。足りているのに空いているときだけ警告する */}
       {empty.length > 0 && (empty.length > 9 - fieldersAvailable(lineup)
-        ? <div className="warn-box mt8">{t('sb.open', { list: empty.map((s) => label(s.value)).join('・') })}</div>
-        : <p className="small dim mt8">{t('sb.short', { n: activeSlots(lineup).length, list: empty.map((s) => label(s.value)).join('・') })}</p>)}
+        ? <div className="warn-box mt8">{t('sb.open', { list: empty.map((s) => label(s.value)).join(t('sep.names')) })}</div>
+        : <p className="small dim mt8">{t('sb.short', { n: activeSlots(lineup).length, list: empty.map((s) => label(s.value)).join(t('sep.names')) })}</p>)}
       <div className="dq-actions">
         <button className="primary big-btn" onClick={onOk}>{t('dq.ok')}</button>
         <button className="big-btn" onClick={onChange}>{t('dq.change')}</button>
