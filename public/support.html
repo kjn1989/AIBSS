@@ -2,19 +2,22 @@
 <html lang="ja">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>サポート — AI-BASE DIAMOND</title>
 <style>
   /* プライバシーポリシーと同じ体裁。App Store Connect はサポートURLを必須項目として
      求めるので、メールアドレスだけではなくページが要る。 */
   :root { color-scheme: dark; }
   body {
-    margin: 0; padding: 24px 18px 64px;
+    margin: 0;
     background: #0d1117; color: #e6edf3;
     font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Noto Sans JP", sans-serif;
     line-height: 1.8; font-size: 15px;
   }
-  main { max-width: 720px; margin: 0 auto; }
+  main {
+    max-width: 720px; margin: 0 auto;
+    padding: 24px max(18px, env(safe-area-inset-right, 0px)) calc(64px + env(safe-area-inset-bottom, 0px)) max(18px, env(safe-area-inset-left, 0px));
+  }
   h1 { font-size: 22px; margin: 0 0 4px; }
   h2 { font-size: 17px; margin: 32px 0 8px; padding-top: 12px; border-top: 1px solid #21262d; }
   p, li { color: #c9d1d9; }
@@ -26,22 +29,29 @@
   a { color: #58a6ff; }
   .todo { color: #f0a848; font-weight: 600; }
   hr { border: 0; border-top: 1px solid #21262d; margin: 40px 0; }
-  .langjump { font-size: 13px; color: #8b949e; margin: 0 0 18px; }
-  .langjump b { color: #e6edf3; }
+  /* 上の帯。iPhoneアプリの中では、画面が時計の下まで広がるので、その分を空ける。
+     下まで読んでも、英語の所に直接来ても、アプリへ戻る道がいつも見えている */
+  html { scroll-padding-top: calc(56px + env(safe-area-inset-top, 0px)); -webkit-text-size-adjust: 100%; }
+  .topbar {
+    position: sticky; top: 0; z-index: 20; display: flex; justify-content: space-between; align-items: center; gap: 12px;
+    padding: env(safe-area-inset-top, 0px) max(18px, env(safe-area-inset-right, 0px)) 0 max(18px, env(safe-area-inset-left, 0px));
+    background: #0d1117; border-bottom: 1px solid #21262d; font-size: 14px;
+  }
+  .topbar a { display: inline-flex; align-items: center; min-height: 44px; font-weight: 600; text-decoration: none; }
+  .topbar .langs { display: flex; gap: 16px; }
+  @media print { .topbar { display: none; } }
   .mail { font-size: 17px; font-weight: 600; }
   dt { font-weight: 600; margin-top: 14px; }
   dd { margin: 4px 0 0; color: #c9d1d9; }
 </style>
 </head>
 <body>
+<!-- アプリの中では、同じ画面で開く(iPhoneアプリは新しいタブを開けない)。戻る道はこの帯だけ -->
+<nav class="topbar">
+  <a href="./">← アプリへ / To the app</a>
+  <span class="langs"><a href="#top">日本語</a><a href="#en" lang="en">English</a></span>
+</nav>
 <main id="top">
-
-<!-- アプリから同じWebViewで開かれたときに戻れるようにする(privacy.html と同じ理由)。
-     直接URLで開いた場合(履歴が無い)は出さない。 -->
-<p id="back" style="display:none"><a href="#" onclick="history.back();return false;">← 戻る / Back</a></p>
-<script>if (history.length > 1) document.getElementById('back').style.display = '';</script>
-
-<p class="langjump"><b>日本語</b> ／ <a href="#en">English</a></p>
 
 <h1>サポート</h1>
 <p class="dim">AI-BASE DIAMOND — 野球のスコア記録・成績集計アプリ</p>
@@ -53,12 +63,12 @@
 </div>
 <div class="box warn">
 <p class="todo" style="margin:0 0 6px">⚠️ 連絡先が未設定です</p>
-<p class="dim" style="margin:0">公開前に、上のオレンジの箇所を実際のメールアドレスに置き換えてください。App Store / Google Play の審査で必須です。</p>
+<p class="dim" style="margin:0">公開前に、上のオレンジの箇所を実際のメールアドレスに置き換えてください。ストアの審査で必須です。</p>
 </div>
 
 <h2>不具合のご報告に添えていただけると助かること</h2>
 <ul>
-  <li>お使いの端末（iPhone / Android / PC）とブラウザ</li>
+  <li>お使いの機種と、アプリ版かブラウザ版か</li>
   <li>どの画面で、何をしたときに起きたか</li>
   <li>画面の写真（撮れる場合）</li>
 </ul>
@@ -73,7 +83,7 @@
   <dd>設定タブでバックアップを保存し、新しい端末で復元してください。クラウド共有をお使いの場合は、新しい端末でログインしてチームに接続すれば同期されます。</dd>
 
   <dt>パスワードを忘れました</dt>
-  <dd>ログイン欄にメールアドレスを入れ、「パスワードを忘れた」から<strong>サインインリンク</strong>を送信してください。届いたリンクを開くとパスワード無しで入れます。</dd>
+  <dd>チームの管理者（オーナー）に確認してください。管理者ご本人が忘れたときは、<strong>ブラウザ版（aibss.vercel.app）</strong>のログイン欄にメールアドレスを入れ、「パスワードを忘れた / ログインできない方へ」から<strong>サインインリンク</strong>を送ってください。届いたリンクを開くと、ブラウザ版にパスワード無しで入れます。アプリ版に入れないときは、上の連絡先へお知らせください。</dd>
 
   <dt>AI機能を使うにはお金がかかりますか</dt>
   <dd>アプリ自体に課金はありません。AI機能はGoogleのGemini APIキーをご自身で取得して入力する方式で、請求先を紐付けない限り無料枠の中で動作します。キーが無くても、記録・成績・観戦など、AI以外はすべて使えます。</dd>
@@ -87,17 +97,12 @@
 
 <h2>使いかた</h2>
 <p>操作の詳細は使い方ガイドにまとめています。試合の記録、オーダーと交代、成績の読みかた、チームでの共有まで全25章です。</p>
-<ul>
-  <li><a href="https://claude.ai/code/artifact/61cef197-30ba-48be-9b27-cf6f901316e5">使い方ガイド（日本語）</a></li>
-  <li><a href="https://claude.ai/code/artifact/918206dd-5e9d-446a-a27c-4209ce6a68ef">Field Guide（English）</a></li>
-</ul>
+<p><a href="./guide.html">📘 使い方ガイドを開く</a></p>
 
 <h2>プライバシー</h2>
 <p>広告の配信、アクセス解析、行動追跡は一切行っていません。記録は既定でお使いの端末内にのみ保存されます。詳細は<a href="./privacy.html">プライバシーポリシー</a>をご覧ください。</p>
 
 <hr>
-
-<p class="langjump"><a href="#top">日本語</a> ／ <b>English</b></p>
 
 <h1 id="en">Support</h1>
 <p class="dim">AI-BASE DIAMOND — baseball scorekeeping and statistics</p>
@@ -109,12 +114,12 @@
 </div>
 <div class="box warn">
 <p class="todo" style="margin:0 0 6px">⚠️ No contact address yet</p>
-<p class="dim" style="margin:0">Replace the orange placeholder above with a real address before release. App Store and Google Play both require it.</p>
+<p class="dim" style="margin:0">Replace the orange placeholder above with a real address before release. App review requires it.</p>
 </div>
 
 <h2>Helpful details for a bug report</h2>
 <ul>
-  <li>Your device (iPhone / Android / PC) and browser</li>
+  <li>Your device model, and whether you use the app or a web browser</li>
   <li>Which screen, and what you were doing when it happened</li>
   <li>A photo of the screen, if you can take one</li>
 </ul>
@@ -123,13 +128,13 @@
 <h2>Common questions</h2>
 <dl>
   <dt>My records have disappeared</dt>
-  <dd>Deleting the app, or clearing your browser data, also deletes the records on that device. <strong>Save a file now and then with “Save a backup” on the Settings tab, or use team sharing (cloud).</strong> If you deleted a team by mistake, it can often be restored from “My Teams” in Settings.</dd>
+  <dd>Deleting the app, or clearing your browser data, also deletes the records on that device. <strong>Save a file now and then with “Save backup” on the Settings tab, or use team sharing (cloud).</strong> If you deleted a team by mistake, it can often be restored from “My Teams” in Settings.</dd>
 
   <dt>I am changing phones</dt>
   <dd>Save a backup in Settings and restore it on the new device. If you use cloud sharing, sign in on the new device and connect to your team instead — everything syncs down.</dd>
 
   <dt>I forgot my password</dt>
-  <dd>Enter your email on the sign-in screen, open “Forgot your password”, and send yourself a <strong>sign-in link</strong>. Opening it signs you in without a password.</dd>
+  <dd>Ask your team admin (owner). If you are the admin, open the <strong>web version (aibss.vercel.app)</strong>, enter your email on the sign-in screen, open “Forgot your password / can’t sign in?”, and send yourself a <strong>sign-in link</strong>. Opening it signs you in to the web version without a password. If you still cannot get into the app, write to the address above.</dd>
 
   <dt>Does the AI cost money?</dt>
   <dd>The app itself has no charges. AI features use a Google Gemini API key that you obtain yourself, and stay within the free tier unless you attach billing. Scoring, statistics and live viewing all work without a key.</dd>
@@ -142,11 +147,8 @@
 </dl>
 
 <h2>How to use it</h2>
-<p>The field guide covers scoring, substitutions, reading the statistics, and sharing with your squad — twenty-five chapters.</p>
-<ul>
-  <li><a href="https://claude.ai/code/artifact/918206dd-5e9d-446a-a27c-4209ce6a68ef">Field Guide (English)</a></li>
-  <li><a href="https://claude.ai/code/artifact/61cef197-30ba-48be-9b27-cf6f901316e5">使い方ガイド (Japanese)</a></li>
-</ul>
+<p>The user guide covers scoring, substitutions, reading the statistics, and sharing with your team — twenty-five chapters.</p>
+<p><a href="./guide-en.html">📘 Open the user guide</a></p>
 
 <h2>Privacy</h2>
 <p>No advertising, no analytics, no tracking. Records stay on your device by default. See the <a href="./privacy.html#en">privacy policy</a> for the detail.</p>

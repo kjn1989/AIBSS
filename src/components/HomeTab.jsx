@@ -1,9 +1,10 @@
 import React, { useState } from 'react';
 import { useStore, useT } from '../state/store.jsx';
-import { currentYear, labelOfYear, DEFAULT_YEAR_START_MONTH } from '../lib/year.js';
+import { currentYear, labelOfYear, overseasSeasonStart, DEFAULT_YEAR_START_MONTH } from '../lib/year.js';
 import { yearSummary } from '../lib/yearArchive.js';
 import { kindOf, kindPatch, DEFAULT_ADULT_TYPE } from '../lib/editionKind.js';
 import { rulesRegion, US_STARTS, presetById } from '../lib/rules.js';
+import { guidePage } from '../lib/webOrigin.js';
 import YearCloseView from './YearCloseView.jsx';
 import ProvisionalNames from './ProvisionalNames.jsx';
 
@@ -133,7 +134,7 @@ export default function HomeTab({ onNavigate }) {
           <p className="small">{t('region.usBody')}</p>
           <div className="region-pick">
             {US_STARTS.map((s) => (
-              <button key={s.key} onClick={() => dispatch({ type: 'UPDATE_SETTINGS', patch: { ...s.patch, lastRulePresetId: s.preset, regionSetupDone: true } })}>
+              <button key={s.key} onClick={() => dispatch({ type: 'UPDATE_SETTINGS', patch: { ...s.patch, lastRulePresetId: s.preset, yearStartMonth: overseasSeasonStart(), abroad: true, regionSetupDone: true } })}>
                 <b>{t(`region.us.${s.key}`)}</b>
                 <span>{t('region.inn', { n: presetById(s.preset).rules.innings })}</span>
               </button>
@@ -171,6 +172,9 @@ export default function HomeTab({ onNavigate }) {
           <button className="mt12" style={{ width: '100%' }} onClick={() => dispatch({ type: 'LOAD_DEMO' })}>
             {t('home.demo')}
           </button>
+          <p style={{ textAlign: 'center', margin: '6px 0 -8px' }}>
+            <a className="text-link" href={`./${guidePage(lang)}`}>{t('app.guide')}</a>
+          </p>
         </div>
       )}
 
@@ -194,7 +198,7 @@ export default function HomeTab({ onNavigate }) {
             <div className="row" key={g.id} role="button" onClick={() => openGame(g, 'result')}>
               <div className="grow">
                 <b>vs {g.opponent || t('restab.opponentFallback')}</b>
-                <div className="dim small">{g.date}{g.season ? ` ・${g.season}` : ''}</div>
+                <div className="dim small">{g.date}{g.season ? `${t('sep.meta')}${g.season}` : ''}</div>
               </div>
               <span style={{ fontWeight: 800, marginRight: 6 }}>{g.myScore} - {g.oppScore}</span>
               {resultPill(g)}

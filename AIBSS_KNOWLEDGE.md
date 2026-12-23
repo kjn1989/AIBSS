@@ -188,6 +188,10 @@ e2e は `tests/simple.e2e.mjs`。既存の e2e は「くわしく」を押して
 - **屋外モード**: ヘッダーの ☀️ で切り替え(`settings.outdoor`)。`<html data-outdoor>` が付き、CSS(styles.css 末尾)が
   配色を明るく・文字とボタンを大きくする。**シートは body 直下に出てエディション色を再定義するので、変数の上書きは
   `html[data-outdoor] [data-edition]` にも掛けてある**
+  - **いちばん上の帯(`.app-header` `.fullscreen-header` `.sb-head`)だけは暗いまま。** ロゴは暗い背景に光る表示で、
+    iPhone の時計や電池の文字もいつも白で出すため(`nativeBridge.js` の `initNativeChrome`)。画面の上端に来る帯を足したら、ここにも足す
+  - **背景に色を直接書かず、変数を使う。** 下のタブの帯だけ直接書いてあり、屋外モードで文字が見えなくなっていた。
+    `tests/ui.e2e.mjs` が、帯・タブ・ボタン・リンクの明るさの差(4.5倍以上)を見張る
 - **「？」(`Hint.jsx`)**: 長い説明は押すまで畳む。試合を作る画面の種別・リエントリー・ルールの注意書き
 - **設定**: 選手登録を一番上、AI・クラウド・バックアップ・データは「詳しい設定」に畳む(デモの入口は畳みの外)。
   テストで `input.first()` のような位置指定をしないこと(順序が変わる)
@@ -750,7 +754,9 @@ AtBat+PlayLog生成・3アウトでチェンジ → 永続化(150msデバウン�
 2. **ルールの既定** — ✅ アメリカとソフトボールの型を足した(§2 試合ルールエンジン)。代表戦向けの型はまだ無い
 3. **得点期待値の土台がNPB**。設計上は実測が貯まれば寄るが、導入初期はNPBベースで動くことを
    先方に説明できる形にしておく
-4. **年度が4月始まり**(`settings.yearStartMonth` で変更可)
+4. **シーズンの区切りと学年** — ✅ 海外のチームは最初の質問に答えると `settings.abroad: true` になり、
+   区切りは `overseasSeasonStart()`(オーストラリア・ニュージーランドは9月、ほかは1月)、日本の学年は出さない(`src/lib/year.js`)。
+   日本のチームは4月のまま。どちらも設定で変えられる。お遊びの推定年俸も、英語で使う海外のチームにはドルで出す
 
 ### 検証の仕組み(ここが本題)
 
@@ -766,6 +772,8 @@ AtBat+PlayLog生成・3アウトでチェンジ → 永続化(150msデバウン�
    - **ソースが使うキーが辞書に実在するか**。未定義キーは `translate()` が
      **キー名をそのまま返す**ので、画面に `scout.title` と出るだけで例外にも
      日本語検査にも掛からない
+   - **画面の部品に直接書いた日本語と、日本語の記号**。英語の画面で名前が「Cruz・Reyes」とつながっていた。
+     名前や項目のつなぎは `t('sep.names')`(・ / コンマ)・`sep.list`・`sep.meta`、かっこは `sep.paren` を使う
 2. **`tests/unit.mjs`** — 英語辞書に日本語の文字が残っていないか。
    `t(\`tag.${id}\`)` のような動的キーは静的走査で拾えないので、一覧を持って両言語そろっているかを見る
 3. **`tests/english.e2e.mjs`** — 実際に英語へ切り替えて全タブ+選手ページ+AI選手名鑑を開き、
@@ -791,8 +799,13 @@ AtBat+PlayLog生成・3アウトでチェンジ → 永続化(150msデバウン�
 - アイコン・起動画面(`node scripts/make-native-assets.mjs`)、ストア画像(`npm run store:shots` → `store/ja` `store/en`)
 - **アカウント削除**(App Store 5.1.1(v))。設定タブ → 公式クラウド。
   メールアドレスの一致入力+確認ダイアログの二段階。実削除はRPC `delete_my_account()`
-- **プライバシーポリシー** `public/privacy.html`、**サポート** `public/support.html`(どちらも ja/en)。
-  Web版のデプロイ先がそのまま申請用URLになる
+- **同梱する読みもの**(`public/`)。Web版のデプロイ先がそのまま申請用URLになり、アプリの中でも電波なしで開ける
+  - プライバシーポリシー `privacy.html`、サポート `support.html`(どちらも1枚に ja/en。英語は `#en`)
+  - 使い方ガイド `guide.html`(日本語)・`guide-en.html`(英語)。**直すときはこの2枚を直接書き換える。**
+    英語版は訳ではなく、海外のチームに要ることだけを書いた別の文(日本の学年・漢字・LINE の話は無い)
+  - アプリの中では同じ画面で開くので、戻る道は上の帯の「← アプリへ」だけ。時計の下に隠れないように `viewport-fit=cover` と
+    `env(safe-area-inset-top)` が要る。`tests/pages.mjs`(リンク・戻る道・**ボタンの名前がアプリと同じか**)と `tests/native.e2e.mjs` が見張る
+- **アプリの中と申請の文面に、ほかのスマホやストアの名前を書かない**(App Review Guidelines 2.3.10)。`npm run store:check` が見つける
 - **`ios/App/App/PrivacyInfo.xcprivacy`**。申告はメールアドレス/氏名/写真/その他ユーザーコンテンツ/ユーザーIDの5項目、
   いずれも Linked=true・Tracking=false。理由の要る機能は CA92.1 と C617.1
 - ストア版だけで壊れていた所(配るリンク、書き出し、印刷、起動時の白い光)。`tests/native.e2e.mjs` が見張る
@@ -830,7 +843,7 @@ npm run cap:sync               # ネイティブへ反映
 
 - `tests/unit.mjs` ほか(node:test、依存追加なし)
   - `substitution.mjs` 交代と reducer / `demo.mjs` デモ / `ai-names.mjs` AIに本名を送らない /
-    `pdf.mjs` PDF / `compat.mjs` 古い記録を開く / `store.mjs` 申請の材料
+    `pdf.mjs` PDF / `compat.mjs` 古い記録を開く / `store.mjs` 申請の材料 / `pages.mjs` 同梱する読みもの
 - `scripts/check-i18n.mjs` — ja/en のキーと差し込みの一致・二重定義・使用キーの実在
 - `tests/*.e2e.mjs` — playwright-core。全部で30本(全部で `locale` を明示)。
   Chromiumは `executablePath: '/opt/pw-browsers/chromium'`。`voice`・`nativevoice` は音声を外したので走らせない
@@ -853,6 +866,8 @@ npm run cap:sync               # ネイティブへ反映
   SQL を直して、運営者に流してもらう必要がある。アメリカへ出す前に入れる
 - **アメリカへ出す準備**: テキサス・ユタ・ルイジアナの年齢確認と保護者の同意(Apple の Declared Age Range など)
 - **ソフトボール**: 投手以外に付くDH(DP/FLEX)、10人目の守備位置の名前
+- **パスワードを忘れたとき、アプリ版には入り直せない**。メールのサインインリンクはブラウザ版でしか使えず、
+  付け直す画面は「パスワードは管理者だけが扱う」という決まりのため作っていない。いまは運営者が Supabase の管理画面で付け直す
 - **観戦(viewer)ロールのUI制御**: RLSで書き込みは拒否されるが、UI側はまだ入力可能に見える
   (pushが失敗してエラー表示になる)。viewer時は入力UIを隠す制御が未実装
 - 公式クラウドの**マジックリンクは補助扱い**(Supabase既定SMTPの頻度制限)。

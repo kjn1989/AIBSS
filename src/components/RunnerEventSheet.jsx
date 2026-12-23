@@ -91,7 +91,7 @@ export default function RunnerEventSheet({ game, base, onClose, onPinchRunner, o
       csCombos.push({
         key: 'all', moves: all,
         title: t('runner.csAdvance', { name }),
-        sub: ahead.map((b) => t(b === 3 ? 'runner.csSubScore' : 'runner.csSubAdv', { who: whoAt(b), base: t(`base.${b + 1}`) })).join('・'),
+        sub: ahead.map((b) => t(b === 3 ? 'runner.csSubScore' : 'runner.csSubAdv', { who: whoAt(b), base: t(`base.${b + 1}`) })).join(t('sep.names')),
       });
     }
   }

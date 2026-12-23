@@ -27,7 +27,7 @@ export default function RosterManageSheet({ onClose }) {
 
   const thisYear = currentSchoolYear();
   const startMonth = state.settings.yearStartMonth || DEFAULT_YEAR_START_MONTH;
-  const gradeOn = usesGrade(state.settings.edition);
+  const gradeOn = usesGrade(state.settings.edition, state.settings.abroad);
   const maxGrade = maxGradeOf(state.settings.schoolType || defaultSchoolType(state.settings.edition)) || 6;
   const tenure = useMemo(
     () => tenureByPlayer(Object.values(state.games), startMonth),
@@ -175,8 +175,8 @@ export default function RosterManageSheet({ onClose }) {
               <span className="mg-name">
                 <b>{p.number ? `${p.number} ` : ''}{p.name}</b>
                 <i>
-                  {gradeOn && `${g == null ? t('grade.unsetShort') : t('grade.nth', { n: g })} ・ `}
-                  {tn ? `${tn.from}–${tn.to} ・ ${t('archive.games', { n: tn.games })}` : t('manage.noGames')}
+                  {gradeOn && `${g == null ? t('grade.unsetShort') : t('grade.nth', { n: g })}${t('sep.meta')}`}
+                  {tn ? `${tn.from}–${tn.to}${t('sep.meta')}${t('archive.games', { n: tn.games })}` : t('manage.noGames')}
                 </i>
               </span>
               <Chips ids={[p.id]} />
@@ -216,7 +216,7 @@ export default function RosterManageSheet({ onClose }) {
             : [
               nMove > 0 && t(tab === 'active' ? 'manage.archiveN' : 'manage.restoreN', { n: nMove }),
               nDelete > 0 && t('manage.deleteN', { n: nDelete }),
-            ].filter(Boolean).join('・')}
+            ].filter(Boolean).join(t('sep.names'))}
         </i>
       </button>
     </Sheet>

@@ -40,7 +40,7 @@ import { computeBoxScore, halfPlayed } from '../src/lib/boxscore.js';
 import { buildMatchups, opponentSummaries, oppPitcherByAtBat, oppPlayerKey, normalizeName, opponentTeams, lastOppRoster, oppPlayerAtBats, oppBatteryStats, oppOffenseStats } from '../src/lib/matchup.js';
 import { yearOfDate, yearOfGame, yearsInGames, tenureByPlayer, playedInYear, isArchived, yearLabel, currentYear, resolveYear, scopedGames,
   gradeOf, entryYearFromGrade, willGraduate, sortByGrade, usesGrade, defaultSchoolType, maxGradeOf,
-  defaultYearStartMonth, schoolYearAtSeasonEnd, currentSchoolYear, labelOfYear } from '../src/lib/year.js';
+  defaultYearStartMonth, schoolYearAtSeasonEnd, currentSchoolYear, labelOfYear, overseasSeasonStart } from '../src/lib/year.js';
 
 import { rebuildBatters, findDuplicateAtBats, findOrderBreaks, canRebuildOrders, expectedBatterIndex, expectedOppBatterIndex, batterDrift } from '../src/lib/battersRebuild.js';
 import { ownOffenseStats, ownBatteryStats } from '../src/lib/ownScout.js';
@@ -1856,6 +1856,9 @@ test('usesGrade / defaultSchoolType: 草野球では学年を使わない', () =
   assert.equal(usesGrade('草野球'), false);
   assert.equal(usesGrade('ブカツ(中高大)'), true);
   assert.equal(usesGrade('少年野球'), true);
+  // 海外のチームには、日本の学校の学年(4月に進級・高校は3年)を出さない
+  assert.equal(usesGrade('ブカツ(中高大)', true), false);
+  assert.equal(usesGrade('少年野球', true), false);
   assert.equal(defaultSchoolType('草野球'), null);
   assert.equal(defaultSchoolType('少年野球'), 'elementary');
   assert.equal(defaultSchoolType('ブカツ(中高大)'), 'high');
@@ -1985,6 +1988,20 @@ test('学年は学校年度(4月)、代は9月。混ぜると1年生が半年で
   assert.equal(willGraduate({ entryYear: 2025 }, 2025, high, 8), false);
   // その次の代では引退する
   assert.equal(willGraduate({ entryYear: 2025 }, 2026, high, 8), true);
+});
+
+test('海外のシーズンの区切り: 北半球は暦年、豪州とニュージーランドは9月から', () => {
+  for (const tz of ['America/New_York', 'America/Toronto', 'Asia/Manila', 'Asia/Taipei', 'Europe/Amsterdam', 'Pacific/Honolulu', '']) {
+    assert.equal(overseasSeasonStart(tz), 1, tz);
+  }
+  for (const tz of ['Australia/Sydney', 'Australia/Perth', 'Pacific/Auckland']) assert.equal(overseasSeasonStart(tz), 9, tz);
+  // 3月の試合と4月の試合が、同じシーズンに入る(日本の年度のままだと、ここで分かれていた)
+  assert.equal(yearOfDate('2027-03-20', 1), yearOfDate('2027-04-10', 1));
+  // 豪州の夏のリーグ(10〜3月)も、冬のリーグ(4〜8月)も、途中で切れない
+  assert.equal(yearOfDate('2026-10-05', 9), yearOfDate('2027-03-20', 9));
+  assert.equal(yearOfDate('2027-04-05', 9), yearOfDate('2027-08-20', 9));
+  assert.equal(yearLabel(2027, 'en', 1), '2027');
+  assert.equal(yearLabel(2026, 'en', 9), '2026–27');
 });
 
 test('代の呼び名はチームごとに上書きできる(「第75期」「山田の代」)', () => {
@@ -6616,6 +6633,8 @@ test('推定年俸: 1位が最高額、順位ごとに0.8倍、記録なしは�
   assert.equal(formatSalary(50000), '5億円');
   assert.equal(formatSalary(32000), '3億2,000万円');
   assert.equal(formatSalary(500), '500万円');
+  assert.deepEqual([50000, 32000, 500, 1000000].map((m) => formatSalary(m, 'en')), ['¥500M', '¥320M', '¥5.0M', '¥10B']);
+  assert.deepEqual([50000, 32000, 500, 1000000].map((m) => formatSalary(m, 'en', true)), ['$5M', '$3.2M', '$50K', '$100M'], '海外のチームはドル');
   assert.equal(clampTop(500), 100);
   assert.equal(clampTop(0), 5);
   // 投手の点はマイナスにならない
@@ -6694,7 +6713,7 @@ test('名簿貼り付け: 「1番 6大槻」の守備番号・DH・打順の外�
 });
 
 test('チームに配る案内: 全員向けは観戦リンクだけ、記録係向けはログイン情報の真下に記録員リンク', async () => {
-  const { buildTeamKit, GUIDE_URL } = await import('../src/lib/teamKit.js');
+  const { buildTeamKit } = await import('../src/lib/teamKit.js');
   const k = buildTeamKit({
     team: 'バンコク・タイガース', liveUrl: 'https://x/?live=L', scorerUrl: 'https://x/?ct=C',
     email: 'team@example.com', password: 'pass123', expiresAt: new Date(2026, 11, 12).getTime(), lang: 'ja',
@@ -6702,7 +6721,7 @@ test('チームに配る案内: 全員向けは観戦リンクだけ、記録係
   // 全員向けにログイン情報や記録員リンクは入らない
   assert.ok(k.all.includes('https://x/?live=L') && k.all.includes('バンコク・タイガース'));
   assert.ok(!k.all.includes('pass123') && !k.all.includes('?ct=') && !k.all.includes('team@example.com'));
-  assert.ok(k.all.includes(GUIDE_URL));
+  assert.ok(k.all.endsWith('\nhttps://aibss.vercel.app/guide.html') && k.scorer.endsWith('\nhttps://aibss.vercel.app/guide.html'), k.all);
   // 記録係向け: ログイン情報 → 真下にリンク、期限、パスワードを変えない注意
   const lines = k.scorer.split('\n');
   const iPw = lines.findIndex((l) => l.includes('pass123'));
@@ -6720,6 +6739,7 @@ test('チームに配る案内: 全員向けは観戦リンクだけ、記録係
   // 英語
   const en = buildTeamKit({ team: 'T', liveUrl: 'L', scorerUrl: 'C', email: 'e@x', password: 'p', lang: 'en' });
   assert.ok(en.all.includes('No login') && en.scorer.includes('Email: e@x'));
+  assert.ok(en.all.endsWith('\nhttps://aibss.vercel.app/guide-en.html'), '英語の案内には、英語のガイド');
 });
 
 test('応援の要約: スタンプの合計・上位プレー・統合した選手のコインは残した選手に足す', async () => {

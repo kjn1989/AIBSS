@@ -376,7 +376,7 @@ function NLCorrectionCard({ game }) {
         // 回の途中の指定は「もうその位置だから不要」で捨てられない。
         // 回の終わりの姿が同じでも、途中で誰が投げたかは別の情報として要る
         if (!innings.length && al.afterOppOrder == null) {
-          alreadyOk.push(`${own.order}${t('gp.nlOrderSuffix')} ${al.playerName || nameOf(al.playerId)}（${posFull(al.position, lang)}）`);
+          alreadyOk.push(`${own.order}${t('gp.nlOrderSuffix')} ${al.playerName || nameOf(al.playerId)}${t('sep.paren', { s: posFull(al.position, lang) })}`);
           continue;
         }
         alignAppl.push({ ...al, toInning: to, innings: innings.length ? innings : [al.inning], order: own.order, from: own.from });
@@ -415,7 +415,7 @@ function NLCorrectionCard({ game }) {
       }
       if (!hit) { posUnresolved.push(pc.playerName || nameOf(pc.playerId)); continue; }
       if (hit.from === pc.position) { // 既に正しい(無言で捨てず伝える)
-        alreadyOk.push(`${hit.order}${t('gp.nlOrderSuffix')} ${pc.playerName || nameOf(pc.playerId)}（${posFull(pc.position, lang)}）`);
+        alreadyOk.push(`${hit.order}${t('gp.nlOrderSuffix')} ${pc.playerName || nameOf(pc.playerId)}${t('sep.paren', { s: posFull(pc.position, lang) })}`);
         continue;
       }
       posAppl.push({ ...pc, order: hit.order, from: hit.from });
@@ -489,7 +489,7 @@ function NLCorrectionCard({ game }) {
           });
         }
       }
-      orderMoved.push(`${pair[1]}（${own.order}${t('gp.nlOrderSuffix')}）`);
+      orderMoved.push(`${pair[1]}${t('sep.paren', { s: `${own.order}${t('gp.nlOrderSuffix')}` })}`);
       return false;
     });
 
@@ -636,13 +636,13 @@ function NLCorrectionCard({ game }) {
       const note = modeNote(mode, detail); // どの経路で解釈したかを添える(AI未接続かの切り分け用)
       setAsks(buildAsks({ alignMap, aiQuestions })); // 決められなかった点はその場で聞き返す
       // 指定どおりに既になっている場合は「エラー」ではないので、そう伝える
-      if (alreadyOk.length) { setMsg({ kind: 'ok', text: t('gp.nlAlreadyOk', { list: alreadyOk.join('、') }) + note }); return; }
-      if (delUnresolved.length) { setMsg({ kind: 'err', text: t('gp.nlDelNone', { list: delUnresolved.join('、') }) + note }); return; }
-      if (slotUnresolved.length) { setMsg({ kind: 'err', text: t('gp.nlSlotBatterNone', { list: slotUnresolved.join('、') }) + note }); return; }
-      if (alignUnresolved.length) { setMsg({ kind: 'err', text: t('gp.nlPosNotStarter', { name: alignUnresolved.join('、') }) + note }); return; }
-      if (posUnresolved.length) { setMsg({ kind: 'err', text: t('gp.nlPosNotStarter', { name: posUnresolved.join('、') }) + note }); return; }
-      if (subUnresolved.length) { setMsg({ kind: 'err', text: t('gp.nlSubNoOrder', { name: subUnresolved.join('、') }) + note }); return; }
-      if (reUnresolved.length) { setMsg({ kind: 'err', text: t('gp.nlReAllNotFound', { innings: reUnresolved.join('、') }) + note }); return; }
+      if (alreadyOk.length) { setMsg({ kind: 'ok', text: t('gp.nlAlreadyOk', { list: alreadyOk.join(t('sep.list')) }) + note }); return; }
+      if (delUnresolved.length) { setMsg({ kind: 'err', text: t('gp.nlDelNone', { list: delUnresolved.join(t('sep.list')) }) + note }); return; }
+      if (slotUnresolved.length) { setMsg({ kind: 'err', text: t('gp.nlSlotBatterNone', { list: slotUnresolved.join(t('sep.list')) }) + note }); return; }
+      if (alignUnresolved.length) { setMsg({ kind: 'err', text: t('gp.nlPosNotStarter', { name: alignUnresolved.join(t('sep.list')) }) + note }); return; }
+      if (posUnresolved.length) { setMsg({ kind: 'err', text: t('gp.nlPosNotStarter', { name: posUnresolved.join(t('sep.list')) }) + note }); return; }
+      if (subUnresolved.length) { setMsg({ kind: 'err', text: t('gp.nlSubNoOrder', { name: subUnresolved.join(t('sep.list')) }) + note }); return; }
+      if (reUnresolved.length) { setMsg({ kind: 'err', text: t('gp.nlReAllNotFound', { innings: reUnresolved.join(t('sep.list')) }) + note }); return; }
       const single = parseBatterCorrection(text, state.players);
       const key = !single.ok
         ? ({ noInning: 'gp.nlErrInning', empty: 'gp.nlErrInning', noTarget: 'gp.nlErrTarget', noNewName: 'gp.nlErrNewName' }[single.reason] || 'gp.nlErrInning')
@@ -714,11 +714,11 @@ function NLCorrectionCard({ game }) {
     if (hasPitcherChange) dispatch({ type: 'RECOMPUTE_PITCHING', gameId: game.id });
 
     const notes = [];
-    if (orderMoved.length) notes.push(t('gp.nlOrderKept', { list: [...new Set(orderMoved)].join('、') }));
-    if (alignReentry.length) notes.push(t('gp.nlAlignReentry', { list: alignReentry.join('、') }));
-    if (posUnresolved.length) notes.push(t('gp.nlPosNotStarterShort', { names: posUnresolved.join('、') }));
-    if (subUnresolved.length) notes.push(t('gp.nlSubNoOrderShort', { names: subUnresolved.join('、') }));
-    if (reUnresolved.length) notes.push(t('gp.nlReNotFoundShort', { innings: reUnresolved.join('、') }));
+    if (orderMoved.length) notes.push(t('gp.nlOrderKept', { list: [...new Set(orderMoved)].join(t('sep.list')) }));
+    if (alignReentry.length) notes.push(t('gp.nlAlignReentry', { list: alignReentry.join(t('sep.list')) }));
+    if (posUnresolved.length) notes.push(t('gp.nlPosNotStarterShort', { names: posUnresolved.join(t('sep.list')) }));
+    if (subUnresolved.length) notes.push(t('gp.nlSubNoOrderShort', { names: subUnresolved.join(t('sep.list')) }));
+    if (reUnresolved.length) notes.push(t('gp.nlReNotFoundShort', { innings: reUnresolved.join(t('sep.list')) }));
     setMsg({ kind: 'ok', text: t('gp.nlDoneOps', { n: totalOps }) + (hasPitcherChange ? t('gp.nlPitchRecalc') : '') + notes.join('') + modeNote(mode, detail) });
     setAsks(buildAsks({ subAppl, alignAppl, alignMap, aiQuestions }));
     setText('');
@@ -784,7 +784,7 @@ function NLCorrectionCard({ game }) {
         <div className="warn-box mt8">
           ⚠️ {dupAtBats.length > 0
             ? t('gp.nlDupFound', {
-              list: dupAtBats.map((d) => t('gp.nlDupItem', { name: nameOf(d.playerId), inning: d.inning, n: d.count })).join('、'),
+              list: dupAtBats.map((d) => t('gp.nlDupItem', { name: nameOf(d.playerId), inning: d.inning, n: d.count })).join(t('sep.list')),
             })
             : t('gp.nlOrderBroken', { n: orderBreaks })}
           <button
@@ -802,7 +802,7 @@ function NLCorrectionCard({ game }) {
       {posIssues.sameSlots.length > 0 && (
         <div className="warn-box mt8">
           ⚠️ {posIssues.sameSlots.map((s) => t('gp.nlSlotDup', {
-            range: inningRange(s), name: nameOf(s.playerId), orders: s.orders.join('・'),
+            range: inningRange(s), name: nameOf(s.playerId), orders: s.orders.join(t('sep.names')),
           })).join(' ')}
           <button
             className="mt8" style={{ width: '100%' }}
@@ -820,7 +820,7 @@ function NLCorrectionCard({ game }) {
           ⚠️ {[
             ...posIssues.duplicates.map((d) => t('gp.nlPosDup', {
               range: inningRange(d), pos: posFull(d.position, lang),
-              names: d.playerIds.map((id) => nameOf(id)).join('・'),
+              names: d.playerIds.map((id) => nameOf(id)).join(t('sep.names')),
             })),
             ...posIssues.missing.map((m) => t('gp.nlPosMissing', {
               range: inningRange(m), pos: posFull(m.position, lang),

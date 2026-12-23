@@ -29,7 +29,7 @@ export default function SubToast() {
   if (big) {
     return createPortal(
       <div className="sub-big" role="dialog" aria-label={t('sub.bigTitle')} onClick={() => { setBig(false); dispatch({ type: 'DISMISS_SUB' }); }}>
-        <h2>{t('sub.bigTitle')}<small>{[state.settings.teamName, game && t(game.isTop ? 'scoreboard.top' : 'scoreboard.bottom', { n: game.inning })].filter(Boolean).join('・')}</small></h2>
+        <h2>{t('sub.bigTitle')}<small>{[state.settings.teamName, game && t(game.isTop ? 'scoreboard.top' : 'scoreboard.bottom', { n: game.inning })].filter(Boolean).join(t('sep.meta'))}</small></h2>
         {(sub.full || sub.lines).map((s, i) => <p key={i}>{s}</p>)}
         <span className="hint">{t('sub.bigHint')}</span>
       </div>,

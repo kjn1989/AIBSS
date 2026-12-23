@@ -18,7 +18,7 @@ import { addProfile, switchActiveProfile, findProfileByOfficialTeamId, updatePro
 import { persist } from './state/store.jsx';
 import { DiamondIcon, LedWordmark } from './components/BrandMark.jsx';
 import EditionText from './components/EditionText.jsx';
-import { registerBackButtonHandler, setStatusBar } from './lib/nativeBridge.js';
+import { registerBackButtonHandler } from './lib/nativeBridge.js';
 import { applyDocumentLang } from './lib/documentLang.js';
 
 // ラベルは i18n キー(lib/i18n.js)。表示時に useT() で現在の言語に解決する
@@ -129,9 +129,6 @@ export default function App() {
   // 屋外モード(明るい配色・大きい文字)。html に印を付けて CSS が切り替える
   useEffect(() => {
     document.documentElement.toggleAttribute('data-outdoor', !!state.settings.outdoor);
-    const meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) meta.setAttribute('content', state.settings.outdoor ? '#ffffff' : '#0d1117');
-    setStatusBar(!!state.settings.outdoor);
   }, [state.settings.outdoor]);
   const t = useT();
   const { invite, accept, dismiss } = useInvite(dispatch);

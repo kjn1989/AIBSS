@@ -10,6 +10,9 @@ import { isNative } from './nativeBridge.js';
 
 export const PUBLIC_WEB_URL = 'https://aibss.vercel.app/';
 
+// 使い方ガイド(public/ にあり、アプリにも同梱される)。言葉ごとに1枚
+export const guidePage = (lang) => (lang === 'en' ? 'guide-en.html' : 'guide.html');
+
 export function webBaseUrl() {
   if (isNative() || typeof window === 'undefined') return PUBLIC_WEB_URL;
   return window.location.origin + window.location.pathname;

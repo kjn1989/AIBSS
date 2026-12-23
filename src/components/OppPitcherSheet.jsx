@@ -59,7 +59,7 @@ export default function OppPitcherSheet({ game, onClose }) {
         </details>
       )}
       {past.length > 0 && !first && (
-        <p className="small dim mt8">{t('opp.pitchPast', { list: past.map((l) => `${oppPitcherLabel(game, l, lang)}(${pitches(l)}${t('opp.pitchUnit')})`).join('、') })}</p>
+        <p className="small dim mt8">{t('opp.pitchPast', { list: past.map((l) => `${oppPitcherLabel(game, l, lang)}(${pitches(l)}${t('opp.pitchUnit')})`).join(t('sep.list')) })}</p>
       )}
       <div className="sheet-actions"><button onClick={onClose}>{t('action.cancel')}</button></div>
     </Sheet>

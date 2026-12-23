@@ -209,7 +209,7 @@ export default function SubBoard({ game, focus = null, fresh = [], soft = false,
 
   // ---- 掲示板 ----
   const pitches = (id) => (game.pitchingRecords || []).find((r) => r.playerId === id)?.pitches || 0;
-  const openNames = checks.open.map((p) => pos1(p)).join('・');
+  const openNames = checks.open.map((p) => pos1(p)).join(t('sep.names'));
   const guide = () => {
     if (msg) return msg;
     if (selSlot?.gone) return t('sb.why.gone');
@@ -223,7 +223,7 @@ export default function SubBoard({ game, focus = null, fresh = [], soft = false,
     if (sel?.mound) return t(pitches(d.mound) ? 'sb.g.pitcherN' : 'sb.g.pitcher', { name: nameOf(d.mound), n: pitches(d.mound) });
     if (sel?.bench) return t('sb.g.bench', { name: nameOf(sel.bench) });
     if (sel?.empty) return t(sel.empty === '投' && !game.currentPitcherId ? 'sb.g.starter' : 'sb.g.empty', { pos: t(`say.pos.${sel.empty}`) });
-    if (checks.dup.length) return t('sb.dup', { list: checks.dup.map(pos1).join('・') });
+    if (checks.dup.length) return t('sb.dup', { list: checks.dup.map(pos1).join(t('sep.names')) });
     if (checks.needFill) return t('sb.open', { list: openNames });
     // 開いただけで決まっている分(先発投手など)があっても、まだ押していなければ「入れ替えました」とは言わない
     if (changes.length && steps.length > 1) return t('sb.g.more');

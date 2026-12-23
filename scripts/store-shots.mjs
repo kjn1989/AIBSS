@@ -33,7 +33,8 @@ const TEAM = { ja: '港ベアーズ', en: 'Bay Bears' };
 const { reducer, initialState } = await loadStore();
 const strip = (x) => JSON.parse(JSON.stringify(x).replaceAll('demo-', 'x').replaceAll('"origin":"demo"', '"origin":"live"'));
 function stateAt(lang, plays) { // 3試合目を、plays 打席まで進めたところで止める(null なら最後まで)
-  const base = { ...initialState, settings: { ...initialState.settings, lang, teamName: TEAM[lang] } };
+  // 英語の画像は、海外のチーム(シーズンは1月から)として撮る
+  const base = { ...initialState, settings: { ...initialState.settings, lang, teamName: TEAM[lang], ...(lang === 'en' ? { abroad: true, yearStartMonth: 1 } : {}) } };
   let g = 0; let n = 0;
   const watch = (s, a) => {
     if (a.type === 'CREATE_GAME') g += 1;

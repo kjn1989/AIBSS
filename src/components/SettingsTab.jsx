@@ -25,11 +25,15 @@ import MergePlayersSheet from './MergePlayersSheet.jsx';
 import { nameVariantKey } from '../lib/mergePlayers.js';
 import { copyText } from '../lib/share.js';
 import { isNative } from '../lib/nativeBridge.js';
+import { guidePage } from '../lib/webOrigin.js';
 import { aiAllowed, setAiAllowed } from '../lib/aiConsent.js';
 
 // 同じ名前で二重登録された選手を検出して統合を促すカード。
 // 二重登録があると「同じ人」と判定できず、打順移動の表示や通算成績が分断される。
 // 出場記録が多い方(=本来使われている方)を残す側の既定にする。
+// 月の書き方。英語で「From 9」と数字だけになるのを防ぐ
+const monthText = (m, lang) => (lang === 'en' ? new Date(2000, m - 1, 1).toLocaleDateString('en-US', { month: 'long' }) : m);
+
 // 代の呼び名。伝統校の「第75期」、主将の名を取った「山田の代」など、
 // チームによって呼び方の文化が違うので、既定の呼び方を上書きできるようにする。
 // 上書きは settings.yearLabels に { 年: '呼び名' } で持つ(空欄なら既定)。
@@ -79,7 +83,7 @@ function TeamRoleRow() {
   const t = useT();
   const [picking, setPicking] = useState(null); // 'captain' | 'vice' | null
   const active = state.players.filter((p) => !isArchived(p));
-  const nameOf = (role) => active.filter((p) => p.teamRole === role).map((p) => p.name).join('・');
+  const nameOf = (role) => active.filter((p) => p.teamRole === role).map((p) => p.name).join(t('sep.names'));
   const cap = nameOf('captain');
   const vice = nameOf('vice');
 
@@ -347,7 +351,7 @@ function DuplicatePlayersCard() {
       {dups.map(([key, list]) => {
         // 出場記録が多い順、同数なら背番号がある方を優先して残す
         const ranked = [...list].sort((a, b) => (useCount(b.id) - useCount(a.id)) || ((b.number ? 1 : 0) - (a.number ? 1 : 0)));
-        const label = (p) => `${p.name}${p.number ? ` #${p.number}` : t('set.dupNoNumber')}（${t('set.dupUses', { n: useCount(p.id) })}）`;
+        const label = (p) => `${p.name}${p.number ? ` #${p.number}` : t('set.dupNoNumber')}${t('sep.paren', { s: t('set.dupUses', { n: useCount(p.id) }) })}`;
         const spellings = [...new Set(ranked.map((p) => p.name.trim()))];
         // 字が違う(髙島/高島): どちらの字が正しいかはアプリには分からないので、残す字を選んでもらう
         if (spellings.length > 1) {
@@ -356,7 +360,7 @@ function DuplicatePlayersCard() {
               <div className="grow">
                 <b>{spellings.join(' / ')}</b>
                 <div className="small dim">{t('set.dupVariant')}</div>
-                {ranked.map((p) => <div className="small dim" key={p.id}>・{label(p)}</div>)}
+                {ranked.map((p) => <div className="small dim" key={p.id}>{t('sep.bullet')}{label(p)}</div>)}
               </div>
               <div className="dup-pick">
                 {spellings.map((nm) => {
@@ -367,7 +371,7 @@ function DuplicatePlayersCard() {
                       key={nm}
                       className="primary small"
                       onClick={() => {
-                        if (!window.confirm(t('set.dupVariantConfirm', { keep: label(keep), others: others.map(label).join('、') }))) return;
+                        if (!window.confirm(t('set.dupVariantConfirm', { keep: label(keep), others: others.map(label).join(t('sep.list')) }))) return;
                         for (const o of others) dispatch({ type: 'MERGE_PLAYERS', keepId: keep.id, mergeId: o.id });
                       }}
                     >
@@ -423,9 +427,11 @@ export default function SettingsTab() {
   const [manage, setManage] = useState(false);
   const [posPlayer, setPosPlayer] = useState(null); // 守備位置シートを開いている選手ID
   // 学年はブカツ・少年野球でのみ使う。草野球では欄ごと出さない
-  const gradeOn = usesGrade(state.settings.edition);
-  // エディションの中の区分(ブカツ=中高大 / 草野球=草野球・社会人)
-  const kindChoices = kindsFor(state.settings.edition);
+  const abroad = !!state.settings.abroad;
+  const gradeOn = usesGrade(state.settings.edition, abroad);
+  // エディションの中の区分(ブカツ=中高大 / 草野球=草野球・社会人)。海外の大人のチームに「社会人」の区分は無い
+  const school = state.settings.edition === 'ブカツ(中高大)';
+  const kindChoices = abroad && !school ? [] : kindsFor(state.settings.edition);
   const curKind = kindOf(state.settings);
   const startMonth = state.settings.yearStartMonth || DEFAULT_YEAR_START_MONTH;
   // 学年は学校の年度(4月始まり)で数える。チームの代(中学・高校は9月始まり)とは別軸
@@ -694,30 +700,6 @@ export default function SettingsTab() {
           placeholder={t('app.teamFallback')}
         />
         <label className="small dim mt8" style={{ display: 'block' }}>{t('set.edition')}</label>
-        {gradeOn && (
-          <div className="mt12">
-            {/* 代の切り替わり月。夏の大会の時期は地域やチームで前後するので選べるようにする */}
-            <label className="small dim" style={{ display: 'block', margin: '12px 0 4px' }}>{t('season.start')}</label>
-            <select
-              value={startMonth}
-              onChange={(e) => dispatch({ type: 'UPDATE_SETTINGS', patch: { yearStartMonth: Number(e.target.value) } })}
-            >
-              {SEASON_START_MONTHS.map((m) => (
-                <option key={m} value={m}>
-                  {m === 4 ? t('season.aprilNote') : m === 1 ? t('season.janNote') : t('season.month', { n: m })}
-                </option>
-              ))}
-            </select>
-            <p className="small dim" style={{ marginTop: 4 }}>
-              {t('season.startHint')}
-              {' '}
-              <span style={{ color: 'var(--accent)' }}>
-                {labelOfYear(thisYear - (startMonth >= 7 ? 1 : 0), state.settings)}
-              </span>
-            </p>
-            <SeasonNames />
-          </div>
-        )}
         <div className="toggle-row editions">
           {EDITIONS.map((ed) => (
             <button
@@ -736,7 +718,7 @@ export default function SettingsTab() {
         {kindChoices.length > 1 && (
           <>
             <label className="small dim mt12" style={{ display: 'block' }}>
-              {t(gradeOn ? 'set.schoolLevel' : 'set.adultKind')}
+              {t(school ? 'set.schoolLevel' : 'set.adultKind')}
             </label>
             <div className="toggle-row">
               {kindChoices.map((k) => (
@@ -756,13 +738,41 @@ export default function SettingsTab() {
                 </button>
               ))}
             </div>
-            <p className="small dim mt8">{t(gradeOn ? 'set.schoolLevelNote' : 'set.adultKindNote')}</p>
+            <p className="small dim mt8">{t(!school ? 'set.adultKindNote' : abroad ? 'set.schoolLevelNoteUs' : 'set.schoolLevelNote')}</p>
             {gradeOn && <p className="small dim">{t('grade.schoolHint')}</p>}
           </>
         )}
         <p className="small dim mt8">
           {t('set.editionNote')}
         </p>
+        {/* 代の切り替わり月。夏の大会の時期は地域やチームで前後するので選べるようにする。
+            大人のチームは、日本語の画面では年度(4月)のまま出さない。海外のチームと、
+            4月以外になっているチーム(エディションを変えた・表示を日本語に戻した)には出す */}
+        {(gradeOn || lang !== 'ja' || startMonth !== DEFAULT_YEAR_START_MONTH) && (
+          <div className="mt12">
+            <label className="small dim" style={{ display: 'block', margin: '12px 0 4px' }}>{t(gradeOn ? 'season.start' : 'season.startPlain')}</label>
+            <select
+              className="season-start" aria-label={t(gradeOn ? 'season.start' : 'season.startPlain')}
+              value={startMonth}
+              onChange={(e) => dispatch({ type: 'UPDATE_SETTINGS', patch: { yearStartMonth: Number(e.target.value) } })}
+            >
+              {(gradeOn ? SEASON_START_MONTHS : [...SEASON_START_MONTHS].sort((a, b) => a - b)).map((m) => (
+                <option key={m} value={m}>
+                  {m === 4 ? t(gradeOn ? 'season.aprilNote' : 'season.month', { n: monthText(4, lang) })
+                    : m === 1 ? t('season.janNote') : t('season.month', { n: monthText(m, lang) })}
+                </option>
+              ))}
+            </select>
+            <p className="small dim" style={{ marginTop: 4 }}>
+              {t(gradeOn ? 'season.startHint' : 'season.startPlainHint')}
+              {' '}
+              <span style={{ color: 'var(--accent)' }}>
+                {labelOfYear(currentYear(startMonth), state.settings)}
+              </span>
+            </p>
+            {gradeOn && <SeasonNames />}
+          </div>
+        )}
       </div>
 
 
@@ -865,7 +875,29 @@ export default function SettingsTab() {
 
       </details>
 
+      <HelpCard />
       <BuildInfoCard />
+    </div>
+  );
+}
+
+// 使い方ガイド・サポート・プライバシーポリシー(ストアの要件で、アプリの中から辿れる必要がある)。
+// 同じタブで開く: ネイティブのWKWebViewは target=_blank を新規タブで開けないため。
+// どのページも、上の帯に「アプリへ」がある。public/ に置いてあるので、Web版・アプリ版のどちらにも入る。
+// サポートとポリシーの英語版は同じファイルの後半にあるので、英語の画面からは、その見出しへ直接着くようにする
+function HelpCard() {
+  const { state } = useStore();
+  const t = useT();
+  const lang = state.settings.lang || 'ja';
+  const en = lang === 'en' ? '#en' : '';
+  return (
+    <div className="card">
+      <div className="section-title" style={{ marginTop: 0 }}>{t('set.helpTitle')}</div>
+      <nav className="link-list">
+        <a href={`./${guidePage(lang)}`}>{t('app.guide')}</a>
+        <a href={`./support.html${en}`}>{t('set.support')}</a>
+        <a href={`./privacy.html${en}`}>{t('set.privacyPolicy')}</a>
+      </nav>
     </div>
   );
 }
@@ -873,9 +905,7 @@ export default function SettingsTab() {
 // 動いているビルドの識別子。「直したのに反映されない」ときに、
 // 端末が新しいビルドを読めているかをその場で確認できるようにする。
 function BuildInfoCard() {
-  const { state } = useStore();
   const t = useT();
-  const lang = state.settings.lang || 'ja';
   const info = typeof __BUILD_INFO__ === 'undefined' ? { sha: 'dev', time: '' } : __BUILD_INFO__;
   const reload = async () => {
     try {
@@ -898,17 +928,6 @@ function BuildInfoCard() {
         <button className="small" onClick={reload}>{t('set.buildReload')}</button>
       </div>
       <p className="small dim" style={{ marginBottom: 0 }}>{t('set.buildHint')}</p>
-      {/* プライバシーポリシー。ストアの要件でアプリ内から辿れる必要がある。
-          同じタブで開く: ネイティブのWKWebViewは target=_blank を新規タブで
-          開けないため。privacy.html 側に「戻る」を用意してある。
-          public/ に置いてあるので、Web版・アプリ版のどちらでも同梱される。 */}
-      <p className="small" style={{ margin: '10px 0 0' }}>
-        {/* 英語版は同じファイルの後半にある。素のリンクだと日本語の先頭に着地し、
-            英語で読む人は全文スクロールしないと辿り着けなかった */}
-        <a href={`./privacy.html${lang === 'en' ? '#en' : ''}`}>{t('set.privacyPolicy')}</a>
-        {' · '}
-        <a href={`./support.html${lang === 'en' ? '#en' : ''}`}>{t('set.support')}</a>
-      </p>
     </div>
   );
 }

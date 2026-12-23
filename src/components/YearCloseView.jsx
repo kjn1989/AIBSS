@@ -22,7 +22,7 @@ export default function YearCloseView({ year, onClose }) {
   const t = useT();
   const lang = state.settings.lang || 'ja';
   const startMonth = state.settings.yearStartMonth || DEFAULT_YEAR_START_MONTH;
-  const gradeOn = usesGrade(state.settings.edition);
+  const gradeOn = usesGrade(state.settings.edition, state.settings.abroad);
   const maxGrade = maxGradeOf(state.settings.schoolType || defaultSchoolType(state.settings.edition));
   // 中学・高校は夏の大会でチームを離れるが、在学は3月まで続く。「卒業」ではなく「引退」
   const leaveWord = startMonth >= 7 ? t('role.retire') : t('role.grad');
@@ -105,8 +105,8 @@ export default function YearCloseView({ year, onClose }) {
         <span className="yc-name">
           <b>{p.name}</b>
           <i>
-            {g != null && `${t('grade.nth', { n: g })} ・ `}
-            {tn ? `${tn.from}–${tn.to} ・ ${t('archive.games', { n: tn.games })}` : t('yc.noGames')}
+            {g != null && `${t('grade.nth', { n: g })}${t('sep.meta')}`}
+            {tn ? `${tn.from}–${tn.to}${t('sep.meta')}${t('archive.games', { n: tn.games })}` : t('yc.noGames')}
           </i>
         </span>
         {checked && (

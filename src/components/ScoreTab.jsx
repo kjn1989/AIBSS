@@ -152,7 +152,7 @@ function liveSummary(live, t) {
   if (live.tiebreak) parts.push(t('lr.sum.tbOn', { n: live.tiebreak.fromInning, r: t(`lr.runner.${live.tiebreak.runners}`), o: t(`lr.order.${live.tiebreak.order}`) }));
   if (live.fieldCount && live.fieldCount !== 9) parts.push(t('lr.fc.title') + ' ' + t('lr.peopleN', { n: live.fieldCount }));
   if (live.allBat) parts.push(t('lr.ab.title') + ' ' + t('lr.peopleN', { n: live.allBat.size }));
-  return parts.join('／');
+  return parts.join(t('sep.meta'));
 }
 
 // ルール選択UI(プリセット選択+カスタム入力+説明)。作成時・変更時で共用。

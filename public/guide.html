@@ -1,0 +1,2035 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>使い方ガイド — AI-BASE DIAMOND</title>
+<meta name="description" content="野球のスコア記録アプリ AI-BASE DIAMOND の使い方。試合の始め方、選手交代、成績の見方、チームでの共有まで。">
+<style>
+  :root {
+    /* --- palette: night stadium × teal diamond × gold LED --- */
+    --ground: #F4F6F2;
+    --surface: #FFFFFF;
+    --surface-2: #ECEFE9;
+    --ink: #15211C;
+    --ink-soft: #57635D;
+    --ink-faint: #8B958F;
+    --line: #E1E5DD;
+    --line-strong: #C9D0C6;
+    --teal: #0E9A82;
+    --teal-ink: #0A6F5E;
+    --teal-wash: #E4F3EF;
+    --gold: #A9760A;
+    --gold-wash: #F6EDD7;
+    --red: #BE4C2B;
+    --red-wash: #F7E6DF;
+    --wm-ink: #2C2417;
+    --hero-top: #FBF8F0;
+    --hero-glow: #EFEAD9;
+    --shadow: 0 1px 2px rgba(20,40,33,.05), 0 6px 22px -12px rgba(20,40,33,.18);
+    /* 得点期待値の濃淡。既存のティールを1色相のまま明→暗に5段。 */
+    --r1: #E9F4F1; --r2: #C6E6DE; --r3: #94D2C4; --r4: #4FB8A2; --r5: #0A7462;
+    --r-ink-lo: #27352F; --r-ink-hi: #FFFFFF;
+
+    --font-body: -apple-system, BlinkMacSystemFont, "Hiragino Kaku Gothic ProN",
+      "Hiragino Sans", "Noto Sans JP", "Yu Gothic", "YuGothic", "Meiryo", sans-serif;
+    --font-mono: ui-monospace, "SF Mono", SFMono-Regular, "DejaVu Sans Mono", Menlo, Consolas, monospace;
+
+    --maxw: 1120px;
+    --readw: 720px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --ground: #0B120F;
+      --surface: #111A16;
+      --surface-2: #17231E;
+      --ink: #E9EFEB;
+      --ink-soft: #9DA9A3;
+      --ink-faint: #6C7872;
+      --line: #21302A;
+      --line-strong: #2C3E36;
+      --teal: #2FC7AA;
+      --teal-ink: #63D8C0;
+      --teal-wash: #10241F;
+      --gold: #E6B84F;
+      --gold-wash: #241D0F;
+      --red: #E17954;
+      --red-wash: #2A160F;
+      --wm-ink: #ECE3D0;
+      --hero-top: #131C17;
+      --hero-glow: #10241F;
+      --shadow: 0 1px 2px rgba(0,0,0,.3), 0 8px 26px -14px rgba(0,0,0,.6);
+    --r1: #12211D; --r2: #16342C; --r3: #1B5346; --r4: #1F7B66; --r5: #2FC7AA;
+    --r-ink-lo: #8CA098; --r-ink-hi: #06120E;
+    }
+  }
+  :root[data-theme="light"] {
+    --ground: #F4F6F2; --surface: #FFFFFF; --surface-2: #ECEFE9;
+    --ink: #15211C; --ink-soft: #57635D; --ink-faint: #8B958F;
+    --line: #E1E5DD; --line-strong: #C9D0C6;
+    --teal: #0E9A82; --teal-ink: #0A6F5E; --teal-wash: #E4F3EF;
+    --gold: #A9760A; --gold-wash: #F6EDD7;
+    --red: #BE4C2B; --red-wash: #F7E6DF;
+    --wm-ink: #2C2417; --hero-top: #FBF8F0; --hero-glow: #EFEAD9;
+    --shadow: 0 1px 2px rgba(20,40,33,.05), 0 6px 22px -12px rgba(20,40,33,.18);
+    /* 得点期待値の濃淡。既存のティールを1色相のまま明→暗に5段。 */
+    --r1: #E9F4F1; --r2: #C6E6DE; --r3: #94D2C4; --r4: #4FB8A2; --r5: #0A7462;
+    --r-ink-lo: #27352F; --r-ink-hi: #FFFFFF;
+  }
+  :root[data-theme="dark"] {
+    --ground: #0B120F; --surface: #111A16; --surface-2: #17231E;
+    --ink: #E9EFEB; --ink-soft: #9DA9A3; --ink-faint: #6C7872;
+    --line: #21302A; --line-strong: #2C3E36;
+    --teal: #2FC7AA; --teal-ink: #63D8C0; --teal-wash: #10241F;
+    --gold: #E6B84F; --gold-wash: #241D0F;
+    --red: #E17954; --red-wash: #2A160F;
+    --wm-ink: #ECE3D0; --hero-top: #131C17; --hero-glow: #10241F;
+    --shadow: 0 1px 2px rgba(0,0,0,.3), 0 8px 26px -14px rgba(0,0,0,.6);
+    --r1: #12211D; --r2: #16342C; --r3: #1B5346; --r4: #1F7B66; --r5: #2FC7AA;
+    --r-ink-lo: #8CA098; --r-ink-hi: #06120E;
+  }
+
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+
+  body {
+    margin: 0;
+    background: var(--ground);
+    color: var(--ink);
+    font-family: var(--font-body);
+    font-size: 16px;
+    line-height: 1.75;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  .wrap { max-width: var(--maxw); margin: 0 auto; padding: 0 max(20px, env(safe-area-inset-right, 0px)) 0 max(20px, env(safe-area-inset-left, 0px)); }
+
+  /* ---------- hero ---------- */
+  .hero {
+    position: relative;
+    overflow: hidden;
+    text-align: center;
+    border-bottom: 1px solid var(--line);
+    background:
+      radial-gradient(120% 120% at 50% -20%, var(--hero-glow) 0%, transparent 60%),
+      linear-gradient(180deg, var(--hero-top) 0%, var(--ground) 100%);
+  }
+  .hero .wrap { padding-top: 60px; padding-bottom: 52px; }
+
+  .eyebrow-top {
+    display: inline-flex; align-items: center; gap: 16px;
+    font-size: 13px; font-weight: 700; letter-spacing: .34em; text-transform: uppercase;
+    color: var(--teal-ink); margin-bottom: 30px; padding-left: .34em;
+  }
+  .eyebrow-top::before, .eyebrow-top::after {
+    content: ""; width: 34px; height: 2px; border-radius: 2px;
+    background: color-mix(in srgb, var(--teal) 70%, transparent);
+  }
+
+  .wordmark {
+    margin: 0; font-weight: 800; color: var(--wm-ink);
+    font-size: clamp(34px, 8.4vw, 66px); line-height: 1.06;
+    letter-spacing: -.01em; text-wrap: balance;
+  }
+  .wordmark .wm-sub {
+    display: block; margin-top: .14em;
+    font-size: clamp(28px, 7vw, 56px); letter-spacing: .02em;
+  }
+  .hero-lede {
+    font-size: clamp(16px, 2.5vw, 19px); line-height: 1.9; color: var(--ink-soft);
+    max-width: 20em; margin: 26px auto 0;
+  }
+  .hero-meta {
+    margin: 22px auto 0; font-size: 12.5px; letter-spacing: .02em; color: var(--ink-faint);
+  }
+  /* 同じ内容の対訳版への行き来。以前は本文の最後に「英語版もあります」と
+     書いてあるだけでリンクが無く、探しようがなかった */
+  .hero-alt { margin: 10px auto 0; font-size: 13px; }
+  .hero-alt a {
+    color: var(--teal-ink); text-decoration: none;
+    border-bottom: 1px solid color-mix(in srgb, var(--teal) 45%, transparent);
+    padding-bottom: 1px;
+  }
+  .hero-alt a:hover { border-bottom-color: var(--teal); }
+
+  /* ---------- layout with TOC ---------- */
+  .layout { display: block; }
+  .layout > .toc { display: none; }
+  @media (min-width: 940px) {
+    .layout { display: grid; grid-template-columns: 250px minmax(0,1fr); gap: 52px; align-items: start; }
+    /* 部見出しが入って24行になったので、背の低い画面でも下まで辿れるようにする。
+       畳める側（モバイル）に入れ子のスクロール領域は作らない */
+    .layout > .toc {
+      display: block;
+      max-height: calc(100vh - 40px);
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      scrollbar-width: thin;
+    }
+  }
+
+  .toc-mobile { margin: 26px 0 8px; }
+  .toc-mobile summary {
+    cursor: pointer; font-family: var(--font-mono); font-size: 13px; letter-spacing: .1em;
+    text-transform: uppercase; color: var(--teal-ink); padding: 12px 14px;
+    border: 1px solid var(--line); border-radius: 12px; background: var(--surface); list-style: none;
+  }
+  .toc-mobile summary::-webkit-details-marker { display:none; }
+  .toc-mobile summary::after { content:" ▾"; }
+  .toc-mobile[open] summary::after { content:" ▴"; }
+  @media (min-width: 940px) { .toc-mobile { display: none; } }
+
+  .toc {
+    position: sticky; top: 20px;
+    font-size: 14px; padding: 4px 0;
+  }
+  .toc .toc-head {
+    font-family: var(--font-mono); font-size: 11px; letter-spacing: .2em; text-transform: uppercase;
+    color: var(--ink-faint); padding: 0 0 12px; margin-bottom: 10px; border-bottom: 1px solid var(--line);
+  }
+  .toc ol { list-style: none; margin: 0; padding: 0; counter-reset: toc; display: flex; flex-direction: column; gap: 1px; }
+  .toc a {
+    display: flex; gap: 10px; align-items: baseline;
+    text-decoration: none; color: var(--ink-soft); padding: 6px 8px; border-radius: 8px; line-height: 1.4;
+  }
+  .toc a .n { font-family: var(--font-mono); font-size: 11px; color: var(--ink-faint); min-width: 1.6em; }
+  .toc a:hover { background: var(--surface-2); color: var(--ink); }
+  .toc a:hover .n { color: var(--teal); }
+  .toc-mobile .toc { position: static; padding: 12px 6px 4px; max-height: none; }
+
+  main { min-width: 0; padding-bottom: 80px; }
+
+  /* ---------- sections ---------- */
+  section.doc { scroll-margin-top: 20px; padding-top: 46px; }
+  section.doc:first-of-type { padding-top: 30px; }
+  .eyebrow {
+    display: flex; align-items: center; gap: 12px;
+    font-family: var(--font-mono); font-size: 12px; letter-spacing: .16em; text-transform: uppercase;
+    color: var(--teal-ink); margin-bottom: 10px;
+  }
+  .eyebrow .tick { width: 26px; height: 1px; background: var(--teal); }
+  .h {
+    font-size: clamp(22px, 3.2vw, 28px); line-height: 1.3; margin: 0 0 14px; font-weight: 800;
+    letter-spacing: .01em; text-wrap: balance;
+  }
+  .sub {
+    font-size: 17px; font-weight: 700; margin: 30px 0 8px; letter-spacing: .01em;
+    color: var(--ink);
+  }
+  section.doc > p, .card p { max-width: var(--readw); }
+  p { margin: 0 0 14px; }
+  a.inline { color: var(--teal-ink); text-decoration: underline; text-underline-offset: 2px; text-decoration-thickness: 1px; }
+
+  strong { font-weight: 700; }
+  .kbd {
+    font-family: var(--font-mono); font-size: .86em; padding: 1px 7px; border-radius: 6px;
+    background: var(--surface-2); border: 1px solid var(--line); color: var(--ink); white-space: nowrap;
+  }
+  .kbd.teal { color: var(--teal-ink); border-color: color-mix(in srgb, var(--teal) 40%, var(--line)); background: var(--teal-wash); }
+
+  .card {
+    background: var(--surface); border: 1px solid var(--line); border-radius: 16px;
+    padding: 22px 24px; box-shadow: var(--shadow); margin: 18px 0;
+  }
+  .card > :first-child { margin-top: 0; }
+  .card > :last-child { margin-bottom: 0; }
+
+  ol.steps { counter-reset: st; list-style: none; margin: 8px 0 4px; padding: 0; display: flex; flex-direction: column; gap: 14px; max-width: var(--readw); }
+  ol.steps > li { position: relative; padding-left: 46px; }
+  ol.steps > li::before {
+    counter-increment: st; content: counter(st);
+    position: absolute; left: 0; top: -1px;
+    width: 30px; height: 30px; border-radius: 9px;
+    display: grid; place-items: center;
+    font-family: var(--font-mono); font-weight: 700; font-size: 14px;
+    background: var(--teal); color: #fff;
+  }
+  :root[data-theme="dark"] ol.steps > li::before, .card ol.steps > li::before { color: #06120E; }
+  @media (prefers-color-scheme: dark) { ol.steps > li::before { color: #06120E; } }
+
+  ul.plain { margin: 8px 0; padding-left: 0; list-style: none; display: flex; flex-direction: column; gap: 9px; max-width: var(--readw); }
+  ul.plain > li { position: relative; padding-left: 22px; }
+  ul.plain > li::before { content:""; position: absolute; left: 4px; top: .68em; width: 6px; height: 6px; border-radius: 50%; background: var(--teal); }
+  ul.plain ul { margin: 8px 0 2px; padding-left: 4px; list-style: none; display: flex; flex-direction: column; gap: 6px; }
+  ul.plain ul > li { position: relative; padding-left: 18px; color: var(--ink-soft); font-size: 15px; }
+  ul.plain ul > li::before { content:""; position:absolute; left:3px; top:.7em; width:5px; height:1px; background: var(--ink-faint); }
+
+  .note { border-radius: 14px; padding: 15px 18px 15px 46px; position: relative; margin: 18px 0; border: 1px solid; max-width: var(--readw); }
+  .note::before { position: absolute; left: 15px; top: 15px; font-size: 16px; line-height: 1.4; }
+  .note p:last-child { margin-bottom: 0; }
+  .note .lbl { font-weight: 700; }
+  .note.tip { background: var(--teal-wash); border-color: color-mix(in srgb, var(--teal) 30%, var(--line)); }
+  .note.tip::before { content:"💡"; }
+  .note.tip .lbl { color: var(--teal-ink); }
+  .note.warn { background: var(--red-wash); border-color: color-mix(in srgb, var(--red) 30%, var(--line)); }
+  .note.warn::before { content:"⚠️"; }
+  .note.warn .lbl { color: var(--red); }
+  .note.new { background: var(--gold-wash); border-color: color-mix(in srgb, var(--gold) 34%, var(--line)); }
+  .note.new::before { content:"✦"; color: var(--gold); }
+  .note.new .lbl { color: var(--gold); }
+
+  .newtag {
+    font-family: var(--font-mono); font-size: 10px; letter-spacing: .12em; text-transform: uppercase;
+    color: var(--gold); border: 1px solid color-mix(in srgb, var(--gold) 45%, var(--line));
+    background: var(--gold-wash); padding: 2px 7px; border-radius: 6px; margin-left: 8px; vertical-align: 2px; white-space: nowrap;
+  }
+
+  /* ---------- 大項目（部） ---------- */
+  /* 19章を素で並べると目次が壁になるので、5つの部にまとめて
+     「いま自分はどのまとまりを読んでいるか」を常に見えるようにする */
+  .part-head {
+    scroll-margin-top: 20px;
+    margin-top: 64px;
+    padding: 26px 0 4px;
+    border-top: 2px solid var(--line-strong);
+  }
+  .part:first-child .part-head { margin-top: 12px; border-top: none; padding-top: 8px; }
+  .part-kicker {
+    display: flex; align-items: center; gap: 12px;
+    font-family: var(--font-mono); font-size: 12px; letter-spacing: .2em; text-transform: uppercase;
+    color: var(--gold); margin-bottom: 10px;
+  }
+  .part-kicker .tick { width: 26px; height: 1px; background: var(--gold); flex: none; }
+  .part-title {
+    font-size: clamp(26px, 4.4vw, 36px); line-height: 1.25; margin: 0 0 10px;
+    font-weight: 800; letter-spacing: .01em; text-wrap: balance;
+  }
+  .part-lede { font-size: 15.5px; color: var(--ink-soft); margin: 0; max-width: var(--readw); }
+  .part > section.doc:first-of-type { padding-top: 30px; }
+
+  /* 目次の中の部見出し */
+  .toc .pt {
+    font-family: var(--font-mono); font-size: 10.5px; letter-spacing: .16em; text-transform: uppercase;
+    color: var(--gold); padding: 5px 8px; line-height: 1.45;
+    display: flex; gap: 8px; align-items: baseline;
+  }
+  /* 部の間の余白は li 側に持たせる。a に持たせるとホバーの下地が上に伸びて、
+     直前の章の行に被って見える */
+  .toc li.pt-li { padding-top: 11px; }
+  .toc li.pt-li:first-child { padding-top: 0; }
+  a.pt { border-radius: 8px; }
+  /* .toc a:hover が色を上書きしてくるので、金色を明示して戻す */
+  a.pt:hover { background: var(--surface-2); color: var(--gold); }
+  a.pt:hover .ptn { opacity: 1; }
+  .toc .pt .ptn { flex: none; opacity: .75; }
+  .toc .pt .ptt { color: var(--ink); font-family: var(--font-body); font-size: 13px;
+    letter-spacing: .02em; text-transform: none; font-weight: 700; }
+
+  .grid { display: grid; gap: 14px; margin: 16px 0; }
+  @media (min-width: 560px) { .grid.two { grid-template-columns: 1fr 1fr; } }
+  .tile { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 16px 18px; }
+  .tile h4 { margin: 0 0 6px; font-size: 15px; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+  .tile p { margin: 0; font-size: 14px; color: var(--ink-soft); }
+
+  /* ---------- 序（このアプリの芯） ---------- */
+  /* 各章は操作の説明。その前に「何を記録しようとしているのか」を置く。
+     番号を振らないのは、読み飛ばしてよい章だと形で示すため */
+  .lead { border-bottom: 2px solid var(--line-strong); padding-bottom: 40px; }
+  .lead .lead-h { font-size: clamp(25px, 4.2vw, 34px); }
+  .lead .opening {
+    font-size: clamp(17px, 2.6vw, 20px); line-height: 1.85; color: var(--ink);
+    font-weight: 700; max-width: 22em; margin-bottom: 16px;
+  }
+  .lead .opening span { display: block; color: var(--ink-soft); font-weight: 400; margin-top: 6px; }
+  .core-item { margin-top: 34px; }
+  .core-item > h4 {
+    font-size: 17.5px; font-weight: 700; margin: 0 0 10px; letter-spacing: .01em;
+    display: flex; gap: 11px; align-items: baseline;
+  }
+  .core-item > h4 .cn {
+    font-family: var(--font-mono); font-size: 12px; color: var(--teal-ink);
+    border: 1px solid color-mix(in srgb, var(--teal) 40%, var(--line));
+    background: var(--teal-wash); border-radius: 5px; padding: 1px 7px; flex: none;
+  }
+  .seealso { font-size: 14px; color: var(--ink-faint); margin-top: 10px; }
+  .seealso a { color: var(--teal-ink); }
+
+  /* 空欄 → 数字。この対が序の背骨 */
+  .swap {
+    display: grid; gap: 1px; background: var(--line); border: 1px solid var(--line);
+    border-radius: 12px; overflow: hidden; max-width: var(--readw); font-size: 14.5px; margin: 14px 0;
+  }
+  @media (min-width: 640px) { .swap { grid-template-columns: 1fr 1fr; } }
+  .swap > div { background: var(--surface); padding: 14px 16px; display: flex; flex-direction: column; gap: 4px; line-height: 1.7; }
+  .swap .lab {
+    font-family: var(--font-mono); font-size: 10px; font-weight: 600;
+    letter-spacing: .14em; text-transform: uppercase;
+  }
+  .swap .was { color: var(--ink-soft); }
+  .swap .was .lab { color: var(--ink-faint); }
+  .swap .now { background: var(--teal-wash); }
+  .swap .now .lab { color: var(--teal-ink); }
+
+  /* ---------- 図 ---------- */
+  figure { margin: 20px 0 0; max-width: 46em; }
+  .fig-ttl { font-weight: 700; font-size: 15px; margin-bottom: 10px; }
+  figcaption { font-size: 14px; color: var(--ink-soft); margin-top: 12px; max-width: var(--readw); }
+  .src { font-family: var(--font-mono); font-size: 11.5px; color: var(--ink-faint); margin-top: 10px; line-height: 1.75; }
+
+  table.re { border-collapse: separate; border-spacing: 2px; min-width: 340px;
+    font-variant-numeric: tabular-nums; margin: 0; }
+  table.re th {
+    font-family: var(--font-mono); font-size: 10.5px; font-weight: 600; letter-spacing: .1em;
+    color: var(--ink-faint); padding: 3px 8px; text-align: center; border: none; background: none;
+    text-transform: uppercase;
+  }
+  table.re th[scope="row"] {
+    text-align: right; white-space: nowrap; font-size: 12px; letter-spacing: .03em; text-transform: none;
+  }
+  table.re td {
+    font-family: var(--font-mono); font-size: 14px; font-weight: 500; text-align: center;
+    padding: 9px 6px; border: none; border-radius: 4px; min-width: 60px; cursor: default;
+  }
+  .ramp { display: flex; align-items: center; gap: 9px; margin-top: 13px;
+    font-family: var(--font-mono); font-size: 11px; color: var(--ink-faint); }
+  .ramp i { display: flex; }
+  .ramp i b { width: 24px; height: 9px; }
+
+  .chart { width: 100%; height: auto; display: block; max-width: 40em; }
+  .chart text { font-family: var(--font-mono); font-size: 11px; fill: var(--ink-faint); }
+  .chart text.val { fill: var(--ink); font-weight: 600; font-size: 12px; }
+  .chart .gl { stroke: var(--line); stroke-width: 1; }
+  .chart .ax { stroke: var(--line-strong); stroke-width: 1; }
+
+  #tip {
+    position: fixed; z-index: 20; pointer-events: none; opacity: 0; transition: opacity .1s;
+    background: var(--ink); color: var(--ground); font-family: var(--font-mono);
+    font-size: 12px; line-height: 1.6; padding: 6px 10px; border-radius: 6px;
+    white-space: nowrap; font-variant-numeric: tabular-nums;
+  }
+  #tip.on { opacity: 1; }
+  @media (prefers-reduced-motion: reduce) { #tip { transition: none; } }
+
+  .numbers { border-top: 1px solid var(--line); margin-top: 14px; padding-top: 10px; max-width: var(--readw); }
+  .numbers summary {
+    cursor: pointer; list-style: none; font-family: var(--font-mono); font-size: 11px;
+    letter-spacing: .12em; text-transform: uppercase; color: var(--teal-ink);
+  }
+  .numbers summary::-webkit-details-marker { display: none; }
+  .numbers summary::after { content: " ▾"; }
+  .numbers[open] summary::after { content: " ▴"; }
+  .numbers table { border-collapse: collapse; font-family: var(--font-mono); font-size: 13px;
+    margin-top: 10px; min-width: 0; font-variant-numeric: tabular-nums; }
+  .numbers th, .numbers td { text-align: right; padding: 4px 16px 4px 0; border: none;
+    color: var(--ink-soft); font-weight: 400; background: none; }
+  .numbers th { color: var(--ink-faint); font-size: 10.5px; letter-spacing: .08em; text-transform: uppercase; }
+
+  /* ---------- 循環（1人がつける → チームに広がる → 続く → 濃くなる） ---------- */
+  .loop { display: flex; flex-direction: column; margin: 16px 0 4px; max-width: 40em; }
+  .loop-step { position: relative; display: flex; gap: 15px; padding-bottom: 20px; }
+  /* 段をつなぐ縦線。最後の段からは輪に戻る破線に切り替える */
+  .loop-step::before {
+    content: ""; position: absolute; left: 15px; top: 34px; bottom: 0;
+    width: 2px; background: var(--line-strong);
+  }
+  .loop-step:last-of-type::before { background: none; border-left: 2px dashed var(--line-strong); }
+  .ls-n {
+    flex: none; width: 32px; height: 32px; border-radius: 50%;
+    display: grid; place-items: center; position: relative; z-index: 1;
+    background: var(--teal); color: #fff;
+    font-family: var(--font-mono); font-weight: 700; font-size: 14px;
+  }
+  :root[data-theme="dark"] .ls-n { color: #06120E; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .ls-n { color: #06120E; } }
+  .ls-body { padding-top: 3px; }
+  .ls-body b { display: block; font-size: 16.5px; margin-bottom: 3px; }
+  .ls-body p { margin: 0; font-size: 14.5px; color: var(--ink-soft); line-height: 1.8; }
+  .loop-back { display: flex; gap: 15px; align-items: center; }
+  .loop-back .lb-i {
+    flex: none; width: 32px; height: 32px; border-radius: 50%;
+    display: grid; place-items: center; font-size: 16px;
+    color: var(--teal-ink); border: 2px dashed color-mix(in srgb, var(--teal) 45%, var(--line));
+  }
+  .loop-back span { font-size: 14.5px; font-weight: 700; color: var(--teal-ink); }
+
+  .table-wrap { overflow-x: auto; margin: 16px 0; border: 1px solid var(--line); border-radius: 14px; }
+  table { border-collapse: collapse; width: 100%; font-size: 14.5px; min-width: 460px; }
+  th, td { text-align: left; padding: 11px 14px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  thead th { font-family: var(--font-mono); font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-faint); background: var(--surface-2); }
+  tbody tr:last-child td { border-bottom: none; }
+  td.k { font-weight: 700; white-space: nowrap; }
+  /* 3列以上の表は、狭い画面では1件ずつの塊に積み直す。
+     横に隠れた列は「スクロールできる」と気づかれないまま読み飛ばされる */
+  @media (max-width: 619px) {
+    table.stack { min-width: 0; }
+    table.stack thead { display: none; }
+    table.stack, table.stack tbody, table.stack tr, table.stack td { display: block; width: 100%; }
+    table.stack tr { padding: 13px 15px; border-bottom: 1px solid var(--line); }
+    table.stack tr:last-child { border-bottom: none; }
+    table.stack td { border: none; padding: 0; }
+    table.stack td.k { font-size: 15.5px; white-space: normal; }
+    table.stack td[data-l]::before {
+      content: attr(data-l);
+      display: block; margin: 9px 0 1px;
+      font-family: var(--font-mono); font-size: 10.5px; letter-spacing: .1em;
+      text-transform: uppercase; color: var(--ink-faint);
+    }
+  }
+
+  td .dimnote { color: var(--ink-faint); font-size: 12.5px; font-weight: 400; }
+
+
+  /* 深さの帯を図で見せる小さな定規 */
+  .depthscale { display: grid; gap: 0; margin: 16px 0; max-width: 460px; border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
+  .depthscale div { display: flex; align-items: baseline; gap: 12px; padding: 9px 14px; font-size: 14.5px; border-bottom: 1px solid var(--line); }
+  .depthscale div:last-child { border-bottom: none; }
+  .depthscale b { font-family: var(--font-mono); font-size: 12px; color: var(--teal-ink); min-width: 4.4em; }
+  .depthscale span { color: var(--ink-soft); font-size: 14px; }
+
+  /* 打球の強さ 3×3 */
+  /* 3列とも同じ幅にして、いちばん長い「鋭いライナー」が1行に収まる字送りにする。
+     折り返すとその行だけ背が高くなり、表として読みにくい */
+  .cellgrid { display: grid; grid-template-columns: 3.6em repeat(3, 1fr); gap: 5px; margin: 16px 0; max-width: 520px; font-size: 13px; }
+  .cellgrid .hd { font-family: var(--font-mono); font-size: 11px; letter-spacing: .08em; color: var(--ink-faint); text-transform: uppercase; align-self: end; padding-bottom: 2px; text-align: center; }
+  .cellgrid .rw { font-family: var(--font-mono); font-size: 11px; color: var(--ink-faint); align-self: center; white-space: nowrap; padding-left: 1px; }
+  .cellgrid .cl { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 9px 3px; text-align: center; white-space: nowrap; letter-spacing: -.02em; }
+  @media (min-width: 560px) { .cellgrid { font-size: 14px; } .cellgrid .cl { padding: 9px 6px; letter-spacing: 0; } }
+  .cellgrid .cl.hard { border-color: color-mix(in srgb, var(--gold) 45%, var(--line)); background: var(--gold-wash); font-weight: 700; }
+
+  /* 計算式。表にするほどではないが、本文に埋めると読み飛ばされる */
+  .formula {
+    font-family: var(--font-mono); font-size: 13.5px; line-height: 2;
+    border-left: 3px solid var(--teal); background: var(--surface);
+    border-radius: 0 12px 12px 0; padding: 12px 16px; margin: 16px 0;
+    max-width: var(--readw); overflow-x: auto;
+  }
+  .formula .lbl { font-family: var(--font-body); font-weight: 700; color: var(--teal-ink); }
+
+  /* 流れタグの「鎖」。概念そのものが鎖なので、鎖として描く */
+  .chain { display: flex; flex-wrap: wrap; border: 1px solid var(--line); border-radius: 14px; overflow: hidden; margin: 16px 0; max-width: var(--readw); background: var(--surface); }
+  .chain > div { flex: 1 1 160px; padding: 14px 16px; border-right: 1px solid var(--line); }
+  .chain > div:last-child { border-right: none; }
+  .chain .k { font-family: var(--font-mono); font-size: 11px; letter-spacing: .08em; color: var(--ink-faint); display: block; }
+  .chain .n { font-family: var(--font-mono); font-size: 24px; font-weight: 700; color: var(--teal-ink); display: block; line-height: 1.35; }
+  .chain .d { font-size: 13.5px; color: var(--ink-soft); line-height: 1.65; }
+  @media (max-width: 520px) {
+    .chain > div { flex-basis: 100%; border-right: none; border-bottom: 1px solid var(--line); }
+    .chain > div:last-child { border-bottom: none; }
+  }
+
+  .faq { border: 1px solid var(--line); border-radius: 14px; background: var(--surface); overflow: hidden; margin: 14px 0; }
+  .faq details { border-bottom: 1px solid var(--line); }
+  .faq details:last-child { border-bottom: none; }
+  .faq summary {
+    cursor: pointer; list-style: none; padding: 15px 18px; font-weight: 700; font-size: 15.5px;
+    display: flex; gap: 12px; align-items: baseline;
+  }
+  .faq summary::-webkit-details-marker { display:none; }
+  .faq summary .q { font-family: var(--font-mono); color: var(--red); font-size: 13px; flex: none; }
+  .faq summary::after { content:"＋"; margin-left: auto; color: var(--ink-faint); font-family: var(--font-mono); }
+  .faq details[open] summary::after { content:"−"; }
+  .faq .a { padding: 0 18px 16px 45px; color: var(--ink-soft); font-size: 15px; }
+  .faq .a p { margin: 0 0 10px; }
+  .faq .a p:last-child { margin: 0; }
+
+  footer.doc-footer {
+    border-top: 1px solid var(--line); margin-top: 40px; padding: 28px 0 60px;
+    color: var(--ink-faint); font-size: 13.5px;
+  }
+  footer.doc-footer .brand-mini { font-family: var(--font-mono); letter-spacing: .04em; color: var(--ink-soft); }
+
+  :where(a, summary, details):focus-visible { outline: 2px solid var(--teal); outline-offset: 2px; border-radius: 6px; }
+
+  /* アプリの中で開いたときは、上の帯だけがアプリへ戻る手段になる。
+     iPhoneのアプリは画面のいちばん上から描くので、時計とカメラの穴の分を空ける。
+     長いページなので、どこまで読んでも見えるように貼り付けておく */
+  html { color-scheme: light dark; scroll-padding-top: calc(60px + env(safe-area-inset-top, 0px)); -webkit-text-size-adjust: 100%; }
+  .topbar {
+    position: sticky; top: 0; z-index: 20;
+    display: flex; justify-content: space-between; align-items: center; gap: 16px;
+    padding: env(safe-area-inset-top, 0px) max(20px, env(safe-area-inset-right, 0px)) 0 max(20px, env(safe-area-inset-left, 0px));
+    background: var(--ground); border-bottom: 1px solid var(--line); font-size: 14px;
+  }
+  .topbar a { display: inline-flex; align-items: center; min-height: 44px; color: var(--teal-ink); text-decoration: none; font-weight: 600; }
+  /* 長いボタン名は、スマホの幅で折り返す(折り返さないと、ページごと横にはみ出す) */
+  @media (max-width: 700px) { table.fit { min-width: 0; } table.fit td.k { white-space: normal; min-width: 4.6em; } table.fit th, table.fit td { padding-inline: 9px; } }
+  .kbd.long { white-space: normal; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+  @media (min-width: 940px) { .layout > .toc { top: 66px; max-height: calc(100vh - 86px); } }
+  @media print { .topbar { display: none; } }
+</style>
+</head>
+<body>
+<nav class="topbar" aria-label="ページの移動"><a href="./">← アプリへ</a><a href="./guide-en.html" lang="en">English</a></nav>
+
+<div class="hero">
+  <div class="wrap">
+    <div class="eyebrow-top">User Guide</div>
+    <h1 class="wordmark">AI-BASE DIAMOND<span class="wm-sub">使い方ガイド</span></h1>
+    <p class="hero-lede">指先ひとつでプロレベル。草野球・社会人・部活・少年野球、すべてのベンチに専属のAIスコアラーを。</p>
+    <p class="hero-meta">スマホ・タブレット・PC 対応　・　最終更新 2026-12-24</p>
+    <p class="hero-alt"><a href="./guide-en.html">English version — AI-BASE DIAMOND User Guide</a></p>
+  </div>
+</div>
+
+<div class="wrap">
+  <details class="toc-mobile" open>
+    <summary>目次</summary>
+    <nav class="toc" aria-label="目次（モバイル）">
+      <ol id="toc-list-m"></ol>
+    </nav>
+  </details>
+
+  <div class="layout">
+    <nav class="toc" aria-label="目次">
+      <div class="toc-head">目次</div>
+      <ol id="toc-list"></ol>
+    </nav>
+
+    <main>
+      <section class="doc lead" id="intro">
+        <div class="eyebrow"><span class="tick"></span>Overview</div>
+        <h2 class="h lead-h">はじめに</h2>
+        <p class="opening">AI-BASE DIAMOND は、野球の試合を記録するアプリです。ボタンをタップするだけ。打率も防御率も自動で計算されます。<span>草野球・社会人・ブカツ（中高大）・少年野球のどれでも使えます。スマホでも、タブレットでも、PCでも動きます。</span></p>
+
+        <h4 class="sub">このアプリは、こう回ります</h4>
+        <p>機能がたくさんあるアプリではありません。<strong>ひとつの輪が回るように</strong>できています。</p>
+        <div class="loop">
+          <div class="loop-step">
+            <span class="ls-n">1</span>
+            <div class="ls-body"><b>つける</b>
+              <p>記録係がスマホで1試合。ボタンをタップするだけです。紙のスコアブックと手間は変わりません（→ <a class="inline" href="#score">Part II</a>）。</p></div>
+          </div>
+          <div class="loop-step">
+            <span class="ls-n">2</span>
+            <div class="ls-body"><b>増える</b>
+              <p>打率や防御率だけでなく、<strong>試合の流れ・相手との力の差・打球の質</strong>まで残ります。しかも<strong>相手チームの打者・投手も同じように記録できる</strong>ので、次に当たるときの備えになります。押すボタンは増えません（下で説明します）。</p></div>
+          </div>
+          <div class="loop-step">
+            <span class="ls-n">3</span>
+            <div class="ls-body"><b>広がる</b>
+              <p>試合が終わると、その試合のスポーツ新聞が1枚できます。ハイライトは画像で送れる。保護者やOBには閲覧専用のリンク。<strong>分析を「見せる」のではなく、面白いものの中に分析が入っている</strong>状態を作ります（→ <a class="inline" href="#result">12章</a>・<a class="inline" href="#cloud">15章</a>）。</p></div>
+          </div>
+          <div class="loop-step">
+            <span class="ls-n">4</span>
+            <div class="ls-body"><b>効く</b>
+              <p>監督は采配に、選手は自分の課題に使います。そして<strong>記録係の「読み」も、その人の成績になります</strong>。続ける理由ができます（→ <a class="inline" href="#gain-flow">Part V</a>）。</p></div>
+          </div>
+          <div class="loop-step">
+            <span class="ls-n">5</span>
+            <div class="ls-body"><b>濃くなる</b>
+              <p>貯まるほど、ものさしが自分たちの野球に合ってきます。そして次の代へ渡ります（→ <a class="inline" href="#gain-own">21章</a>）。</p></div>
+          </div>
+          <div class="loop-back">
+            <span class="lb-i">↻</span>
+            <span>濃くなった記録が、次の試合をもっと面白くする</span>
+          </div>
+        </div>
+
+        <h4 class="sub">新しく取れるものが増えても、押すボタンは増えません</h4>
+        <p>ここが輪の起点です。<strong>記録係の手間が増えた時点で、輪は回らなくなります。</strong>だから新しい軸は、ほとんどが既存の記録から計算するか、任意にしてあります。</p>
+        <ul class="plain">
+          <li><strong>試合の流れ</strong>——記録係がすることは<strong>ありません</strong>。すでに記録した内容だけから計算します。</li>
+          <li><strong>相手との力の差</strong>——試合を作るときに5段階から選ぶだけ。<strong>あとから流れの画面でも変えられます</strong>。選ばなければ「互角」として扱います。</li>
+          <li><strong>打球の方向と深さ</strong>——これまでと同じ1タップです。守備位置のチップを押すだけでも構いません。</li>
+          <li><strong>打球の強さ</strong>——1打席1タップ、<strong>任意</strong>。押さなければ未記録のまま残り、率の分母にも入りません。</li>
+          <li><strong>記録員の読み</strong>——感じたときだけ ▲▼ を押します。<strong>任意</strong>で、押す回数の目標もありません。</li>
+        </ul>
+        <div class="note tip">
+          <p><span class="lbl">迷ったら、まず結果のボタンだけ。</span>方向・強さ・読みはあとから「試合経過」で足せます。記録係が試合のテンポに置いていかれないことを優先しています。</p>
+        </div>
+
+        <h4 class="sub">ふつうのスコアアプリと違うところ</h4>
+        <p>打率も防御率も、<strong>「何が起きたか」の記録</strong>です。それを何百と積み上げても、<strong>自分たちがどういうチームなのか</strong>は出てきません。</p>
+        <p>接戦に強いのか、脆いのか。どの1打席で試合が決まったのか。格上相手に、どこまで押し返せたのか。打率2割のあの選手は、本当に打てていないのか——それとも、いい当たりが正面を突いているだけなのか。</p>
+        <p>どれも試合を見ていれば感じていることなのに、<strong>スコアブックには欄がありませんでした。</strong>このアプリは、そこを見えるようにします。</p>
+        <div class="note tip">
+          <p><span class="lbl">記録は、貯めることが目的ではありません。</span>貯めた記録から<strong>チームと自分の姿が見えること</strong>が目的です。何が見えるようになるかは、<a class="inline" href="#gain-flow">Part V「洞察: 蓄積から見えるもの」</a> にまとめました。先に操作を覚えたほうが分かるので、急ぐ方は <a class="inline" href="#start">1章</a> からどうぞ。</p>
+        </div>
+
+        <h4 class="sub">このガイドの歩き方</h4>
+        <ul class="plain">
+          <li><strong>Part I・II</strong>　まず使えるようにして、試合をつける。ここだけで試合は記録できます。</li>
+          <li><strong>Part III・IV</strong>　記録を読み、チームを整える。シーズン中に少しずつ。</li>
+          <li><strong>Part V</strong>　記録から、チームと自分の姿が見えてくる。このアプリの一番の部分です。</li>
+          <li><strong>Part VI</strong>　データの守り方、困ったとき、できないこと。</li>
+        </ul>
+      </section>
+
+      <div class="part" data-part="導入: 試合を始めるまで" data-partno="I">
+      <div class="part-head" id="part-start">
+        <div class="part-kicker"><span class="tick"></span>Part I</div>
+        <h2 class="part-title">導入: 試合を始めるまで</h2>
+        <p class="part-lede">アプリを開いてから、最初の1試合を記録しはじめるまで。ここだけ読めば試合はつけられます。</p>
+      </div>
+
+      <section class="doc" id="start">
+        <div class="eyebrow"><span class="tick"></span>Getting Started</div>
+        <h3 class="h">1. はじめの3ステップ</h3>
+        <p>難しい設定は要りません。まずはこの3つだけ。</p>
+        <ol class="steps">
+          <li><strong>選手を登録する。</strong>右上の <span class="kbd">⚙️ 設定</span> →「選手登録」で、名前を入れて<span class="kbd">追加</span>。<strong>名簿があるなら、<span class="kbd long">📋 名簿を貼り付けてまとめて登録</span> で全員分が一度に入ります。</strong>背番号・投打の左右は任意（あとから編集できます）。ブカツ・少年野球では<strong>学年</strong>も入れられます（→ <a class="inline" href="#grade">13章</a>）。</li>
+          <li><strong>試合を開始する。</strong><span class="kbd">🏆 ホーム</span> の <span class="kbd teal">⚾ 新しい試合を開始</span> をタップ。対戦相手を入れて、<strong>記録のしかた（かんたん／くわしく）</strong>を選べば始まります。先攻・後攻は、決まっていなければ後回しにできます（→ <a class="inline" href="#newgame">4章</a>）。</li>
+          <li><strong>プレイを記録する。</strong><span class="kbd">⚾ スコア入力</span> でボタンをタップ。成績は自動で集計されます。</li>
+        </ol>
+        <div class="note new">
+          <p><span class="lbl">記録できるのは、自分たちだけではありません。</span>相手チームの打者・投手も、その打球の方向まで、<strong>同じ画面で記録できます</strong>。やっておくと、次に同じチームと当たるときの備えになります——誰が走ってくるか、どの投手に打てているか、どこへ守備を寄せるか（→ <a class="inline" href="#analysis">11章</a>）。<strong>最初の何試合かは自分たちだけでも構いません。</strong>余裕が出てきたら足していけば、そこから積み上がります。</p>
+        </div>
+        <div class="note tip">
+          <p><span class="lbl">まず試してみたい方へ。</span>設定タブの「デモデータを投入」で、ダミー選手12人＋3試合分の記録が入ります。ランキングや新聞の仕上がりを、自分の記録には影響させずに確認できます（あとで「デモデータを削除」で消せます）。</p>
+        </div>
+      </section>
+
+      <section class="doc" id="screen">
+        <div class="eyebrow"><span class="tick"></span>Layout</div>
+        <h3 class="h">2. 画面の見かた</h3>
+        <p>上部のヘッダーに、現在の<strong>エディション</strong>（for 草野球・社会人 など）と<strong>チーム名</strong>、右上に <span class="kbd">☀️</span> 屋外モードと <span class="kbd">⚙️</span> 設定。下部に5つのタブがあります。</p>
+        <div class="grid two">
+          <div class="tile"><h4>🏆 ホーム</h4><p>試合の開始・再開、通算成績（勝敗分）、最近の試合。はじめての方への案内もここ。</p></div>
+          <div class="tile"><h4>⚾ スコア入力</h4><p>試合の心臓部。打席・投球・走者・交代を記録します。<strong>相手チームの打者・投手も同じ画面で記録できます。</strong></p></div>
+          <div class="tile"><h4>📋 オーダー</h4><p>打順・守備位置の設定、選手交代、AIの打順提案。</p></div>
+          <div class="tile"><h4>📊 成績</h4><p>打撃・投手・守備成績とランキング、対戦成績、相手チーム／自チームの分析、選手個人ページ。</p></div>
+          <div class="tile"><h4>🏟️ 試合結果</h4><p>試合レポート、試合の流れ、AIスポーツ新聞、スコアシート（印刷・PDF）、ハイライト共有、CSV取り込み。</p></div>
+          <div class="tile"><h4>⚙️ 設定</h4><p>選手登録、学年、チーム設定、言語、AI機能、クラウド共有、バックアップ、複数チーム管理。</p></div>
+        </div>
+        <div class="note tip">
+          <p><span class="lbl">日なたで画面が見づらいときは、右上の ☀️ を押します。</span>白い画面・濃い文字・大きいボタンに変わります（屋外モード）。もう一度押すと元に戻ります。</p>
+        </div>
+        <div class="note new">
+          <p><span class="lbl">集計の範囲を切り替えられます。</span>成績タブの上部で <span class="kbd">通算</span> / <span class="kbd">年度</span> / <span class="kbd">試合</span> を切り替えると、同じ画面のまま集計範囲が変わります。「この試合だけの成績」も、年度をまたいだ通算も、同じ見方で追えます。</p>
+        </div>
+        <div class="note new">
+          <p><span class="lbl">ベンチから打席がリアルタイムで見えます。</span><span class="newtag">New</span> スコア入力画面のボール・ストライク枠の上に、<strong>この打席の球数</strong>と、確定した<strong>打席結果</strong>がスコアシートと同じ表記・同じ色で出ます。クラウドで共有していれば、観戦している人の画面にもそのまま届きます。</p>
+        </div>
+      </section>
+
+      <section class="doc" id="team">
+        <div class="eyebrow"><span class="tick"></span>Setup</div>
+        <h3 class="h">3. チームと選手を登録する</h3>
+        <p>アプリを入れた直後、チーム名は<strong>「マイチーム」</strong>になっています。まずここを自分たちの名前に変えます。設定は <span class="kbd">⚙️ 設定</span> の中です。</p>
+
+        <h4 class="sub">チーム設定</h4>
+        <ul class="plain">
+          <li><strong>チーム名</strong>——ヘッダーに出る名前です。AIスポーツ新聞のマストヘッド（「○○速報！」）にもここが使われます。</li>
+          <li><strong>エディション</strong>——<span class="kbd">草野球・社会人</span> / <span class="kbd">ブカツ(中高大)</span> / <span class="kbd">少年野球</span>。試合ルールの初期値と、使える機能が変わります（→ <a class="inline" href="#editions">24章</a>）。</li>
+          <li><strong>区分</strong>——エディションの中の細かい分類です。草野球なら「草野球／社会人・クラブ」、ブカツなら「中学／高校／大学」。<strong>ブカツでは、この区分が卒業の判定に使われます</strong>（→ <a class="inline" href="#grade">13章</a>）。</li>
+          <li><strong>代の切り替わり</strong>——ブカツ・少年野球のときだけ出ます。何月から新しい代として数えるかです。中学・高校は<strong>8月</strong>が既定で、夏の大会で3年生が引退する実態に合わせてあります（→ <a class="inline" href="#gain-own">21章</a>）。</li>
+        </ul>
+
+        <h4 class="sub">選手を登録する</h4>
+        <ol class="steps">
+          <li><strong>名簿があるなら、貼り付けがいちばん速いです。</strong><span class="newtag">New</span> <span class="kbd long">📋 名簿を貼り付けてまとめて登録</span> に、LINEなどで回ってきた名簿をそのまま貼ると、全員分をまとめて登録できます。背番号が書いてあれば、それも読み取ります。</li>
+          <li><strong>1人ずつ入れるときは</strong>、設定タブの「選手登録」で、名前を入れて <span class="kbd">選手を追加</span>。</li>
+          <li><strong>背番号・投打の左右は任意</strong>です。空のままでも試合は始められます。</li>
+          <li>登録した選手は名簿に並びます。<strong>行から編集・削除ができます。</strong>あとからいつでも直せます。</li>
+        </ol>
+        <div class="note tip">
+          <p><span class="lbl">全員そろってから始める必要はありません。</span>9人いなくても登録できますし、試合の途中で増えた人をあとから足すこともできます。ブカツ・少年野球では<strong>学年</strong>も入れられます（→ <a class="inline" href="#grade">13章</a>）。</p>
+        </div>
+
+        <h4 class="sub">試合に出ない人も登録できます<span class="newtag">New</span></h4>
+        <p>設定タブの「<strong>参加メンバー</strong>」は、選手とは別の名簿です。マネージャー、応援、宴会だけ来る人。<strong>試合に出場しなくても、参加回数を記録できます。</strong></p>
+        <div class="note tip">
+          <p><span class="lbl">選手として登録しないでください。</span>選手に入れてしまうと、打席が1つも無いのに打者一覧やランキングに出てきてしまいます。記録員（スコアラー）も同じ理由で別に持ちます（→ <a class="inline" href="#gain-scorer">20章</a>）。</p>
+        </div>
+
+        <div class="note new">
+          <p><span class="lbl">まず試してみたい方へ。</span>設定タブの「デモデータを投入」で、ダミー選手12人＋3試合分の記録が入ります。ランキングや新聞の仕上がりを、自分の記録に影響させずに確認できます（あとで「デモデータを削除」で消せます）。</p>
+        </div>
+      </section>
+
+      <section class="doc" id="newgame">
+        <div class="eyebrow"><span class="tick"></span>Kickoff</div>
+        <h3 class="h">4. 試合を始める・中断する・終える</h3>
+        <p><span class="kbd">🏆 ホーム</span> の <span class="kbd teal">⚾ 新しい試合を開始</span> から始めます。決めることは多く見えますが、<strong>必ず選ぶのは「記録のしかた」だけ</strong>です。対戦相手の名前を入れたら、残りは既定のままで構いません。</p>
+
+        <h4 class="sub">試合を作るときに決めること</h4>
+        <div class="table-wrap">
+          <table class="stack">
+            <thead><tr><th>項目</th><th>内容</th><th>省略</th></tr></thead>
+            <tbody>
+              <tr><td class="k">記録のしかた</td><td data-l="内容"><strong>かんたん</strong>（打席の結果と打球方向だけ）か、<strong>くわしく</strong>（1球ごとのカウントと球数、打球の強さ・深さまで）。前に選んだほうを覚えています（→ <a class="inline" href="#score">5章</a>）</td><td data-l="省略">必ず選ぶ</td></tr>
+              <tr><td class="k">対戦相手</td><td data-l="内容">相手チーム名。過去に対戦した相手なら、そのときの書き方に自動でそろえます</td><td data-l="省略">空欄でも可</td></tr>
+              <tr><td class="k">先攻 / 後攻</td><td data-l="内容">まだ決まっていなければ <span class="kbd">あとで</span>。<strong>先にオーダーを組んでおき、決まったら押すだけ</strong>です</td><td data-l="省略">後回しにできる</td></tr>
+              <tr><td class="k">シーズン / 大会名</td><td data-l="内容">「春季大会」など。成績を大会ごとに絞れるようになります</td><td data-l="省略">任意</td></tr>
+              <tr><td class="k">試合ルール</td><td data-l="内容">回数・コールド・球数制限・時間制限。プリセットから選ぶか、自分で決めます（→ <a class="inline" href="#score">5章</a>）</td><td data-l="省略">「ルール管理なし」も可</td></tr>
+              <tr><td class="k">リエントリー</td><td data-l="内容">一度退いた選手の再出場を認めるか。認める設定なら警告も出ません</td><td data-l="省略">既定あり</td></tr>
+              <tr><td class="k">記録員</td><td data-l="内容">今日スコアを付ける人。流れタグの実績がこの人に積み上がります（→ <a class="inline" href="#gain-scorer">20章</a>）</td><td data-l="省略">任意</td></tr>
+              <tr><td class="k">相手との力の差</td><td data-l="内容">「10回やって何回勝てる相手か」を5段階で（→ <a class="inline" href="#gain-flow">18章</a>）</td><td data-l="省略">既定は互角</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h4 class="sub">「今日のメンバー」を決めてから始まります</h4>
+        <p>選手を登録してあれば、最後に<strong>今日来ている人</strong>を選ぶ画面が出ます。前の試合に来ていた人が、はじめから選ばれています。来た人・来ていない人を押して直し、<strong>「この○人で開始」</strong>を押します。</p>
+        <div class="note new">
+          <p><span class="lbl">来ていない選手を外しておくと、あとが楽になります。</span>外した人は<strong>打順の自動セットにもAIスタメン提案にも出てきません</strong>。登録選手が全員来るわけではないので、欠席者を含んだ打順を組んでしまうことがありません。全員来ている日は <span class="kbd">全員にする</span> の1回で済みます。</p>
+        </div>
+        <div class="note new">
+          <p><span class="lbl">選手を登録していなくても始められます。</span><span class="newtag">New</span> この画面は出ずに試合が始まり、<span class="kbd">選手登録なしで始める</span> を押すと「選手1」〜「選手9」の仮の名前で記録できます。名前と守備位置は、試合中でも試合後でも入れられます。</p>
+        </div>
+        <div class="note tip">
+          <p><span class="lbl">相手の打順を引き継げます。</span>同じチームと再戦するときは、前回入力した相手の打順を引き継げます。相手選手の名前を入れてあれば、対戦成績が試合をまたいで積み上がります（→ <a class="inline" href="#analysis">11章</a>）。</p>
+        </div>
+
+        <h4 class="sub">中断する・再開する</h4>
+        <p>試合中にアプリを閉じても記録は残ります。ホームタブに <span class="kbd">▶ 試合に戻る</span> が出るので、そこから続きを記録できます。日をまたいでも消えません。</p>
+
+        <h4 class="sub">終わらせる</h4>
+        <p>スコア入力タブの <span class="kbd">試合を終了する</span> で確定します。終了すると試合結果タブにレポートが出て、AIスポーツ新聞やハイライトが作れるようになります（→ <a class="inline" href="#result">12章</a>）。</p>
+        <div class="note warn">
+          <p><span class="lbl">自動では終わりません。</span>回数やコールドの条件に届いても、時間制限や球数制限に達しても、アプリが勝手に試合を終わらせることはありません。<strong>警告を出すだけで、終わらせるかどうかは常に人が決めます。</strong>練習試合で続行する自由を残すためです。</p>
+        </div>
+      </section>
+
+      </div>
+
+      <div class="part" data-part="記録: 試合中のスコア入力" data-partno="II">
+      <div class="part-head" id="part-record">
+        <div class="part-kicker"><span class="tick"></span>Part II</div>
+        <h2 class="part-title">記録: 試合中のスコア入力</h2>
+        <p class="part-lede">試合中、ベンチでやること。タップで記録します。</p>
+      </div>
+
+      <section class="doc" id="score">
+        <div class="eyebrow"><span class="tick"></span>Scoring</div>
+        <h3 class="h">5. スコア入力（タップ操作）</h3>
+        <p>「スコア入力」タブでは、いま打席に立っている打者と、自軍/相手の投手が表示されます。ボタンを押していくだけで進みます。</p>
+
+        <h4 class="sub">記録のしかたは2つ — かんたん と くわしく<span class="newtag">New</span></h4>
+        <div class="grid two">
+          <div class="tile"><h4>かんたん</h4><p>打席の結果と打球方向だけ。1打席2〜3タップで済みます。練習試合や、はじめて記録する人に。</p></div>
+          <div class="tile"><h4>くわしく</h4><p>1球ごとのカウントと球数、打球の強さ・深さまで。公式戦に。</p></div>
+        </div>
+        <p>どちらでも、打率も防御率も付きます。<strong>試合の途中でも切り替えられます。</strong>この章の「投球結果」と球数の話は、「くわしく」のときのものです。</p>
+        <p><strong>見逃しても、止まりません。</strong>「かんたん」なら、だれがどうしたか分からない打席は <span class="kbd">❓ 不明（飛ばす）</span>、まるごと見逃した回は <span class="kbd">📝 この回は得点だけ</span> で先へ進めます。分かったときに、あとから埋められます。</p>
+
+        <h4 class="sub">投球と打撃結果</h4>
+        <ul class="plain">
+          <li><strong>投手は必ず先に選択。</strong>投手が未選択のうちは「⚠ 投手を選択してください」と表示され、球数・投球結果は記録できません（記録の抜けを防ぐガードです）。</li>
+          <li><strong>投球結果</strong>（ストライク/ボール/ファウル/空振り など）をタップすると球数がカウントされます。<strong>2ストライクから3つ目のストライクで自動的に三振</strong>、<strong>3ボールから4つ目のボールで自動的に四球</strong>になります。</li>
+          <li><strong>打撃結果</strong>のパッド：ヒット／ツーベース／スリーベース／ホームラン／凡打／三振／四球／死球／エラー／バント／犠牲フライ／各種妨害。</li>
+          <li><strong>打球の方向・深さ・強さ</strong>は、凡打・安打・エラー・犠打・犠飛のときにまとめて記録できます（→ <a class="inline" href="#batted">6章</a>）。</li>
+          <li>走者がいる場合は<strong>走者の動き</strong>（進塁・生還・アウト）を確定前に調整します。</li>
+        </ul>
+
+        <div class="note tip">
+          <p><span class="lbl">三振の確認。</span>3ストライク目で「⚡ 三振！」の確認が出ます。そのまま <span class="kbd">三振アウトで確定</span>、振り逃げなら <span class="kbd long">振り逃げ（出塁・走者の動きを入力）</span>。押し間違えたら <span class="kbd">↩ 誤タップ（1球取消）</span> で1球だけ戻せます。</p>
+        </div>
+
+        <h4 class="sub">走者の記録 — 盗塁・暴投・牽制・代走</h4>
+        <p>ダイヤの<strong>塁をタップ</strong>すると、その走者に対してできることが出ます。打席の結果とは別に、いつでも記録できます。</p>
+        <div class="table-wrap">
+          <table class="fit">
+            <thead><tr><th>できること</th><th>記録されるもの</th></tr></thead>
+            <tbody>
+              <tr><td class="k">盗塁成功 → 二塁 / 三塁 / 本塁</td><td>2人が同時に走れば<strong>重盗</strong>として記録されます</td></tr>
+              <tr><td class="k">盗塁死</td><td>相手（自軍）の捕手別の阻止率に積み上がります</td></tr>
+              <tr><td class="k">暴投 / 捕逸 / ボーク</td><td>全走者が1つ進みます</td></tr>
+              <tr><td class="k">牽制死 / 牽制（セーフ）</td><td>投手別の隙として積み上がります</td></tr>
+              <tr><td class="k">この走者が進塁 / 得点</td><td>打席と関係なく、走者だけ動かすとき</td></tr>
+              <tr><td class="k">代走を送る</td><td>その走者を選んだ状態で「選手交代」の画面が開くので、走る人を押して決定します（→ <a class="inline" href="#order">8章</a>）</td></tr>
+              <tr><td class="k">臨時代走</td><td>その塁の走者だけ入れ替わり、<strong>打順はそのまま</strong></td></tr>
+              <tr><td class="k">走者を置く / 消す</td><td>記録の修正用。走者がいない塁にも置けます</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="note new">
+          <p><span class="lbl">臨時代走は、打順を消費しません。</span>草野球や少年野球で、捕手や投手の足を休ませるために使うものです。その塁の走者だけが入れ替わり、<strong>本人は打順に残って、次の打席で普通に打ちます</strong>。代走（交代）とは別のボタンなので、押し間違えないようにしてください。</p>
+        </div>
+
+        <div class="note new">
+          <p><span class="lbl">ボークも同じシートにあります。</span>塁をタップして <span class="kbd">ボーク</span> を押すと、全走者が1つ進み、相手バッテリーの隙として積み上がります（→ <a class="inline" href="#analysis">11章</a>）。</p>
+        </div>
+
+        <div class="note tip">
+          <p><span class="lbl">ここを押しておくかどうかで、あとの分析が変わります。</span>相手の機動力もバッテリーの隙も、元はこの入力です。押さなかった場合は「起きなかった」ではなく<strong>「記録していない」</strong>として扱われ、分析の画面に母数が出ます。相手の攻撃でも同じように押せます。</p>
+        </div>
+
+        <h4 class="sub">1つのプレイに記録が2つ付くとき<span class="newtag">New</span></h4>
+        <p>外野への二塁打で、拾った野手の送球が逸れて打者走者が三塁まで行った ——  記録上は<strong>ヒットとエラーの両方</strong>が付きます。打撃結果とは別に、守備側の失策を併記できます。片方しか入れられないと、実際のスコアブックと合わなくなるためです。</p>
+
+        <h4 class="sub">守備の記録 — ファインプレーと失策<span class="newtag">New</span></h4>
+        <p>守備側の出来事も、打席の確定画面から一緒に記録できます。</p>
+        <ul class="plain">
+          <li><strong>ファインプレー（好守）</strong>——入力時の表記は「ファインプレー」、記録上は「好守」。ゲッツー（⚡）とは別のマークが付きます。<strong>好守は種類を分けていません</strong>（分ける言葉が定まっていないためです）。</li>
+          <li><strong>失策</strong>——失策を選ぶと、続けて <span class="kbd">捕球</span> か <span class="kbd">送球</span> かを選べます。同じエラーでも、捕り損ねと悪送球では意味が違うためです。</li>
+        </ul>
+        <div class="note warn">
+          <p><span class="lbl">守備位置を決めていないと、選手に紐づきません。</span>その位置に誰も就いていない場合、<strong>プレイ自体は記録されますが、誰の守備成績にも積み上がりません</strong>。画面に名前が出ていなければ、それが一目で分かるようになっています。オーダータブで守備位置を設定してください（→ <a class="inline" href="#order">8章</a>）。</p>
+        </div>
+        <p>どちらも選手ごとに数えられ、成績タブの守備欄に出ます（→ <a class="inline" href="#stats">9章</a>）。</p>
+
+        <h4 class="sub">その状況で起こりえない記録は止まります</h4>
+        <p>アウト数や走者の状況と噛み合わない記録は、確定の手前で止まり、理由と代わりの記録方法が表示されます。指が滑ったまま気づかず進んで、あとで成績が合わなくなるのを防ぐためです。</p>
+        <div class="table-wrap">
+          <table class="fit">
+            <thead><tr><th>止まる場面</th><th>理由</th></tr></thead>
+            <tbody>
+              <tr><td class="k">2アウトで併殺</td><td>1つ目のアウトでその回が終わるので、2つ目は取れません</td></tr>
+              <tr><td class="k">2アウトで犠打・犠飛</td><td>犠打・犠飛は「2アウトになる前」に限られます（規則9.08）</td></tr>
+              <tr><td class="k">走者なしで犠打・犠飛</td><td>進める走者・生還する走者が居ません</td></tr>
+              <tr><td class="k">誰も生還しない犠飛</td><td>犠飛は走者が生還してはじめて成立します</td></tr>
+              <tr><td class="k">2アウト未満・一塁が埋まった振り逃げ</td><td>この状況では打者は走れません（規則5.05）</td></tr>
+              <tr><td class="k">複数の走者が同じ塁へ</td><td>行き先が重なっています</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="note tip">
+          <p><span class="lbl">止まったら「凡打(アウト)」で。</span>たとえば2アウトの送りバントは、記録上はただの凡打です。犠打としては数えず、凡打として記録してください。犠打・犠飛は<strong>打数に数えない</strong>ので、間違えると打率の分母まで変わってしまいます。</p>
+        </div>
+
+        <h4 class="sub">投手交代と球数</h4>
+        <ul class="plain">
+          <li><strong>投手を代える</strong><span class="newtag">New</span>——投手の名前の横の <span class="kbd">交代</span> → 次に投げる人 → <span class="kbd teal">決定</span>。打順と守備位置は、アプリがそろえます（→ <a class="inline" href="#order">8章</a>）。</li>
+          <li><strong>守備を代える</strong><span class="newtag">New</span>——守備中は、その隣に <span class="kbd">🔁 守備交代</span> が出ます。同じ「選手交代」の画面が開くので、代えたい2人を順に押します（→ <a class="inline" href="#order">8章</a>）。</li>
+          <li><strong>球数は投手ごとに数えます</strong>——投球結果を押すたびに、いま投げている投手に積まれます。交代すると、次の投手は0から数え直します。</li>
+          <li><strong>球数制限の警告</strong>——上限に近づくと「⚠️ 投手 ○○: ○球 — 球数制限（○球）が近づいています」と出ます。<strong>自動では交代させません。</strong>誰を出すかは監督が決めることだからです。</li>
+          <li><strong>相手の投手交代も記録できます。</strong><span class="newtag">New</span> 相手投手は「先発」「2番手」「3番手」…と呼びます。相手投手の横の <span class="kbd">交代</span> → <span class="kbd teal">2番手 に交代</span> を押すだけ。名前が分かれば入れられます（あとからでも）。相手の打順の選手がマウンドに回ったときだけ、一覧から選びます。投手ごとの被打・与四球が分かれ、対戦成績に積み上がります（→ <a class="inline" href="#analysis">11章</a>）。</li>
+        </ul>
+        <div class="note tip">
+          <p><span class="lbl">継投をまたいだ失点も、正しく分かれます。</span>前の投手が出した走者が、交代後に生還した場合。走者が還ったときの確認画面で、<strong>どちらの投手の失点にするか</strong>を選べます。自責点／非自責（失策絡み）の判定も同じ画面です。防御率がずれないようにするためです。</p>
+        </div>
+
+        <h4 class="sub">失点・自責点の帰属</h4>
+        <p>走者が生還したときの確認画面で、<strong>自責点／非自責（失策絡み）</strong>を選びます。失策がからんだ生還を自責点に数えてしまうと、防御率がその1点ぶん実態から外れます。</p>
+
+        <h4 class="sub">相手チームの記録</h4>
+        <ul class="plain">
+          <li>相手打者は打順の記号（A・B・C…）で管理します。</li>
+          <li><strong>相手の代打は2回です。</strong><span class="newtag">New</span> 相手の打者の横の <span class="kbd">交代</span> → <span class="kbd teal">新しい選手が入る</span>。名前は、分かれば入れます（あとからでも入れられます）。</li>
+          <li>相手選手に<strong>名前</strong>を入れると、プレイログや試合の流れの文章にも名前で出ます。名前は表示のときに差し替えているので、<strong>後から入れても過去の記録にさかのぼって反映されます</strong>。<span class="newtag">New</span></li>
+          <li>相手打者にも<strong>打球の方向・深さ・強さ</strong>を記録できます。これがそのまま相手チームの分析になります（→ <a class="inline" href="#analysis">11章</a>）。</li>
+          <li>攻守交代は自動判定に加えて <span class="kbd">手動チェンジ</span> も可能です。</li>
+        </ul>
+
+        <h4 class="sub">試合ルール（回数・コールド・球数/時間制限）</h4>
+        <p>試合ごとに<strong>回数、コールド成立の回・点差、球数制限、時間制限（分）</strong>を設定できます。制限に近づく／到達すると警告が出ますが、<strong>自動終了はしません</strong>。確認してから終了できます。</p>
+        <div class="note tip">
+          <p><span class="lbl">プリセットは目安です。</span>連盟・大会の要項に合わせて調整してください。<strong>ソフトボール</strong>（7回制）と<strong>スローピッチ</strong>の型もあります。「ルール管理なし」も選べます。</p>
+        </div>
+
+
+        <h4 class="sub">試合の途中でルールが変わったとき<span class="newtag">New</span></h4>
+        <p>人が帰って8人になった。時間が押して延長はタイブレークになった。途中から全員打ちにした——アマチュアの試合では実際に起きます。<strong>タイブレーク・守備の人数・全員打ち</strong>は、試合中でも変えられます。</p>
+        <div class="note new">
+          <p><span class="lbl">「何回から」を指定します。</span>変えたルールは<strong>指定した回から効き、それより前の回の記録には触れません</strong>。しかも<strong>すでに終わった回も選べます</strong>——「6回に人が帰ったのに、言い忘れたまま9回まで来てしまった」を、後から正しく直せます。</p>
+        </div>
+        <ul class="plain">
+          <li><strong>守備の人数</strong>——9人でなくなると、守備位置の警告が止まります。8人で守っているのに「空いています」と言われ続けることがなくなります。抜けた人の打順をとばすのは、「選手交代」の画面からです（→ <a class="inline" href="#order">8章</a>）。</li>
+          <li><strong>全員打ち</strong>——守備につかない打者がいても正常として扱います。</li>
+          <li><strong>タイブレーク</strong>——これだけは「いつ宣言したか」ではなく<strong>「何回から始まるか」</strong>で決まるので、タイブレークの設定の中で別に選びます。走者を置いて始まる回は、試合の流れの計算からも外します（状況の意味が変わるためです）。</li>
+        </ul>
+        <p>試合前に決めておくこともできます（→ <a class="inline" href="#newgame">4章</a>）。</p>
+
+        <h4 class="sub">「その他 ― 不明なプレイ」（AI変換）</h4>
+        <p>判断に迷うプレイは、起きたことをそのまま文章で書けます（例:「ピッチャーが弾いてショートが拾って一塁へ投げたがセーフ」）。AIが正式な記録の候補に変換し、確認画面で最終確定します。AIキー未設定でも簡易推定でフォールバックします。</p>
+
+        <div class="note new">
+          <p><span class="lbl">取り消し（Undo）。</span>打席確定・投球・走者イベント・交代など直前の操作は取り消せます。誤って項目を削除した直後は、画面下部に「元に戻す」が数秒表示されます。</p>
+        </div>
+      </section>
+
+      <section class="doc" id="batted">
+        <div class="eyebrow"><span class="tick"></span>Batted Ball</div>
+        <h3 class="h">6. 打球を記録する — 方向・深さ・強さ</h3>
+        <p>「どこへ、どのくらいの深さまで、どんな当たりで飛んだか」を、1打席あたり数タップで残せます。守備位置だけの記録では、右前のポテンヒットと右中間を破る二塁打が同じ「右翼」になってしまっていました。</p>
+
+        <h4 class="sub">フィールドはどこでも押せます</h4>
+        <p>図の上に「<strong>打球が落ちたところを押す（どこでも可・深さも記録）</strong>」と出ています。守備位置のチップだけでなく、<strong>芝の上のどこでも</strong>押せます。押した場所が、そのまま打球の落ちたところとして記録されます。</p>
+        <ul class="plain">
+          <li><strong>押したまま指を動かせば直せます。</strong>離した位置で確定します。</li>
+          <li><strong>守備位置のチップは近道として残っています。</strong>急いでいるときは、これまでどおりチップを押すだけでも構いません。</li>
+          <li><strong>各試合の最初の打席だけ</strong>、図の上に説明が重なります。記録係が交代しても伝わるようにするためで、一度きりではありません。設定の <span class="kbd long">打球パッドの説明をもう一度出す</span> から呼び戻せます。</li>
+        </ul>
+
+        <h4 class="sub">深さは6段階、言葉で残ります</h4>
+        <p>本塁からの距離を、フェンスまでを1とした比率で持ち、次の6段階の言葉に置き換えて表示します。図の左に目盛りが立っていて、<strong>いま押している帯が白く光ります</strong>。</p>
+        <div class="depthscale">
+          <div><b>柵越え</b><span>フェンスの外。ホームランを押す場所があります</span></div>
+          <div><b>柵際</b><span>フェンスまで届いた当たり</span></div>
+          <div><b>深い</b><span>外野手の頭を越えたあたり</span></div>
+          <div><b>定位置</b><span>外野手の守備位置あたり</span></div>
+          <div><b>外野前</b><span>外野の前に落ちる当たり</span></div>
+          <div><b>内野</b><span>内野の土の内側</span></div>
+        </div>
+        <div class="note tip">
+          <p><span class="lbl">メートルでは出しません。</span>ベンチからの目分量に「85.3m」のような数字を付けると、実測したかのように見えてしまいます。言葉で残すほうが、記録として正直です。</p>
+        </div>
+
+        <h4 class="sub">ファウルフライも記録できます</h4>
+        <p>ファウルグラウンド（ファウルラインの外側）も押せます。ただし押せるのは<strong>凡打・エラー・犠牲フライ</strong>のときだけです。ファウルの安打はありませんし、ファウルのバントは犠打ではなくストライクなので、それらはフェアゾーンに限られます。</p>
+        <p>押せる結果のときはファウル側が明るくなり、両上端に「ファウル」と出ます。押せないときは沈んで、押せないことが見た目で分かります。記録すると、方向名と読み上げが<strong>琥珀色の「ファウル」</strong>になり、プレイログにも「左翼フライ<strong>(ファウル)</strong>・アウト」と残ります。</p>
+        <div class="note tip">
+          <p><span class="lbl">ファウルは打球分布には入れません。</span>扇の外に落ちるので図として壊れますし、引っ張り／流しの割合は<strong>フェアの打球についての割合</strong>だからです。ただし黙って捨てず、本数は図の下に必ず書き出します。</p>
+        </div>
+
+        <h4 class="sub">打球の強さ（ハードヒット）</h4>
+        <p>同じ「ヒット」でも、ボテボテの内野安打と痛烈なライナーでは意味が違います。軌道（ゴロ・ライナー・フライ）×強さ（弱い・平凡・強い）の<strong>3×3から1つ押すだけ</strong>で、実際に口にする言葉のまま残せます。</p>
+        <div class="cellgrid">
+          <div></div><div class="hd">弱い</div><div class="hd">平凡</div><div class="hd">強い</div>
+          <div class="rw">ゴロ</div><div class="cl">ボテボテ</div><div class="cl">ゴロ</div><div class="cl hard">強いゴロ</div>
+          <div class="rw">ライナー</div><div class="cl">詰まり</div><div class="cl">ライナー</div><div class="cl hard">鋭いライナー</div>
+          <div class="rw">フライ</div><div class="cl">ポテン</div><div class="cl">フライ</div><div class="cl hard">大飛球</div>
+        </div>
+        <p>右列（<strong>強いゴロ・鋭いライナー・大飛球</strong>）が<strong>ハードヒット</strong>として集計され、成績に<strong>ハードヒット率</strong>が出ます。打率は運に左右されますが、ハードヒット率は「どれだけ良い当たりを打てているか」を直接映します。</p>
+        <div class="note new">
+          <p><span class="lbl">押さなくて構いません。空欄は空欄のまま残ります。</span>強さは任意です。押さなければ「未記録」として残り、<strong>ハードヒット率の分母にも入りません</strong>。押していない打席を「平凡」として数え始めると、率がすぐ嘘になるからです。図の下には「打球の強さの記録があるのは ○/○ 打席です」と、必ず母数が出ます。</p>
+        </div>
+
+        <h4 class="sub">あとから直せます</h4>
+        <p>「試合経過」から打席を開けば、方向・深さ・強さを<strong>入力のときと同じパッド</strong>で直せます。「AI修正」でも、「痛烈なライナーに直して」のように強さを含めて言い直せます。</p>
+      </section>
+
+      <section class="doc" id="voice">
+        <div class="eyebrow"><span class="tick"></span>Voice Input</div>
+        <h3 class="h">7. 音声入力について</h3>
+        <p><strong>音声入力は、アプリ公開版（v1.0）で外しました。</strong>記録はすべてタップで行います。</p>
+        <ul class="plain">
+          <li><strong>球場では誤認識が多かった</strong>——歓声・審判の声・ベンチの会話を拾ってしまい、直す手間がタップより大きくなる場面がありました。</li>
+          <li><strong>マイクの許可が要らなくなります</strong>——初めて開いたときに「マイク」「音声認識」の許可を求められることがなくなり、声がどこかへ送られる心配もありません。</li>
+          <li><strong>そのぶん、タップを速く</strong>——代打・代走・投手交代・守備の入れ替えを1枚の画面にまとめ、少ないタップで済むように作り直しました（→ <a class="inline" href="#order">8章</a>）。</li>
+        </ul>
+        <div class="note tip">
+          <p><span class="lbl">文章で残したいプレイは「メモ」で。</span>スコア入力の「その他 ― 不明なプレイ」にメモを書いておけば、あとから記録に変換できます（→ <a class="inline" href="#score">5章</a>）。</p>
+        </div>
+      </section>
+
+      <section class="doc" id="order">
+        <div class="eyebrow"><span class="tick"></span>Lineup</div>
+        <h3 class="h">8. オーダーと交代</h3>
+        <p>打順と守備位置は <span class="kbd">📋 オーダー</span> タブで決めます。試合中の交代は、スコア入力とオーダーの<strong>どちらから開いても、同じ画面</strong>です。</p>
+
+        <h4 class="sub">スタメンを組む</h4>
+        <p>3段階で進みます。<strong>選手選択 → 打順並べ替え → 守備位置</strong>。上に進み具合が出るので、いまどこかが分かります。</p>
+        <ol class="steps">
+          <li><strong>選手選択</strong>——<strong>タップした順がそのまま打順になります。</strong>1番から順に押していくのがいちばん速いやり方です。</li>
+          <li><strong>打順並べ替え</strong>——右端の <span class="kbd">≡</span> を上下にドラッグ、または <span class="kbd">▲▼</span> で入れ替えます。</li>
+          <li><strong>守備位置</strong>——ポジションをタップして、守る選手を選びます。埋まっている位置をタップすると入れ替え・変更ができます。</li>
+        </ol>
+        <div class="note tip">
+          <p><span class="lbl">近道が4つあります。</span></p>
+          <p><span class="kbd long">📋 名簿を貼り付けて打順を組む</span>——LINEなどで回ってきたオーダーをそのまま貼ると、打順と守備位置まで入ります（「1 佐藤（遊）」「1番 6佐藤」のような書き方を読み取ります）。</p>
+          <p><span class="kbd">過去のオーダーを参照</span>——前の試合の並びを呼び出します。<strong>毎回ほぼ同じ打順のチームは、これが速いです。</strong></p>
+          <p><span class="kbd">登録順に9人選択</span>——一気に埋めます。</p>
+          <p><span class="kbd">全員選択(全員打ち)</span>——守備につかない打者も含めて、全員入れます（最大20人）。</p>
+        </div>
+        <ul class="plain">
+          <li><strong>DH制</strong>——投手は打たず、DHが代わりに打ちます。先発投手は、守備位置の図で「投」を押して選びます。先発投手がDHも兼ねる形も選べて、降板したあともDHとして打ち続けられます。</li>
+          <li><strong>あとから直せます</strong>——行をタップして守備位置をその場で変更。ドラッグで並べ替え。<span class="kbd">↻ 組み直す</span> で最初から設定し直すこともできます。</li>
+          <li><strong>🤖 AI提案</strong>——打順に迷ったら「AIヘッドコーチ」が提案します（草野球・社会人、AIキー設定時）。</li>
+        </ul>
+
+        <h4 class="sub" id="sub-board">選手交代 — 代えたい2人を、順に押すだけ<span class="newtag">New</span></h4>
+        <p>代打も、代走も、投手交代も、守備の入れ替えも、<strong>やることは1つ</strong>です。代えたい2人を順に押すと、その2人が入れ替わります。どちらを先に押しても構いません。</p>
+        <ol class="steps">
+          <li><strong>開く。</strong>打者や投手の名前の横の <span class="kbd">交代</span>、守備中の <span class="kbd">🔁 守備交代</span>、オーダータブの <span class="kbd">🔁 選手交代</span>。どこから開いても同じ画面です。</li>
+          <li><strong>2人を押す。</strong>図の守備位置、打順、ベンチの、どこにいる人でも押せます。続けて押せば、何人分でもまとめて代えられます。</li>
+          <li><strong>下の文を読み返して、<span class="kbd teal">決定</span>。</strong>「9番 加藤 に代わりまして、バッター 吉田。」のように、<strong>球審に伝える言葉のまま</strong>出ます。その文が合っていれば、記録も合っています。</li>
+        </ol>
+        <div class="note new">
+          <p><span class="lbl">代打と投手交代は、3回押すだけです。</span><span class="kbd">交代</span> → 次に出る人 → <span class="kbd teal">決定</span>。代えられる人は、開いたときにもう選ばれています。</p>
+        </div>
+        <div class="table-wrap">
+          <table class="stack">
+            <thead><tr><th>押した2人</th><th>起きること</th></tr></thead>
+            <tbody>
+              <tr><td class="k">打順の選手 ＋ ベンチの選手</td><td data-l="起きること">交代。打席の人なら<strong>代打</strong>、塁にいる人なら<strong>代走</strong>です。打順と守備位置を引き継ぎます</td></tr>
+              <tr><td class="k">投手 ＋ ベンチの選手</td><td data-l="起きること"><strong>投手交代</strong></td></tr>
+              <tr><td class="k">守っている2人</td><td data-l="起きること">守備位置の入れ替え。打順は変わりません</td></tr>
+              <tr><td class="k">空いている守備位置 ＋ 選手</td><td data-l="起きること">その選手が、そこに入ります</td></tr>
+              <tr><td class="k">投手 ＋ 打順の選手（DH制）</td><td data-l="起きること"><strong>DH解除</strong>。以後は投手も打ちます</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <ul class="plain">
+          <li><strong>だれが守れるかは、印で分かります。</strong>◎は本来の守備位置、○は守れる、△は本来の位置ではない、という印です。</li>
+          <li><strong>押し間違えても戻せます。</strong>決定する前は <span class="kbd">1つ戻す</span>。決定したあとは、画面に出る知らせの <span class="kbd">取り消す</span> で、その交代がまとめて元に戻ります。</li>
+          <li><strong>球審に、画面を見せられます。</strong>同じ知らせの <span class="kbd">球審に見せる</span> を押すと、交代の内容が大きな字で出ます。</li>
+          <li><strong>代わりがいないとき</strong>——抜ける人を押して <span class="kbd">代わりなし（とばす）</span>。その打順をとばして続けられます。あとで戻って来たら、また入れられます。</li>
+          <li><strong>名簿にない人が来たとき</strong>——<span class="kbd">＋ 名簿にない人</span> で、その場で名前を入れて出せます。</li>
+          <li><strong>同じ選手が2つの打順に入ることはありません。</strong>守備位置が空いていたり重なっていたりすれば、決定する前に知らせます。</li>
+        </ul>
+
+        <h4 class="sub">守備につくたびに、確かめられます<span class="newtag">New</span></h4>
+        <p>自分たちの守備が始まるたびに、いまの守備位置が図で出ます。合っていれば <span class="kbd teal">✓ この守備でOK</span>、違っていれば <span class="kbd">🔁 守備位置の交代</span>。<strong>代打や代走を出した攻撃のあとは、その人がどこを守るかを決める画面が、そのまま開きます。</strong>決め忘れたまま次の回に進むのを防ぐためです。</p>
+        <div class="note tip">
+          <p><span class="lbl">毎回は要らないときは、出さないようにできます。</span><span class="kbd">⚙️ 設定</span> の「守備につくたびの確認」で選べます。代打・代走のあとの画面だけは、出さない設定でも開きます。</p>
+        </div>
+
+        <h4 class="sub">再出場（リエントリー）</h4>
+        <p>一度退いた選手を戻すと注意が出ますが、<strong>禁止はしていません</strong>。少年野球や高校野球のように認められるルールがあるためです。試合を作るときに「リエントリーを認める」を選んでおけば、警告も出ません（→ <a class="inline" href="#newgame">4章</a>）。</p>
+
+        <h4 class="sub">打順の並びが、最初から違っていたとき<span class="newtag">New</span></h4>
+        <p>「7番と8番が逆のまま3回まで記録してしまった」——交代ではなく、<strong>最初から並びが違っていた</strong>場合です。並びを入れ替えるだけでは記録が合いません。すでに記録した打席が、画面に出ていた名前のまま残っているからです。</p>
+        <ul class="plain">
+          <li>並びを入れ替えると同時に、<strong>すでに記録した打席も本来の選手へ付け替えます。</strong>実行する前に「何件の記録が動くか」が出ます。</li>
+          <li><strong>入れ替えられるのは隣どうしだけ</strong>です。繰り返せば離れた場所へも届きます。</li>
+          <li>動くのは<strong>その2人の打席だけ</strong>です。途中で入った代打の打席は動きません。</li>
+          <li>守備位置は選手について回ります（打順だけが入れ替わり、守る場所は変わりません）。</li>
+        </ul>
+
+        <div class="note tip"><p><span class="lbl">観戦モードでは編集できません。</span>閲覧専用（観戦）で参加している場合、オーダーの編集はできません（→ <a class="inline" href="#cloud">15章</a>）。</p></div>
+      </section>
+      </div>
+
+      <div class="part" data-part="分析: 試合後の成績・レポート" data-partno="III">
+      <div class="part-head" id="part-read">
+        <div class="part-kicker"><span class="tick"></span>Part III</div>
+        <h2 class="part-title">分析: 試合後の成績・レポート</h2>
+        <p class="part-lede">試合が終わってから。成績・流れ・相手の傾向を読み、紙面や画像にして配ります。</p>
+      </div>
+
+      <section class="doc" id="stats">
+        <div class="eyebrow"><span class="tick"></span>Stats</div>
+        <h3 class="h">9. 成績・ランキング</h3>
+        <p>記録から<strong>打撃・投手・守備</strong>の成績が自動集計されます。指標ごとの<strong>ランキング</strong>と<strong>打者/投手タイトル</strong>も表示されます（同数は同順位で全員表示）。</p>
+
+        <h4 class="sub">指標の定義</h4>
+        <p>ほとんどは一般的な定義ですが、<strong>2つだけプロ野球と違います</strong>。下に明記しました。</p>
+        <div class="formula">
+          <span class="lbl">打率</span> ＝ 安打 ÷ 打数<br>
+          <span class="lbl">出塁率</span> ＝ (安打 + 四球 + 死球) ÷ (打数 + 四球 + 死球 + 犠飛)<br>
+          <span class="lbl">長打率</span> ＝ 塁打 ÷ 打数　／　<span class="lbl">OPS</span> ＝ 出塁率 + 長打率<br>
+          <span class="lbl">得点圏打率</span> ＝ 安打 ÷ 打数（<em>打席開始時に</em>二塁or三塁に走者がいた打席だけ）<br>
+          <span class="lbl">PPA</span> ＝ 見た球数 ÷ 打席
+        </div>
+        <ul class="plain">
+          <li><strong>進塁打成功率</strong>：走者がいる場面での凡打（三振を除く）のうち、走者を進めた・還した割合。</li>
+          <li><strong>クラッチ打数</strong>：率ではなく<em>数</em>です。先制打・同点打・逆転打・勝ち越し打の合計。<strong>打席開始時</strong>の点差とその打席の打点で判定するので、打点0の安打はクラッチになりません。</li>
+          <li><strong>初球安打率</strong>：初球を打って決着した打席のうち、安打になった割合。</li>
+        </ul>
+
+        <div class="note warn">
+          <p><span class="lbl">防御率は「実際に戦う回数」で換算します（9固定ではありません）。</span>7回制のチームの防御率を9回換算で出すと、同じ内容なのに数字が膨らんで比べられなくなるためです。記録した試合の回数から自動で決まるので、7回制なら7回換算、9回制なら9回換算になります。成績タブの <span class="kbd">基準</span> で手動に固定もできます。<strong>試合が1つも無いうちは7回に倒れます</strong>ので、最初の試合が入るまで防御率は見ないでください。</p>
+          <p><span class="lbl">WHIPに死球を含めています。</span>MLBの定義は四球だけなので、他所で計算した数字より少し高く出ます。</p>
+        </div>
+        <div class="formula">
+          <span class="lbl">防御率</span> ＝ (自責点 ÷ 投球回) × 換算回数<br>
+          <span class="lbl">WHIP</span> ＝ (被安打 + 与四球 + 与死球) ÷ 投球回<br>
+          <span class="lbl">K/BB</span> ＝ 奪三振 ÷ 与四球　／　<span class="lbl">被打率</span> ＝ 被安打 ÷ 被打数
+        </div>
+        <p>投球回は内部ではアウト数で持ち、表示は <span class="kbd">4.2</span> ＝ 4回2/3 です。与四球0のときの K/BB は無限大にせず、奪三振数に「(与四球0)」と添えます。勝利・セーブ・ホールドは自動判定せず手で付けます（勝とSは1試合1人、Hは複数可）。</p>
+
+        <h4 class="sub">守備成績<span class="newtag">New</span></h4>
+        <p><strong>ファインプレー（好守）の回数</strong>と<strong>失策の回数</strong>を選手ごとに数えます。並びは好守の多い順、同数なら失策の少ない順です。記録しているのは<strong>回数だけ</strong>で、UZR等の指標は出せません（理由は <a class="inline" href="#limits">25章</a>）。</p>
+
+        <h4 class="sub">貢献度（WPA・RE24）</h4>
+        <p>打率も打点も「どの場面だったか」を捨てています。9回2死同点の一打も、大差の試合の1本も、同じ1安打です。ここを分けるのが次の2つです。</p>
+        <ul class="plain">
+          <li><strong>WPA</strong>：その打席で<strong>勝つ確率</strong>をどれだけ動かしたかの積み上げ。場面の重さがそのまま入ります。</li>
+          <li><strong>RE24</strong>：同じ考えを「点」の単位で見たもの。</li>
+        </ul>
+
+        <h4 class="sub">スプレーチャート（打球分布）</h4>
+        <p>選手名をタップすると個人ページが開き、その選手の打球分布が出ます。見せ方と絞り込みを切り替えられます。</p>
+        <ul class="plain">
+          <li><span class="kbd">1本ずつ</span>：1打球を1点で。単打→本塁打の順に色が濃く・点が大きくなります。本数が増えると点と濃さが自動で調整され、団子になりません。</li>
+          <li><span class="kbd">区画</span>：角度5×深さ3の区画ごとに<strong>件数の濃淡＋実数</strong>。濃淡だけだと印象論になるので、数字も入れています。</li>
+          <li><strong>絞り込み</strong>：すべて／安打／ゴロ／フライ・ライナー／<strong>強い打球</strong>。そのデータで意味のある選択肢だけが出ます。</li>
+          <li>図の下に<strong>引っ張り／中／流し</strong>の割合。左打者は右方向が引っ張りとして正しく数えます。</li>
+        </ul>
+        <div class="note tip">
+          <p><span class="lbl">古い記録も同じ図に並びます。</span>打点まで押していない打席は、守備位置から位置を補って表示します。図の下に「打点まで記録があるのは ○打球中 ○打球です」と出るので、どこまでが実測かが分かります。</p>
+        </div>
+
+        <h4 class="sub">個人ページ</h4>
+        <p>スプレーチャートのほか、<strong>成績推移</strong>・<strong>打席履歴</strong>が見られます。草野球・社会人エディションでは <span class="kbd">📇 AI選手名鑑</span>（持ち味や課題を書いた寸評）も。</p>
+
+        <h4 class="sub">推定年俸とチーム年俸ランキング<span class="newtag">New</span></h4>
+        <p>成績から、選手ごとの<strong>推定年俸</strong>を出します。チームの中で誰が上かを楽しむための、お遊びの数字です。</p>
+        <ul class="plain">
+          <li><strong>どこに出るか</strong>——<span class="kbd">📇 AI選手名鑑</span> の名前の下に「推定年俸 3億2,000万円（チーム3位/12人）」。<span class="kbd">📊 成績</span> タブの下のほうに、たたんだ <span class="kbd long">💰 チーム推定年俸ランキング</span>（総額つき）。行を押すとその選手のページが開きます。</li>
+          <li><strong>決め方</strong>——成績・出場イニング・守備機会・ファインプレーをポイントにして、チーム内の順位で決めます。長く出て守っている選手は、打てていなくてもきちんと上がります。1位がチーム最高額、順位が1つ下がるごとに0.8倍。記録が無い選手は最高額の1%です。</li>
+          <li><strong>最高額は変えられます</strong>——初期は5億円。ランキングを開いた中で、0.1億〜100億円の間で入れ直せます（1億・3億・5億・10億・30億・100億のボタンもあります）。</li>
+        </ul>
+        <div class="formula"><span class="lbl">ポイント</span><br>打者: 塁打 ＋ 四死球 ＋ 失策・打撃妨害での出塁×0.5 ＋ 盗塁 ＋ 犠打 ＋ 得点 ＋ 打点<br>投手: 投球回×1.5 ＋ 奪三振×0.5 − 自責点 − 与四死球×0.3（0未満は0）<br>出場: 出場イニング×0.3（守備についていた回と打席に立った回。7回フル出場で約2）<br>守備: 守備機会×0.5（相手の打球が飛んだ位置を、そのとき守っていた回数）＋ ファインプレー×2<br>ファン: 観戦ページで贈られた応援コイン×0.2（観戦リンクを使っているチームだけ）<br>全部を合計</div>
+        <ul class="plain">
+          <li><strong>出塁</strong>——安打は塁打で、四死球は1つ1点で入ります。失策・打撃妨害で出たときは、相手のミスも半分あるので0.5点です。</li>
+          <li><strong>犠打</strong>——自分のアウトと引き換えに走者を進めた分として、四球と同じ1点です。犠飛は打点で入ります。</li>
+        </ul>
+        <div class="note tip">
+          <p><span class="lbl">実在の年俸の計算方法ではありません。</span>重み（投手の1試合が、よく打った打者の1試合の2倍くらい）と「0.8倍」「1%」は、差が付きすぎず上下が分かるように決めた目安です。統計上の根拠がある数字ではないので、ランキングの中にも同じことを書いてあります。</p>
+        </div>
+      </section>
+
+      <section class="doc" id="flow">
+        <div class="eyebrow"><span class="tick"></span>Game Flow</div>
+        <h3 class="h">10. 試合の流れを数字にする<span class="newtag">New</span></h3>
+        <p>「野球は流れのスポーツ」と誰もが言うのに、スコアブックにも成績表にも流れに対応する数字が一つもありません。ここがそれを数字にする部分です。<strong>入力は増やしません。</strong>すでに記録した内容だけから出します。試合結果タブから開けます。</p>
+
+        <h4 class="sub">得点期待値 ― 自分たちの記録から作ります</h4>
+        <p>走者とアウトの組み合わせ24通りについて、「その状況から回の終わりまでに平均何点入るか」です。これを<strong>自分たちの試合から作ります</strong>（相手の攻撃も含めて数えます）。まだ回数が少ない状況は基準表の側へ寄せ、<strong>何回起きた状況なのかを画面に必ず出します</strong>。どこまでが自分たちの数字で、どこからが借り物かが分かるようにするためです。</p>
+
+        <div class="note tip">
+          <p><span class="lbl">この土台がどこから来ているか。</span>既定は NPB の実測値、ブカツは夏の甲子園の実測値です。出典と24状況の実際の表、そして「自分たちの記録がどれだけ効いているか」の見かたは <a class="inline" href="#gain-own">21章</a> にまとめてあります。</p>
+        </div>
+
+        <h4 class="sub">グラフは「勝つ確率」で描いています</h4>
+        <p>流れのグラフは得点期待値ではなく<strong>勝つ確率</strong>で描いています。得点期待値はアウトが増えるぶん回の中で必ず下へ流れるので、それで描くと0対0の試合でも先に攻めるほうが有利に見えてしまいます。</p>
+        <p>試合の形は2行で出ます。<strong>1打席で動いた最大幅</strong>（上と下の両方）と、<strong>いちばん苦しかったところ</strong>です。サヨナラの一打は最大幅に数えます。逆に「いちばん苦しかったところ」は決着した打席を除いて探します。除かないと、負けた試合はどれも最後のアウトが底になって、何も言っていないことになるからです。</p>
+
+        <h4 class="sub">流れタグ ― 記録員が「来た／切れた」と感じたときに押す</h4>
+        <p>スコア入力画面の <strong>▲▼</strong> で、記録員が感じたときに押します。押す回数の目標はありません。</p>
+        <p>日記と違うのは、押したものを答え合わせするところです。<strong>測るのは一致ではなく順番です。</strong>走者一掃の直後に押せばほぼ当たりますが、それは起きたことをなぞっただけで価値がありません。だから<em>動く前に押せたか</em>だけを予兆と数えます。</p>
+        <div class="table-wrap">
+          <table class="fit">
+            <thead><tr><th>判定</th><th>条件</th></tr></thead>
+            <tbody>
+              <tr><td class="k">予兆</td><td>押した後5打席以内に、その向きへ意味のある幅で動いた</td></tr>
+              <tr><td class="k">反応</td><td>押す直前3打席以内に、もうその向きへ動いていた</td></tr>
+              <tr><td class="k">空振り</td><td>どちらでもない</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>出るのは2つだけで、鎖のようにつながるので、どちらを先に見ればいいか迷いません。</p>
+        <div class="chain">
+          <div><span class="k">押した</span><span class="n">11</span><span class="d">試合中に押した回数</span></div>
+          <div><span class="k">読めた ＝ 確度</span><span class="n">3</span><span class="d">動く前に押せた回数。押した数の27%</span></div>
+          <div><span class="k">幅</span><span class="n">31%</span><span class="d">読めたとき、勝つ確率が動いた平均</span></div>
+        </div>
+        <div class="note new">
+          <p><span class="lbl">これは記録員自身の記録にもなります。</span>タグには押した時点の記録員が焼き込まれるので、試合をまたいで「その人の読みの当たる確度と幅」が積み上がります。タグの数が少ないうちはどちらの数字も大きく揺れるため、一定数に届かない人は薄く表示して、良い数字に見せないようにしています。</p>
+        </div>
+      </section>
+
+      <section class="doc" id="analysis">
+        <div class="eyebrow"><span class="tick"></span>Scouting</div>
+        <h3 class="h">11. チームを分析する — 相手と自軍</h3>
+        <p>記録が貯まると、成績タブに<strong>チーム単位の分析</strong>が並びます。どのカードにも <span class="kbd">相手チーム</span> / <span class="kbd">自チーム</span> の切り替えがあり、<strong>相手を読む目と同じ目で、自分たちも見られます</strong>。</p>
+
+        <h4 class="sub">対戦成績</h4>
+        <p><strong>自軍打者 × 相手投手</strong>、<strong>自軍投手 × 相手打者</strong>を、試合をまたいで積み上げます。「あの投手には打てている」「この打者に打たれている」が数字で見えます。チーム別の通算対戦成績（試合・勝敗・得点・失点）も出ます。</p>
+        <div class="note tip">
+          <p><span class="lbl">相手選手の名前を入れると繋がります。</span>相手は試合ごとの記号（A・B・C…）で記録されますが、名前を入れた選手だけが通算の対戦成績に出ます。<strong>あとから名前を入れても、過去の試合ぶんが遡って繋がります</strong>。試合結果の「相手チーム」から入力できます。</p>
+        </div>
+
+        <h4 class="sub">機動力（相手の機動力 / うちの機動力）</h4>
+        <ul class="plain">
+          <li><strong>盗塁成功率</strong>・<strong>犠打</strong>・<strong>初球打ち</strong>の割合。</li>
+          <li><strong>仕掛けてくる場面</strong>：無死一塁・一死一塁・無死二塁…といった場面ごとに、送ってきた回数が並びます。</li>
+          <li><strong>走ってくる打者</strong>：誰が走るか、成功率つきで。</li>
+          <li>読み取った内容は一文で出ます（例:「よく走るチームです。○回試して○回成功。クイックと配球の準備を。」）。</li>
+        </ul>
+
+        <h4 class="sub">バッテリー（相手バッテリーの隙 / うちのバッテリー）</h4>
+        <ul class="plain">
+          <li><strong>捕手別の阻止率</strong>：「○○が捕手のときは走れます」「○○が捕手のときは走りにくい」まで出ます。</li>
+          <li><strong>投手別の隙</strong>：暴投・捕逸・牽制死・ボークの回数。</li>
+        </ul>
+        <div class="note new">
+          <p><span class="lbl">「0」と「記録していない」を必ず区別します。</span>暴投や捕逸は入力し損ねやすいので、0だからといって「起きていない」とは限りません。そこで、どのカードにも<strong>「走塁の記録があるのは ○試合中 ○試合です」</strong>のように<strong>母数</strong>が出ます。数字だけを見て判断しないための仕組みです。</p>
+        </div>
+
+        <h4 class="sub">相手打者を1人ずつ見る</h4>
+        <p>相手打者の名前をタップすると、その打者の<strong>打球分布</strong>・<strong>引っ張り率</strong>（「引っ張りが○%。○方向へ守備を寄せる価値があります」）・<strong>打球の種類</strong>（ゴロ／フライ・ライナー）・<strong>走塁</strong>・<strong>自軍投手別</strong>の成績が開きます。次の対戦の守備位置を決める材料になります。</p>
+        <div class="note warn">
+          <p><span class="lbl">あくまで自チームの記録に基づく参考値です。</span>相手の全試合を見ているわけではないので、サンプルは限られます。打球方向が記録された打席だけを集計しています。</p>
+        </div>
+      </section>
+
+      <section class="doc" id="result">
+        <div class="eyebrow"><span class="tick"></span>Reports</div>
+        <h3 class="h">12. 試合結果とレポート</h3>
+        <p>「試合結果」タブで試合を選ぶと、<strong>試合経過・登板/継投・MVP・見どころ</strong>をまとめたレポートが表示されます。ここから各種の書き出しができます。</p>
+
+        <h4 class="sub">📰 AIスポーツ新聞</h4>
+        <ul class="plain">
+          <li><span class="kbd">📰 AIスポーツ新聞を作る</span> で、その試合のスポーツ紙面を生成します。マストヘッドは <strong>「（チーム名）速報！」</strong>。</li>
+          <li>右上に<strong>ロゴマーク</strong>、赤字見出しのすぐ下に<strong>イニング別スコア表</strong>（実際に行われた回だけ・空白マスなし）、その下に<strong>写真</strong>と本文が美しく回り込みます。</li>
+          <li>写真が<strong>横向き/縦向き</strong>でレイアウトが自動で切り替わります。生成後は<strong>確認・修正画面</strong>で見出しや本文を手直しできます。</li>
+
+        </ul>
+
+
+        <ul class="plain">
+          <li><span class="kbd long">📋 スコアシートを開く・直す</span>：<span class="newtag">New</span> 紙のスコアブックと同じ並びで、両チームの全打席が見られます。<strong>マスを押せば、その打席を直せます。</strong>印刷とPDFもここからです。</li>
+          <li><strong>ハイライト</strong>：<span class="kbd">🖼 画像で共有</span> / <span class="kbd">📤 テキスト共有</span> でSNSやLINEに。決勝打・MVP・見どころを自動抽出。</li>
+          <li><strong>試合情報の編集</strong>：日付・対戦相手・シーズン/大会名をあとから編集。試合の削除も可能です。</li>
+          <li><span class="kbd">📄 CSVで過去試合を取り込む</span>：紙のスコアブックや他アプリの記録を、テンプレート経由でまとめて成績に取り込めます（AIキーで補完精度が上がります）。</li>
+        </ul>
+      </section>
+      </div>
+
+      <div class="part" data-part="運営: メンバー共有と設定" data-partno="IV">
+      <div class="part-head" id="part-setup">
+        <div class="part-kicker"><span class="tick"></span>Part IV</div>
+        <h2 class="part-title">運営: メンバー共有と設定</h2>
+        <p class="part-lede">設定タブでやること。メンバー、AI、クラウド共有、言語。一度決めれば、あとは触りません。</p>
+      </div>
+
+      <section class="doc" id="grade">
+        <div class="eyebrow"><span class="tick"></span>Grades</div>
+        <h3 class="h">13. 学年と卒業（ブカツ・少年野球）</h3>
+        <p>ブカツ（中高大）・少年野球のエディションでは、選手に<strong>学年</strong>を持たせられます。名簿を学年順に並べたり、卒業する学年をまとめて扱えるようになります。</p>
+
+        <h4 class="sub">学年の入れかた</h4>
+        <ul class="plain">
+          <li><strong>登録するとき</strong>：設定 → 選手登録の入力欄で、名前・背番号と一緒に学年を選べます。</li>
+          <li><strong>登録済みの選手</strong>：名簿の各行の学年欄から、1人ずつその場で変えられます。</li>
+          <li><strong>まとめて設定</strong>：<span class="kbd">学年をまとめて設定</span> を開くと、未設定の選手だけが並びます。学年を押した瞬間に保存され、残り人数が減っていきます。新入部員をまとめて入れるときに。</li>
+        </ul>
+
+        <div class="note new">
+          <p><span class="lbl">学年ではなく「入学年度」で持っています。</span>ここが大事な点です。「2年生」という状態ではなく<strong>入学した年度</strong>として保存するので、年度が変われば<strong>学年は自動で上がります</strong>。毎年ぜんぶ入れ直す必要はありません。学年を選ぶと「→ 入学年度 ○○ として保存されます」と表示されます。</p>
+        </div>
+
+        <h4 class="sub">名簿の並べ替えと絞り込み</h4>
+        <p>名簿は <span class="kbd">学年順</span> / <span class="kbd">背番号順</span> / <span class="kbd">登録順</span> で並べ替えられます。学年順にすると学年ごとにまとまり、それぞれ「○人 ・ 入学 ○○」と出ます。学年を入れていない選手は<strong>末尾にまとまって</strong>表示されるので、あとから埋められます。</p>
+        <div class="note tip">
+          <p><span class="lbl">学年は絞り込みではありません。</span>先に学年を選んでから登録する、という手順ではないのでご安心ください。選手はいつでも登録でき、学年はあとから何度でも変えられます。</p>
+        </div>
+
+        <h4 class="sub">学校区分と、年度を締める</h4>
+        <p>チーム設定の<strong>学校区分</strong>（中学・高校・大学）は、<strong>最終学年＝卒業の判定</strong>に使います。年度が終わるとホームに出る <span class="kbd">年度を締める</span> を開くと、最終学年の選手が<strong>あらかじめ選ばれた状態</strong>で出てくるので、確認して進めるだけで名簿を切り替えられます。</p>
+        <ul class="plain">
+          <li><strong>記録は残ります。</strong>抜けた選手も過去の成績はそのまま。名簿の前面から外れて、オーダーの候補に出なくなるだけです。</li>
+          <li>その年度に<strong>1試合も出ていない選手</strong>も候補として並びます。</li>
+          <li>締めるときに、その年度の記録を<strong>書き出して保管</strong>できます。</li>
+        </ul>
+        <div class="note tip">
+          <p><span class="lbl">代の切り替わり月は選べます。</span>中学・高校は8月（夏の大会のあと）、それ以外は4月が既定です。7月や9月、暦年で区切る1月にもできます。代の呼び名（「第75期」「山田の代」など）も上書きできます。</p>
+        </div>
+      </section>
+
+      <section class="doc" id="ai">
+        <div class="eyebrow"><span class="tick"></span>AI</div>
+        <h3 class="h">14. AI機能（Gemini）</h3>
+        <p>AIを使う機能は<strong>6つ</strong>あります。Geminiのキーを<strong>1つ</strong>入れれば、6つとも使えます。キーが無くても<strong>アプリはすべて動きます</strong>——AIの部分だけが端末内の簡易処理に切り替わり、切り替わったことは画面に表示されます。</p>
+
+        <h4 class="sub">キーを1つ入れる</h4>
+        <ol class="steps">
+          <li>Google AI Studio（aistudio.google.com）にGoogleアカウントでログイン。</li>
+          <li>「Get API key」→「Create API key」。初回はプロジェクト作成を求められるので任意の名前で作成。</li>
+          <li>発行されたキーをコピーし、設定タブの「Gemini APIキー」欄に貼り付け。</li>
+        </ol>
+        <div class="grid two">
+          <div class="tile"><h4>💰 無料で使えます</h4><p>Cloud Billing（請求先）を紐付けない限り、無料枠内で課金は発生しません。カード登録も不要。</p></div>
+          <div class="tile"><h4>🔒 保存はこの端末だけ</h4><p>キーはこの端末のブラウザ内にのみ保存。クラウド同期中でも、他端末やAIBSSのサーバーには送られません。</p></div>
+        </div>
+
+        <h4 class="sub">6つの機能と、キーが無いときの動き</h4>
+        <div class="table-wrap">
+          <table class="stack">
+            <thead><tr><th>機能</th><th>どこにあるか</th><th>キーが無いとき</th></tr></thead>
+            <tbody>
+              <tr><td class="k">📇 AI選手名鑑</td><td data-l="どこにあるか">成績 → 選手ページ →「📇 AI選手名鑑」<br><span class="dimnote">草野球・社会人のみ</span></td><td data-l="キーが無いとき">ダミーの寸評が入ります</td></tr>
+              <tr><td class="k">🤖 AIスタメン提案</td><td data-l="どこにあるか">オーダー →「🤖 AI提案」<br><span class="dimnote">草野球・社会人のみ</span></td><td data-l="キーが無いとき">提案は作れません（その旨が出ます）</td></tr>
+              <tr><td class="k">📰 AIスポーツ新聞</td><td data-l="どこにあるか">試合結果 →「📰 AIスポーツ新聞を作る」</td><td data-l="キーが無いとき">記録から組み立てた紙面が出ます</td></tr>
+              <tr><td class="k">📝 メモを記録に変換</td><td data-l="どこにあるか">スコア入力 →「その他 ― 不明なプレイ」</td><td data-l="キーが無いとき">端末内のキーワード規則で候補を出します</td></tr>
+              <tr><td class="k">✏️ AI修正</td><td data-l="どこにあるか">試合経過 → 打席を開く</td><td data-l="キーが無いとき">端末内の解釈だけで直します</td></tr>
+              <tr><td class="k">📄 CSV取り込みの補完</td><td data-l="どこにあるか">試合結果 →「📄 CSVで過去試合を取り込む」</td><td data-l="キーが無いとき">補完ボタンが押せません</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>AIスポーツ新聞は <a class="inline" href="#result">12章</a>、メモ変換とスタメン提案はそれぞれ <a class="inline" href="#score">5章</a>・<a class="inline" href="#order">8章</a> でも扱っています。</p>
+
+        <h4 class="sub">AIに届いたかどうかを、毎回書き出します</h4>
+        <div class="note new">
+          <p><span class="lbl">「AIが解釈した」のか「端末内で済ませた」のかを隠しません。</span>AI修正では、結果に必ず経路が添えられます——<strong>🪄 AIが解釈しました</strong> / <strong>APIキー未設定のため端末内の簡易解釈です</strong> / <strong>オフラインのため端末内の簡易解釈です</strong> / <strong>AIへの接続に失敗したため端末内の簡易解釈で判定しました</strong>。うまくいかなかったとき、原因がキーなのか電波なのかを切り分けられるようにするためです。</p>
+        </div>
+        <p>接続に失敗したときは、Googleが返した理由もそのまま表示します（<strong>429</strong> なら無料枠の上限、<strong>400</strong> ならキーが不正、など）。上限に当たった場合は、しばらく時間をおけば戻ります。</p>
+        <div class="note tip">
+          <p><span class="lbl">AIは土台を置き換えません。</span>AI修正は、まず端末内で解釈してからAIの結果を重ねます。AIが落ちても、端末内の解釈は残ります。AIが判断に迷ったときは、質問として返してくることがあります。</p>
+        </div>
+
+        <h4 class="sub">選手名はどう扱われるか</h4>
+        <p><strong>登録した選手の本名は、AIに送りません。</strong><span class="newtag">New</span> 6つの機能のすべてで、送る前にこの端末の中で<strong>仮の名前に置きかえ</strong>、返ってきた文章で元の名前に戻します。切り替えの設定はありません。いつもそうなります。</p>
+        <ul class="plain">
+          <li><strong>はじめて使うときに、許可を聞きます。</strong>何を、どこへ送るのかを画面に出し、許可をもらってから送ります。許可は、設定からいつでも取り消せます。</li>
+          <li><strong>AIの機能は、18歳以上の方がお使いください。</strong>Googleのキーの利用条件です。</li>
+        </ul>
+        <div class="note warn">
+          <p><span class="lbl">メモに書いた文章は、そのまま送られます。</span>置きかえるのは、登録した選手の名前だけです。登録していない人の名前や連絡先は書かないでください。また、<strong>無料のキーでは、送った内容がGoogleのサービス改善に使われ、担当者が読むことがあります</strong>。</p>
+        </div>
+
+        <h4 class="sub">AIが書いたものは、確認してから確定します</h4>
+        <p>名鑑も新聞もメモ変換も、生成した直後に<strong>確認・修正の画面</strong>が出ます。おかしな文章が混ざっていたら、その場で直してから保存できます。<strong>AIの出力がそのまま記録になることはありません。</strong></p>
+      </section>
+
+      <section class="doc" id="cloud">
+        <div class="eyebrow"><span class="tick"></span>Team Cloud</div>
+        <h3 class="h">15. チームで共有（AI-BASE公式クラウド）</h3>
+        <p>メールアドレスとパスワードで<strong>ログイン</strong>し（はじめての方は <span class="kbd">新しくアカウントを作る</span> から作成。<strong>パスワードを打ち間違えても、アカウントが勝手に作られたりパスワードが変わったりはしません</strong>）、チームを<strong>クラウドに登録</strong>すると、選手・試合・メンバーがアップロードされ、以後の記録が自動で同期されます。チームメイトは<strong>招待リンク</strong>から参加するだけ。</p>
+
+        <h4 class="sub">役割（ロール）</h4>
+        <div class="table-wrap">
+          <table class="stack">
+            <thead><tr><th>役割</th><th>できること</th><th>招待</th></tr></thead>
+            <tbody>
+              <tr><td class="k">管理者（owner）</td><td data-l="できること">記録・編集・メンバー管理・招待・チーム削除</td><td data-l="招待">—</td></tr>
+              <tr><td class="k">記録係（scorer）</td><td data-l="できること">スコアの記録・編集（読み書き可）</td><td data-l="招待">🔗 記録係を招待</td></tr>
+              <tr><td class="k">観戦（viewer）</td><td data-l="できること">閲覧専用。速報をリアルタイムで見るだけ</td><td data-l="招待">👀 観戦を招待</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>招待リンクは作成時にコピーされます（<strong>14日間有効</strong>）。保護者・OB向けには、下の<strong>ライブ観戦リンク</strong>がおすすめです。</p>
+
+        <h4 class="sub" id="two-links">記録係モードと観戦モード — 2つのリンクで回す<span class="newtag">New</span></h4>
+        <p>大会や遠征では、<strong>数人の記録係</strong>がスマホを持ち回りでスコアを付け、<strong>チーム全員と家族・会社の人</strong>がそれを見る、という形がいちばん回ります。そのために、チームに配るリンクは2つだけです。管理者は <span class="kbd long">⚙️ 設定 → ☁️ チームで共有</span> の <span class="kbd teal">📨 チームに配る案内を作る</span> で、LINEにそのまま貼れる文を作れます（下で説明）。試合中は、スコア入力画面にも <span class="kbd">📺 観戦リンク</span> と <span class="kbd">✍️ 記録員リンク</span> が横並びで出ています。</p>
+        <div class="grid two">
+          <div class="tile"><h4>✍️ 記録員リンク</h4><p><strong>スコアを付ける人</strong>に送ります。開いてログインすると、そのチームの記録係として参加します。参加したあとは、ふつうにアプリを開くだけで使えます。</p></div>
+          <div class="tile"><h4>📺 ライブ観戦リンク</h4><p><strong>見る人全員</strong>に送ります。<strong>ログインもアプリのインストールも不要</strong>。開くだけで、試合のスコアがリアルタイムで出ます。LINEのグループに貼っておけば十分です。</p></div>
+        </div>
+
+        <h4 class="sub">記録係のはじめかた</h4>
+        <ol class="steps">
+          <li><strong>管理者が、記録係みんなで使うログイン情報を1つ用意します。</strong>チームで管理するメールアドレス（例: いつものアドレスの <span class="kbd">+チーム名</span> 付き）で、管理者が <span class="kbd">新しくアカウントを作る</span> から作成します。一人ひとりがアカウントを作る必要はありません。記録員リンクそのものが招待なので、このアカウントでリンクを開いた時点で記録係になります。</li>
+          <li><strong>記録係に「ログイン情報」と「記録員リンク」を渡します。</strong>LINEなどで、ログイン情報を先に、そのすぐ下にリンクを置くと迷いません。</li>
+          <li><strong>記録係はリンクを開き、ログイン情報を入れて、自分の名前を入れて参加します。</strong>名前はスマホごとに入れます。同じアカウントを何人で使っていても、<strong>誰のスマホが記録しているか</strong>が名前で分かります。</li>
+        </ol>
+        <div class="note warn">
+          <p><span class="lbl">パスワードの変更とアカウントの管理は、管理者だけです。</span>記録係のスマホから、アカウントの削除やパスワードの変更はできません。共有のログイン情報が知らないうちに変わって、全員が入れなくなることを防ぐためです。</p>
+        </div>
+
+        <h4 class="sub">記録は1台ずつ。交代は「記録を引き継ぐ」1タップ</h4>
+        <p>同じ試合を2台で同時に書くと、記録が食い違います。だから<strong>一度に記録できるのは1台だけ</strong>です（記録の「バトン」を持っている端末）。ほかの記録係のスマホは<strong>見るだけ</strong>の画面になります。</p>
+        <ul class="plain">
+          <li><strong>交代するとき</strong>——次の人が自分のスマホで <span class="kbd teal">記録を引き継ぐ</span> を押すだけ。前の人の端末は、その瞬間に見るだけに変わります。手渡しは要りません。</li>
+          <li><strong>見ている間の画面</strong>——観戦リンクと同じ、中継のような画面です。いま打席の打者の<strong>今日の打席結果・打率・打点・得点</strong>、守っているときは投手の<strong>今日の球数・被安打・奪三振・失点・自責点</strong>が出ます。見やすい一覧の画面にも切り替えられます。</li>
+          <li><strong>順番を決めて自動で回す</strong>——<span class="kbd">⚙️ 設定</span> の <span class="kbd">記録係を自動で回す</span> で、「1回はAさん、2回はBさん…」のように決めておけます。イニングや攻守の交代の瞬間に、バトンが自動で渡ります。</li>
+        </ul>
+        <div class="note tip">
+          <p><span class="lbl">引き継ぎは、ネットにつながっているときだけできます。</span>相手の最新の記録を上書きしないためです。電波が切れている間に誰かが引き継いだ場合は、つながったときに「どちらの記録を残すか」を聞かれます。</p>
+        </div>
+
+        <h4 class="sub">観戦モード — 見る人の画面</h4>
+        <ul class="plain">
+          <li><strong>いま行われている試合に自動で切り替わります。</strong>大会で試合が続いても、同じリンクのまま次の試合を見られます。</li>
+          <li><strong>野球中継のように</strong>、打者の今日の成績と、投手の今日の球数・奪三振・失点などが出ます。</li>
+          <li><strong>両チームの全員の成績と、すべてのプレーが見られます。</strong><span class="newtag">New</span> <span class="kbd">📊 全員の成績</span>・<span class="kbd">📋 スコアシート</span>・<span class="kbd">すべてのプレーを見る</span> があるので、途中から見はじめた人も、ここまでを追えます。</li>
+          <li><strong>試合の流れが、線で出ます。</strong><span class="newtag">New</span> 勝つ確率の目安が、どこで動いたかが分かります。</li>
+          <li><strong>「👀 ◯人が観戦中」</strong>が出ます。いま見ている端末の数です（名前やメールアドレスは記録しません）。</li>
+        </ul>
+
+        <h4 class="sub">応援スタンプと応援コイン</h4>
+        <p>観戦している人は、プレーごとに<strong>応援スタンプ</strong>を送れます。文章は送れず、決まったスタンプだけです。</p>
+        <div class="table-wrap">
+          <table class="stack">
+            <thead><tr><th>スタンプ</th><th>回数</th><th>意味</th></tr></thead>
+            <tbody>
+              <tr><td class="k">👏 😱</td><td data-l="回数">無制限</td><td data-l="意味">気軽な拍手とため息。何度でも押せます</td></tr>
+              <tr><td class="k">🔥 ⚾ 🏆</td><td data-l="回数">応援コインを使う（🔥1・⚾3・🏆10）</td><td data-l="意味">そのプレーの選手に<strong>応援コイン</strong>を贈ります。1人が1試合に持てるのは50コイン。残りは画面に出ます</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <ul class="plain">
+          <li><strong>お金は一切動きません。</strong>アプリの中だけの点数です。</li>
+          <li>贈られたコインは選手ごとに貯まり、<strong>「応援コインランキング」</strong>と<strong>推定年俸のボーナス</strong>（コイン×0.2点）になります（→ <a class="inline" href="#stats">9章</a>）。</li>
+          <li><strong>記録係の画面にも</strong>、スコア入力の「流れ」の下に届いたスタンプが流れます。スタンドの盛り上がりがベンチに届きます。</li>
+        </ul>
+        <h4 class="sub">新しいチームの立ち上げと「チームに配る案内」<span class="newtag">New</span></h4>
+        <ol class="steps">
+          <li><strong>代表者がアカウントを作り、チームを登録します。</strong><span class="kbd">⚙️ 設定</span> の上のほうにある <span class="kbd">☁️ チームで共有</span> から入ります。ログイン前の画面に「新しいチームの代表の方へ」の手順が出ています。</li>
+          <li><strong>「🚀 チームの立ち上げ」の順に進めます。</strong>チーム登録・選手の登録・案内を配る・観戦リンク・記録係の参加。済んだものには自動で ✓ が付きます。選手は名簿を貼り付けるだけでまとめて登録できます。</li>
+          <li><strong><span class="kbd teal">📨 チームに配る案内を作る</span> で、送る文を作ります。</strong>文は相手で2つに分かれます。</li>
+        </ol>
+        <ul class="plain">
+          <li><strong>全員に送る文</strong>——ライブ観戦リンクと使い方ガイドだけ。チームのグループに貼って大丈夫です。</li>
+          <li><strong>記録係にだけ送る文</strong>——記録係みんなで使うログイン情報を入れると、<strong>その真下に記録員リンク</strong>が並んだ文になります。ログイン情報を入れなければ、その行は入りません（記録係が自分のアカウントで入るとき）。<strong>パスワードは文を作るためだけに使い、アプリにもクラウドにも保存しません。</strong></li>
+          <li><strong>記録員リンクは14日で切れます。</strong>切れたら、同じボタンで作り直してください。一度参加した人はそのまま使えます。</li>
+        </ul>
+        <div class="note new">
+          <p><span class="lbl">配るものは3つです。</span>①記録係のログイン情報、②記録員リンク（記録係だけ）、③ライブ観戦リンク（全員）。①と②は記録係向けの文に、③は全員向けの文に、アプリがまとめて入れます。</p>
+        </div>
+
+        <h4 class="sub">別の端末で自分のチームに接続</h4>
+        <p>機種変更や2台持ちのとき、新しい端末でログインし、<span class="kbd teal">☁️ あなたのチームに接続</span> から自分のチームを選んで <span class="kbd">接続</span> すれば、選手・試合データがその端末に同期されます。</p>
+
+        <div class="note new">
+          <p><span class="lbl">クラウドのチームは、端末内のチームと1対1で対応します。</span>複数のクラウドチームに参加している場合、チームを「接続」すると、そのチーム<strong>専用のプロフィール</strong>に切り替わります（無ければ自動作成）。これにより各チームの選手・試合が混ざらず、ヘッダーのチーム名も接続先の名前に自動で切り替わります。</p>
+        </div>
+
+        <ul class="plain">
+          <li><strong>別のチームに切り替え</strong>：接続中でも、参加済みの他チームへワンタップで切り替えられます。</li>
+          <li><strong>接続を解除</strong>：クラウドとの同期だけを止めます（クラウド上のデータも端末のデータも残ります）。</li>
+          <li><strong>🗑 クラウドから削除</strong>（管理者のみ）：チームをクラウドから完全に削除します。この端末のローカルデータは残ります。取り消せません。</li>
+        </ul>
+
+        <h4 class="sub">チームを持っているアカウント<span class="newtag">New</span></h4>
+        <p>チームは<strong>作成したアカウント1つ</strong>に属します。これは「管理者」ロール（何人でも付けられます）とは別の話で、メンバー一覧では所有しているアカウントに印が付きます。<strong>そのアカウントを削除すると、参加している全員のぶんのチームが消える</strong>ためです。</p>
+        <div class="note tip">
+          <p><span class="lbl">引き継げます。</span><span class="newtag">New</span> メンバー一覧の <span class="kbd">所有者を移す</span> で、別のメンバーに渡せます。担当が代わるとき——マネージャーの交代、幹事の引退——に使ってください。チームを抱えたままにするためだけにアカウントを残し続ける必要はありません。最初からチームで管理するメールアドレスで作っておくと、そもそも出番が減ります。</p>
+        </div>
+
+        <h4 class="sub">アカウントを削除する<span class="newtag">New</span></h4>
+        <p><span class="kbd long">設定 → 公式クラウド → アカウントを削除する</span> から、いつでもご自身で消せます。誤操作を防ぐため、メールアドレスの入力と確認の二段階になっています。</p>
+        <ul class="plain">
+          <li>消えるもの：<strong>自分が管理者のチーム</strong>（その試合・選手・顔写真・メンバー情報ごと）、<strong>他チームへの参加</strong>、<strong>ログイン情報</strong>。</li>
+          <li>消えないもの：<strong>この端末の中の記録</strong>。削除後もオフラインのスコアラーとしてそのまま使い続けられます。</li>
+        </ul>
+        <div class="note warn">
+          <p><span class="lbl">2台で同じ試合を編集したときは、後から保存したほうが残ります。</span>1試合を記録するのは実質1人で、他は見るだけという使い方に合わせた割り切りです。</p>
+        </div>
+        <div class="note tip">
+          <p><span class="lbl">観戦のロールで参加した人には、入力のボタンは出ません。</span>スコアと試合経過を見るだけの画面になります。</p>
+        </div>
+      </section>
+
+      <section class="doc" id="teams">
+        <div class="eyebrow"><span class="tick"></span>Multiple Teams</div>
+        <h3 class="h">16. 複数チームの管理（所属チーム）</h3>
+        <p>草野球チームと部活チームなど、<strong>複数チームに所属</strong>している場合、設定タブの「所属チーム」で追加・切り替えができます。チームごとに<strong>選手・試合・設定・クラウド共有が独立</strong>します。</p>
+        <ul class="plain">
+          <li><span class="kbd">＋ チームを追加</span>：チーム名とエディションを決めて追加・切り替え。</li>
+          <li>チーム名をタップで切り替え（画面がリロードされます）。最後の1チームは削除できません。</li>
+          <li><strong>言語だけはチームをまたいで共通</strong>です（→ <a class="inline" href="#lang">17章</a>）。</li>
+        </ul>
+        <div class="note new">
+          <p><span class="lbl">🛟 削除したチームの復元。</span>チームを削除しても、端末内にはデータが残っています。誤って削除した場合、「所属チーム」の下に表示される<strong>復元</strong>から、選手数・試合数を確認して元に戻せます。</p>
+        </div>
+      </section>
+
+      <section class="doc" id="lang">
+        <div class="eyebrow"><span class="tick"></span>Language</div>
+        <h3 class="h">17. 言語を切り替える<span class="newtag">New</span></h3>
+        <p>設定タブの <span class="kbd">🌐 言語</span> で日本語と英語を切り替えられます。画面だけでなく、<strong>スコアシートの表記</strong>（<span class="kbd">右安</span> → <span class="kbd">1B</span>、<span class="kbd">遊ゴ</span> → <span class="kbd">SS GO</span>）、CSVの見出し、AIが書く文章まで英語になります。外国籍の選手・スタッフがいるチーム向けです。</p>
+        <ul class="plain">
+          <li><strong>言語は端末に1つ</strong>です。チームを切り替えても、招待リンクで新しいチームに参加しても、選んだ言語のままです。</li>
+          <li><strong>初回だけ端末の言語から決まります。</strong>端末が日本語なら日本語、そうでなければ英語で開きます。一度選べば以後はその選択が優先されます。</li>
+          <li><strong>招待リンク・観戦リンクは言語を運びます。</strong>あなたが作ったリンクは、受け取った人の画面でもあなたの言語で開きます。</li>
+        </ul>
+        <div class="note tip">
+          <p><span class="lbl">過去のログはそのままです。</span>プレイログは、記録したときの言語に関わらず、読む人の言語で組み直して表示します。日本語で付けた試合も英語で読めます。選手名と交代の文だけは記録時のまま残ります。</p>
+        </div>
+      </section>
+      </div>
+
+      <div class="part" data-part="洞察: 蓄積から見えるもの" data-partno="V">
+      <div class="part-head" id="part-gain">
+        <div class="part-kicker"><span class="tick"></span>Part V</div>
+        <h2 class="part-title">洞察: 蓄積から見えるもの</h2>
+        <p class="part-lede">ここまでは、記録のつけかたと読みかたでした。ここからは、その記録が何を教えてくれるかの話です。数字を細かくすることが目的ではありません。目的は、見えていなかった自分たちが見えることです。</p>
+      </div>
+
+      <section class="doc" id="gain-flow">
+        <div class="eyebrow"><span class="tick"></span>Your Team</div>
+        <h3 class="h">18. 試合の流れが、教えてくれること</h3>
+        <p>「あの回で流れが変わった」は、試合後に必ず出る言葉です。それなのにスコアブックを見返しても、流れの欄はありません。翌週にはもう、誰の記憶にも残っていない。</p>
+        <div class="swap">
+          <div class="was"><span class="lab">これまで</span>「3回裏に流れが来た」は、その日の会話の中だけにあった</div>
+          <div class="now"><span class="lab">このアプリ</span>どの打席で、どれだけ動いたかが線になって残る</div>
+        </div>
+
+        <h4 class="sub">1試合から分かること</h4>
+        <ul class="plain">
+          <li><strong>どの1打席が分水嶺だったか。</strong>勝つ確率をいちばん大きく動かした打席が、上下それぞれ出ます。「あの犠牲フライが効いた」が印象ではなく数字になります。</li>
+          <li><strong>いちばん苦しかったところ。</strong>決着した打席は除いて探します。除かないと、負けた試合はどれも最後のアウトが底になって、何も言っていないことになるからです。</li>
+          <li><strong>リードしていた時間の割合。</strong>全打席のうち、勝っていた・同点だった・負けていた打席がそれぞれ何%か。<strong>競り勝ったのか、押し切ったのか</strong>が区別できます。</li>
+        </ul>
+
+        <h4 class="sub">何試合か貯まると分かること</h4>
+        <p>同じ形の試合が並びはじめると、チームの性格が出てきます。<strong>「先制されると戻せない」「接戦では強い」「終盤に崩れる」</strong>——これまで監督の実感でしかなかったものが、線の形として全員に見えるようになります。</p>
+
+        <h4 class="sub">格上相手に、どこまでやれたのか</h4>
+        <p>強いチームに1点差で負けた試合と、同格に1点差で負けた試合は、意味が違います。でも記録の上ではどちらも「1点差負け」でした。</p>
+        <p>このアプリは試合前にこう聞きます——<strong>10回やって何回勝てる相手ですか。</strong>格上だから「得点期待値を0.85倍」と入れさせるやり方は、その0.85の根拠をどこにも示せません。「10回やって3回」なら、記録係が答えられます。</p>
+        <div class="table-wrap">
+          <table class="fit">
+            <thead><tr><th>選ぶもの</th><th>意味</th></tr></thead>
+            <tbody>
+              <tr><td class="k">胸を借りる</td><td>10回に1回も勝てない（5%）</td></tr>
+              <tr><td class="k">挑戦</td><td>10回やって3回は勝てる（30%）</td></tr>
+              <tr><td class="k">互角</td><td>五分五分（50%）</td></tr>
+              <tr><td class="k">受けて立つ</td><td>10回やって7回は勝てる（70%）</td></tr>
+              <tr><td class="k">胸を貸す</td><td>まず負けない（95%）</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="note new">
+          <p><span class="lbl">「30%から、ここまで押し返した」が見えます。</span>「挑戦」と入れた試合は、流れの線が30%から始まります。そこから60%まで押し上げて最後に届かなかったのなら、それは<strong>負けbut善戦ではなく、記録として残る善戦</strong>です。設定が効いているかも、グラフの始点を見るだけで確かめられます。</p>
+        </div>
+        <p class="seealso">→ 画面の開きかたと判定の条件は <a class="inline" href="#flow">10章</a></p>
+      </section>
+
+      <section class="doc" id="gain-self">
+        <div class="eyebrow"><span class="tick"></span>Yourself</div>
+        <h3 class="h">19. 打率では見えなかった、自分</h3>
+        <p>打率は、野球でいちばん有名で、いちばん人を誤解させる数字です。<strong>正面を突いた痛烈なライナーは0割、詰まったボテボテの内野安打は10割。</strong>同じ「1打席」として並んでしまいます。</p>
+        <div class="swap">
+          <div class="was"><span class="lab">これまで</span>打率2割。それ以上のことは何も分からない</div>
+          <div class="now"><span class="lab">このアプリ</span>「当たりは出ている」のか「当たっていない」のかが分かれる</div>
+        </div>
+
+        <h4 class="sub">運と、実力を分ける</h4>
+        <ul class="plain">
+          <li><strong>ハードヒット率</strong>——強いゴロ・鋭いライナー・大飛球の割合。打率は正面を突けば下がりますが、これは<strong>どれだけ良い当たりを打てているかを直接映します</strong>。打率が低いのにハードヒット率が高ければ、それは運の問題で、続けていれば戻ります。</li>
+          <li><strong>引っ張り／中／流しの割合</strong>——スプレーチャートの下に出ます。「自分は引っ張り一辺倒だった」と初めて気づく選手がいます。</li>
+          <li><strong>打球の種類</strong>——ゴロばかりなのか、上がりすぎているのか。</li>
+        </ul>
+
+        <h4 class="sub">場面での自分</h4>
+        <ul class="plain">
+          <li><strong>得点圏打率</strong>——走者が二塁・三塁にいる打席だけを集めたもの。</li>
+          <li><strong>クラッチ打数</strong>——先制打・同点打・逆転打・勝ち越し打の合計。率ではなく<strong>数</strong>です。打点0の安打はクラッチになりません。</li>
+          <li><strong>進塁打成功率</strong>——アウトになりながら走者を進めた割合。打率にはまったく現れない貢献です。</li>
+          <li><strong>初球安打率・PPA</strong>——初球から振るタイプなのか、球数を投げさせるタイプなのか。</li>
+        </ul>
+        <div class="note tip">
+          <p><span class="lbl">自分の変化が見えます。</span>選手ページには成績推移と打席履歴が並びます。シーズンの前半と後半、去年と今年。<strong>うまくなったかどうかを、感覚ではなく形で確かめられます。</strong>草野球・社会人では「📇 AI選手名鑑」で、数字ではなく人物としての寸評も作れます。</p>
+        </div>
+        <p class="seealso">→ 指標の定義式は <a class="inline" href="#stats">9章</a>　／　打球の強さの記録は <a class="inline" href="#batted">6章</a></p>
+      </section>
+
+      <section class="doc" id="gain-scorer">
+        <div class="eyebrow"><span class="tick"></span>The Scorer</div>
+        <h3 class="h">20. 記録員の目が、効いてくる</h3>
+        <p>記録員は、試合に関わる全員の中で<strong>唯一、成績表に名前が載らない参加者</strong>でした。どれだけ長くスコアを付けても、上達したかどうかを示すものが何もありません。</p>
+        <div class="swap">
+          <div class="was"><span class="lab">これまで</span>スコアラーの仕事は、正確に書き写すこと</div>
+          <div class="now"><span class="lab">このアプリ</span>「ここで動く」と読んだ目が、自分の記録として残る</div>
+        </div>
+        <p>流れが動きそうだと感じた瞬間にタグを押すと、アプリが後から答え合わせをします。積み上がるのは2つ——<strong>確度</strong>（押したうち、動く前に読めた割合）と<strong>幅</strong>（読めたとき勝率がどれだけ動いたか）。</p>
+
+        <h4 class="sub">何が見えるか</h4>
+        <ul class="plain">
+          <li><strong>自分の目が効いてきたかどうか。</strong>シーズンが進むほど確度が上がるなら、試合の見かたが変わってきた証拠です。</li>
+          <li><strong>どういう場面が読めるのか。</strong>押した場面が記録されるので、自分が反応できている状況の傾向が分かります。</li>
+          <li><strong>前の記録係と比べられる。</strong>タグには押した時点の記録員が焼き込まれます。3年間付けた部員には3年ぶんが残り、引退しても消えません。<strong>次の代の記録係は、先輩の数字を目標にできます。</strong></li>
+        </ul>
+
+        <div class="note new">
+          <p><span class="lbl">あえて成績にしていないものがあります。</span>「押さなかった大きな動き」も数えてはいますが、成績には入れていません。率にすると、<strong>「感じたときだけでOK」と書いてあるタグを、押さなかったことで罰する形</strong>になるからです。押す回数の目標はありません。</p>
+        </div>
+        <div class="note tip">
+          <p><span class="lbl">記録員は選手とは別に登録します。</span>スコアラーは選手とは限りません——監督、保護者、マネージャー、ケガで出られない部員。選手として登録すると、打席が無いのに打者一覧に出てきてしまいます。</p>
+        </div>
+        <p class="seealso">→ 判定の条件（予兆・反応・空振り）は <a class="inline" href="#flow">10章</a></p>
+      </section>
+
+      <section class="doc" id="gain-own">
+        <div class="eyebrow"><span class="tick"></span>Over the Years</div>
+        <h3 class="h">21. 何年ぶんも貯まったときに、分かること</h3>
+        <p>ほとんどのアプリは、1試合目と100試合目で見えるものが同じです。増えるのは行数だけ。ここが決定的に違います。</p>
+        <div class="swap">
+          <div class="was"><span class="lab">これまで</span>試合数が増えても、ものさしは最初のまま</div>
+          <div class="now"><span class="lab">このアプリ</span>「自分たちの1点の重さ」が分かってくる</div>
+        </div>
+
+        <h4 class="sub">自分たちの1点が、どれくらい重いのか</h4>
+        <p>無死一塁からその回に平均何点入るか——これは<strong>リーグによってまったく違います</strong>。四球とエラーが多い環境では、同じ状況からずっと点が入る。プロの表をそのまま当てると、送りバントの価値も、1点差の重みも、全部ずれます。</p>
+        <p>だからこのアプリは、24通りの状況それぞれの平均を<strong>自分たちの試合から数え直します</strong>。貯まるほど、ものさしが自分たちの野球に合ってきます。</p>
+
+        <figure>
+          <div class="fig-ttl">出発点になる24状況の表</div>
+          <div class="table-wrap" style="border:none;border-radius:0;overflow-x:auto">
+            <table class="re" id="retable">
+              <thead><tr><th></th><th scope="col">0死</th><th scope="col">1死</th><th scope="col">2死</th></tr></thead>
+              <tbody></tbody>
+            </table>
+          </div>
+          <div class="ramp"><span>少ない</span><i></i><span>多い</span><span style="margin-left:6px">単位：点</span></div>
+          <figcaption>色が濃いほど、その状況から回の終わりまでに入る点が多い。走者二塁と走者三塁の差より、<strong>アウトが1つ増える差のほうが大きい</strong>ことが一目で読めます。ここから始まって、記録が入るほど自分たちの値に置き換わります。</figcaption>
+          <p class="src">土台の出典：baseball.piupapp.com「得点期待値 / 得点確率」NPB 過去3年（2023–2025）・投手を含む全打席。掲載値を加工せずそのまま使用。<br>ブカツのエディションでは夏の甲子園の実測値を土台にします（明治大学 総合数理学部 2018年度卒業研究／2015–2017年 夏の甲子園 全144試合）。ただし公開されている実測は4状況のみで、残る20状況は水準差から引いた一次近似です。</p>
+        </figure>
+
+        <div class="formula">自分たちの数字の割合 ＝ 記録した打席数 ÷（記録した打席数 ＋ 720）</div>
+        <p><strong>この割合は画面に出ます。</strong>どこまでが自分たちの数字で、どこからが借り物かを隠さないためです。回数の少ない状況はそう書きます。</p>
+
+        <figure>
+          <div class="fig-ttl">記録が増えるほど、ものさしは自分たちのものになる</div>
+          <svg class="chart" id="curve" viewBox="0 0 640 300" role="img"
+            aria-label="記録した打席数が増えるにつれ、得点期待値表に占める自チームの実測の割合が上がる曲線。720打席で50パーセントに達する。"></svg>
+          <figcaption>1試合で両チーム合わせておよそ70〜80打席なので、<strong>10試合前後で半分が自分たちの数字</strong>になります。そこから先も、借り物の影響は薄まり続けます。</figcaption>
+          <details class="numbers">
+            <summary>数値で見る</summary>
+            <table id="curvetable"><thead><tr><th>打席数</th><th>自分たちの割合</th><th>目安</th></tr></thead><tbody></tbody></table>
+          </details>
+        </figure>
+
+        <h4 class="sub">相手のことも、分かってくる</h4>
+        <ul class="plain">
+          <li><strong>「あの投手には打てている」</strong>——自軍打者×相手投手が試合をまたいで積み上がります。相手選手の名前を後から入れても、<strong>過去の試合ぶんが遡って繋がります</strong>（→ <a class="inline" href="#analysis">11章</a>）。</li>
+          <li><strong>「無死一塁では必ず送ってくる」</strong>——相手が仕掛けてくる場面が並びます。</li>
+          <li><strong>「あの捕手のときは走れる」</strong>——捕手別の阻止率まで出ます。</li>
+        </ul>
+
+        <h4 class="sub">代が替わっても、比べられる</h4>
+        <p>ブカツは3年で全員が入れ替わります。それでもチームの記録は続きます。年度は項目として持たず<strong>試合の日付から導き出す</strong>ので、過去の試合にも遡って年度が付きます。選手は「2年生」ではなく<strong>入学年度</strong>で持つので、年度が変われば学年は自動で上がります。</p>
+        <div class="note tip">
+          <p><span class="lbl">10年前の先輩の打率を、いまの部員が見られます。</span>卒業しても記録は消えません。名簿の前面から外れて、オーダーの候補に出なくなるだけです。書き出しは<strong>ただのJSONファイル</strong>なので、アプリが無くなってもテキストとして読めます（→ <a class="inline" href="#grade">13章</a>・<a class="inline" href="#backup">22章</a>）。</p>
+        </div>
+
+        <div class="note warn">
+          <p><span class="lbl">見えないものは、見えないと書きます。</span>ここに書いたことは実装で裏が取れるものだけです。同じ基準で、まだ言えないことも <a class="inline" href="#limits">25章 できないこと</a> に置いてあります——少年野球の得点期待値の公開表が存在しないこと、守備の貢献が全部投手に付いていること、相手の分析は自チームが記録した試合だけが母数であること。</p>
+        </div>
+      </section>
+      </div>
+
+      <div class="part" data-part="仕様: 情報取扱やFAQ等" data-partno="VI">
+      <div class="part-head" id="part-know">
+        <div class="part-kicker"><span class="tick"></span>Part VI</div>
+        <h2 class="part-title">仕様: 情報取扱やFAQ等</h2>
+        <p class="part-lede">記録を失わないために。困ったときの調べかたと、このアプリができないこと。</p>
+      </div>
+
+      <section class="doc" id="backup">
+        <div class="eyebrow"><span class="tick"></span>Your Data</div>
+        <h3 class="h">22. データとプライバシー</h3>
+        <ul class="plain">
+          <li><strong>端末内で二重保存</strong>：記録は端末内の2系統に自動保存され、片方が消えても復旧を試みます。</li>
+          <li><strong>ブラウザで使うときは、ホーム画面に追加</strong>：iPhoneでは、ホーム画面に追加するとブラウザの自動データ削除の対象外になり、記録が消えにくくなります（共有ボタン →「ホーム画面に追加」）。</li>
+          <li><strong>バックアップ / 復元</strong>：全データ（選手・全試合・設定）を1ファイルに書き出せます。<span class="kbd">⬇ バックアップを保存</span> / <span class="kbd">⬆ 復元（ファイル選択）</span>。</li>
+          <li><strong>年度アーカイブ</strong>：年度を締めるときに、その年度の記録を書き出して保管できます（→ <a class="inline" href="#grade">13章</a>）。</li>
+        </ul>
+        <div class="note tip">
+          <p><span class="lbl">シーズン中は定期保存を。</span>機種変更やブラウザのキャッシュ削除に備えて、こまめにバックアップを保存しておくと安心です。しばらく保存していないと注意が表示されます。</p>
+        </div>
+        <div class="note warn">
+          <p><span class="lbl">復元は上書きです。</span>バックアップの復元・完全初期化は取り消せません。実行前に、念のため現在のデータをバックアップしておくことをおすすめします。</p>
+        </div>
+
+        <h4 class="sub">外に出ていくもの<span class="newtag">New</span></h4>
+        <p>広告はありません。アクセス解析も行動追跡もしていません（解析SDK・広告SDKを1つも組み込んでいません）。端末の外へ出るのは、<strong>自分でクラウド同期かAI機能を有効にしたときだけ</strong>です。</p>
+        <div class="note warn">
+          <p><span class="lbl">入力する情報の多くは「自分」ではなく「チームの他の人」のものです。</span>選手名と、付けた場合は<strong>顔写真</strong>がクラウドへ同期されます。登録する前に本人（未成年なら保護者）の同意を得てください。顔写真は任意で、付けなければ名前の頭文字が表示されます。少年野球・中学のチームではとくにご注意ください。</p>
+        </div>
+        <p>全文は設定タブの下にある <span class="kbd">プライバシーポリシー</span> から読めます。</p>
+      </section>
+
+      <section class="doc" id="troubleshoot">
+        <div class="eyebrow"><span class="tick"></span>Help</div>
+        <h3 class="h">23. こんなときは</h3>
+
+        <h4 class="sub">はじめの設定</h4>
+        <div class="faq">
+          <details>
+            <summary><span class="q">Q</span>チーム名が「マイチーム」のままです</summary>
+            <div class="a"><p>はじめはその名前になっています。<span class="kbd">⚙️ 設定</span> →「チーム設定」→「チーム名」で変えてください。ヘッダーの表示とAIスポーツ新聞の見出しに反映されます（→ <a class="inline" href="#team">3章</a>）。</p></div>
+          </details>
+          <details>
+            <summary><span class="q">Q</span>試合を始められない</summary>
+            <div class="a"><p><strong>「記録のしかた」（かんたん／くわしく）を選んでいないと、始まりません。</strong>迷ったら「かんたん」を押してください。試合の途中でも変えられます。</p><p>選手は、登録していなくても始められます。<span class="kbd">選手登録なしで始める</span> を押すと仮の名前で始まり、名前はあとから入れられます（→ <a class="inline" href="#newgame">4章</a>）。</p></div>
+          </details>
+          <details>
+            <summary><span class="q">Q</span>エディションを変えたい</summary>
+            <div class="a"><p><span class="kbd">⚙️ 設定</span> →「チーム設定」→「エディション」から、いつでも変えられます。試合ルールの初期値と使える機能が変わります。記録済みの試合はそのまま残ります（→ <a class="inline" href="#editions">24章</a>）。</p></div>
+          </details>
+          <details>
+            <summary><span class="q">Q</span>学年を毎年入れ直す必要がありますか</summary>
+            <div class="a"><p>要りません。学年は<strong>入学年度</strong>として保存しているので、年度が変われば自動的に上がります。新しく入った選手だけ、設定 →「学年をまとめて設定」から入れてください（→ <a class="inline" href="#grade">13章</a>）。</p></div>
+          </details>
+        </div>
+
+        <h4 class="sub">記録していて詰まったとき</h4>
+        <div class="faq">
+          <details>
+            <summary><span class="q">Q</span>投球結果が記録できない</summary>
+            <div class="a"><p>投手が未選択の可能性があります。先に投手を選択してください（記録漏れを防ぐためのガードです）。</p></div>
+          </details>
+          <details>
+            <summary><span class="q">Q</span>「ダブルプレー」が押せない</summary>
+            <div class="a"><p>すでに2アウトの場面ではありませんか。併殺は打者アウト＋走者アウトで2つ取るので、2アウトからでは起こりえません（1つ目のアウトでその回が終わります）。普通の凡打として記録してください。走者が居ない場合も同じ理由で押せません。</p></div>
+          </details>
+          <details>
+            <summary><span class="q">Q</span>「犠牲フライ」で確定できない</summary>
+            <div class="a"><p>犠飛は<strong>走者が生還してはじめて</strong>成立し、<strong>2アウトになる前</strong>に限られます（規則9.08）。一・二塁の走者が1つずつ進んだだけの外野フライは犠飛ではありません。走者の行き先を「生還」にするか、「凡打(アウト)」で記録してください。</p></div>
+          </details>
+          <details>
+            <summary><span class="q">Q</span>ファウルグラウンドが押せない</summary>
+            <div class="a"><p>ファウルを押せるのは<strong>凡打・エラー・犠牲フライ</strong>のときだけです。ファウルの安打はありませんし、ファウルのバントは犠打ではなくストライクなので、それらはフェアゾーンに限っています。押せる結果のときは、ファウル側が明るくなって「ファウル」と表示されます。</p></div>
+          </details>
+          <details>
+            <summary><span class="q">Q</span>打球の強さを押し忘れた</summary>
+            <div class="a"><p>そのままで構いません。強さは任意で、押さなければ「未記録」として残り、ハードヒット率の分母にも入りません。あとから直したい場合は「試合経過」からその打席を開けば、入力のときと同じパッドで追加できます。</p></div>
+          </details>
+          <details>
+            <summary><span class="q">Q</span>ヒットとエラーを両方付けたい</summary>
+            <div class="a"><p>付けられます。打撃結果（安打）とは別に、守備側の失策を併記できます。外野への二塁打で送球が逸れて打者走者が三塁へ、というプレイは記録上ヒットとエラーの両方です（→ <a class="inline" href="#score">5章</a>）。</p></div>
+          </details>
+          <details>
+            <summary><span class="q">Q</span>打順を間違えたまま記録してしまった</summary>
+            <div class="a"><p>試合の途中でも直せます。オーダーから隣どうしの打順を入れ替えると、<strong>すでに記録した打席も本来の選手へ付け替わります</strong>。実行前に「何件の記録が動くか」が出るので、確認してから進めてください。離れた枠へ動かすときは、隣との入れ替えを繰り返します（→ <a class="inline" href="#order">8章</a>）。</p></div>
+          </details>
+          <details>
+            <summary><span class="q">Q</span>人が帰って8人になった／守備位置の警告が消えない</summary>
+            <div class="a"><p>試合の途中でも<strong>守備の人数</strong>を変えられます。変更を「何回から」効かせるか指定でき、<strong>すでに終わった回も選べます</strong>。言い忘れたまま進んでしまっても、後から直せます（→ <a class="inline" href="#score">5章</a>）。</p><p>抜けた人の打順は、「選手交代」の画面でその人を押して <span class="kbd">代わりなし（とばす）</span> を選ぶと、とばして続けられます（→ <a class="inline" href="#order">8章</a>）。</p></div>
+          </details>
+          <details>
+            <summary><span class="q">Q</span>選手交代を間違えた</summary>
+            <div class="a"><p>決定した直後なら、画面に出ている知らせの <span class="kbd">取り消す</span> で、その交代がまとめて元に戻ります。知らせが消えたあとは、直前の操作の取り消し（Undo）で戻せます（→ <a class="inline" href="#order">8章</a>）。</p></div>
+          </details>
+          <details>
+            <summary><span class="q">Q</span>盗塁や暴投は、どこで記録するのですか</summary>
+            <div class="a"><p>ダイヤの<strong>塁をタップ</strong>してください。その走者に対して、盗塁成功・盗塁死・暴投・捕逸・牽制死・代走などが並びます。打席の結果とは別に、いつでも押せます（→ <a class="inline" href="#score">5章</a>）。</p><p><strong>ボークも同じ一覧にあります。</strong>塁をタップして「ボーク」を押してください。</p></div>
+          </details>
+          <details>
+            <summary><span class="q">Q</span>来ていない選手が、打順の自動セットに出てくる</summary>
+            <div class="a"><p>試合を作るときの<strong>「今日のメンバー」</strong>で外しておくと、自動セットにもAIスタメン提案にも出なくなります。試合中に気づいた場合も、そこから直せます（→ <a class="inline" href="#newgame">4章</a>）。</p></div>
+          </details>
+          <details>
+            <summary><span class="q">Q</span>試合が終わらない／終わり方が分からない</summary>
+            <div class="a"><p><strong>自動では終わりません。</strong>回数やコールドの条件に届いても、警告が出るだけです。スコア入力タブの <span class="kbd">試合を終了する</span> で確定してください。終了すると試合結果タブにレポートが出ます（→ <a class="inline" href="#newgame">4章</a>）。</p></div>
+          </details>
+        </div>
+
+        <h4 class="sub">成績が思っていたものと違う</h4>
+        <div class="faq">
+          <details>
+            <summary><span class="q">Q</span>防御率が思っていた数字と違う</summary>
+            <div class="a"><p>防御率は<strong>実際に多く戦っている回数</strong>で換算しています。7回制のチームなら7回換算です（プロ野球の9回換算とは違います）。成績タブの <span class="kbd">基準</span> で手動に変えられます。なお試合が1つも無いうちは7回に倒れるので、最初の試合が入るまでは見ないでください（→ <a class="inline" href="#stats">9章</a>）。</p></div>
+          </details>
+          <details>
+            <summary><span class="q">Q</span>相手チームの分析に何も出てこない</summary>
+            <div class="a"><p>原因は2つあります。</p><p><strong>① 相手の打球を記録していない。</strong>相手の打席でも、自分たちと同じように打球の方向・深さを押してください。ここが空だと、分析に出せるものがありません（→ <a class="inline" href="#score">5章</a>）。</p><p><strong>② 相手選手の名前が入っていない。</strong>相手は試合ごとの記号（A・B・C…）で記録されるため、名前を入れた選手だけが試合をまたいで積み上がります。<strong>あとから入れても過去の試合ぶんが遡って繋がる</strong>ので、気づいたときに入力すれば大丈夫です（→ <a class="inline" href="#analysis">11章</a>）。</p></div>
+          </details>
+        </div>
+
+        <h4 class="sub">共有・アプリ・データ</h4>
+        <div class="faq">
+          <details>
+            <summary><span class="q">Q</span>アプリを更新したのに、新しい機能が出てこない</summary>
+            <div class="a"><p>ブラウザからホーム画面に追加したアプリは、表示中の画面が古いまま残ることがあります。<strong>一度アプリを閉じて開き直して</strong>ください。最新版に自動で切り替わります（うまく反映されないときは、もう一度開き直すと確実です）。</p></div>
+          </details>
+          <details>
+            <summary><span class="q">Q</span>クラウドで「Load failed」と出る／同期できない</summary>
+            <div class="a"><p>通信環境をご確認のうえ、少し時間をおいて再度お試しください。ログインは一度すればこの端末では入りっぱなしになります。それでも続く場合はお知らせください。</p></div>
+          </details>
+          <details>
+            <summary><span class="q">Q</span>チームに「接続」したのに、ヘッダー名が変わらない／選手が混ざる</summary>
+            <div class="a"><p>アプリを開き直してから、あらためて目的のチームに「接続」してください。接続先チーム専用のプロフィールに切り替わり、名前も同期されます。</p><p>すでに混ざってしまったデータは、<strong>各チームに接続して、そのチームに不要な選手を削除</strong>すれば整います。削除は接続中のそのチームにだけ反映されるので、もう片方を壊す心配はありません（→ <a class="inline" href="#cloud">15章</a>）。</p></div>
+          </details>
+          <details>
+            <summary><span class="q">Q</span>パスワードを忘れた／ログインできない</summary>
+            <div class="a"><p>ログイン欄にメールアドレスを入れて、<strong>「パスワードを忘れた」</strong>を開き、<span class="kbd">✉️ サインインリンクを送る</span> を押してください。届いたリンクを開けば、ロールに関わらずパスワード無しで入れます。送信には回数制限があるので、続けて押さずに数分お待ちください。</p><p><strong>記録係・観戦の方</strong>には、もう1つ手があります。別のメールアドレスで登録し直し、招待リンクをもう一度開けば再参加できます。試合・選手のデータはチームに紐づくので消えません。</p></div>
+          </details>
+          <details>
+            <summary><span class="q">Q</span>誤って削除してしまった</summary>
+            <div class="a"><p>直後なら画面下の「元に戻す」で復帰できます。チームごと消してしまった場合は、設定「所属チーム」の <strong>🛟 削除したチームの復元</strong> から戻せます（→ <a class="inline" href="#teams">16章</a>）。</p></div>
+          </details>
+        </div>
+
+      </section>
+
+      <section class="doc" id="editions">
+        <div class="eyebrow"><span class="tick"></span>Editions</div>
+        <h3 class="h">24. エディション別の違い</h3>
+        <p>チームのエディションと<strong>区分</strong>によって、使える機能とルールの初期値が変わります。<span class="newtag">New</span> 区分は設定タブの「チーム設定」で選びます。</p>
+        <div class="table-wrap">
+          <table class="stack">
+            <thead><tr><th>エディション</th><th>区分</th><th>ルールの既定</th><th>学年</th><th>AI名鑑・スタメン提案</th></tr></thead>
+            <tbody>
+              <tr><td class="k">草野球・社会人</td><td data-l="区分">草野球 / 社会人・クラブ</td><td data-l="ルールの既定">7回制90分 / 9回制</td><td data-l="学年">—</td><td data-l="AI名鑑・スタメン提案">✅ 使える</td></tr>
+              <tr><td class="k">ブカツ（中高大）</td><td data-l="区分">中学 / 高校 / 大学</td><td data-l="ルールの既定">7回100球 / 9回(地方大会コールド) / 9回</td><td data-l="学年">✅ 使える</td><td data-l="AI名鑑・スタメン提案">— 非表示</td></tr>
+              <tr><td class="k">少年野球</td><td data-l="区分">（小学校のみ）</td><td data-l="ルールの既定">6回制70球</td><td data-l="学年">✅ 使える</td><td data-l="AI名鑑・スタメン提案">— 非表示</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>区分は<strong>ルールの既定とAIスポーツ新聞の書き方</strong>に効きます。試合ルール（回数・コールド・球数/時間制限）は試合ごとに個別調整も可能です。打球の方向・深さ・強さ、スプレーチャート、対戦成績、チーム分析、試合の流れは<strong>すべてのエディションで使えます</strong>。</p>
+        <div class="note tip">
+          <p><span class="lbl">AI名鑑・スタメン提案が草野球・社会人だけなのはなぜか。</span>長所だけでなく、弱点や課題にも触れる寸評なので、未成年や部活には向かないからです。エディションで画面ごと出さないようにしています。</p>
+        </div>
+      </section>
+
+      <section class="doc" id="limits">
+        <div class="eyebrow"><span class="tick"></span>Limits</div>
+        <h3 class="h">25. できないこと<span class="newtag">New</span></h3>
+        <p>はっきり書きます。できないことを黙っている道具は、穴が分かっている道具より危険です。</p>
+        <ul class="plain">
+          <li><strong>UZR等の守備指標は計算できません。</strong>打球の座標とリーグ平均が必要で、どちらもありません。だから守備はファインプレーと失策の「回数」だけです。それ以上のふりはしていません。</li>
+          <li><strong>WARも計算できません。</strong>リーグ平均と代替選手水準が必要で、1チームの記録では作れません。</li>
+          <li><strong>守備側の勝利貢献（WPA）は全部投手に付きます。</strong>野手の守備での貢献はまだ分離できていません。</li>
+          <li><strong>失策は、位置と「捕球か送球か」までです。</strong>誰が本来処理すべき打球だったか（守備範囲）は記録していないので、そこを含む評価はできません。</li>
+          <li><strong>ソフトボールは、ルールの型までです。</strong>7回制・スローピッチ・延長のタイブレークは選べますが、DP／FLEX と、10人目の守備位置の名前には対応していません。</li>
+          <li><strong>動画は扱いません。</strong>観戦ページに出るのは、点数と文章と図です。試合の撮影や配信はできません。</li>
+          <li><strong>延長は1イニング先までしか見ていません。</strong>延長で同点の終盤の勝率は目安です。</li>
+          <li><strong>オフラインの書き込みキューはありません。</strong>電波が無いあいだの記録は端末に残り、復帰後に追いつきます。失われはしませんが、順番に送り直す仕組みは持っていません。</li>
+          <li><strong>選手名と、交代の記録は、記録したときの言語のままです。</strong>プレイの内容（打球・走塁・得点）は表示言語で出し直しますが、名前と交代の文は書き換わりません。</li>
+        </ul>
+      </section>
+      </div>
+
+
+      <footer class="doc-footer">
+        <p class="brand-mini">AI·BASE DIAMOND — 使い方ガイド</p>
+        <p>本ガイドは 2026-12-24 時点のアプリに基づきます。画面の文言や配置は更新により変わることがあります。ご不明な点や改善のご要望は、<a class="inline" href="./support.html">サポート</a>からお知らせください。<a class="inline" href="./guide-en.html">英語版のガイド</a>もあります。</p>
+      </footer>
+    </main>
+  </div>
+</div>
+
+<script>
+  // 目次を各セクションの見出しから自動生成（本文と重複させず一元管理）
+  (function () {
+    var secs = document.querySelectorAll('main section.doc');
+    var lists = [document.getElementById('toc-list'), document.getElementById('toc-list-m')];
+    var lastPart = null;
+    secs.forEach(function (sec, i) {
+      var h2 = sec.querySelector('.h');
+      if (!h2) return;
+      // 部が変わったら、その見出しを目次に差し込む
+      var part = sec.closest('.part');
+      var pkey = part ? part.getAttribute('data-part') : null;
+      if (pkey && pkey !== lastPart) {
+        lastPart = pkey;
+        lists.forEach(function (list) {
+          if (!list) return;
+          var li = document.createElement('li');
+          li.className = 'pt-li';
+          // 部の見出し(.part-head)に飛ばす。id が無ければリンクにしない
+          var ph = part.querySelector('.part-head');
+          var a = document.createElement(ph && ph.id ? 'a' : 'span');
+          if (ph && ph.id) a.href = '#' + ph.id;
+          a.className = 'pt';
+          a.innerHTML = '<span class="ptn">Part ' + part.getAttribute('data-partno') + '</span><span class="ptt"></span>';
+          a.querySelector('.ptt').textContent = pkey;
+          li.appendChild(a);
+          list.appendChild(li);
+        });
+      }
+      // 「New」等のバッジは目次に持ち込まない
+      var clone = h2.cloneNode(true);
+      clone.querySelectorAll('.newtag').forEach(function (n) { n.remove(); });
+      var label = clone.textContent.replace(/\s+/g, ' ').trim();
+      var m = label.match(/^(\d+)\.\s*(.*)$/);
+      // 番号を持たない章（序）に、順番から番号をでっち上げない
+      var num = m ? m[1].padStart(2, '0') : '序';
+      var text = m ? m[2] : label;
+      lists.forEach(function (list) {
+        if (!list) return;
+        var li = document.createElement('li');
+        var a = document.createElement('a');
+        a.href = '#' + sec.id;
+        a.innerHTML = '<span class="n">' + num + '</span><span>' + text + '</span>';
+        li.appendChild(a);
+        list.appendChild(li);
+      });
+    });
+  })();
+</script>
+
+<script>
+  // 序の2つの図。値は実装から写したもので、曲線は実装の式そのものから描く
+  (function () {
+    var tipEl = document.createElement('div');
+    tipEl.id = 'tip';
+    document.body.appendChild(tipEl);
+    function show(e, html) {
+      tipEl.innerHTML = html;
+      tipEl.classList.add('on');
+      var x = e.clientX + 14, y = e.clientY - 10;
+      var w = tipEl.offsetWidth, h = tipEl.offsetHeight;
+      if (x + w > window.innerWidth - 8) x = e.clientX - w - 14;
+      if (y + h > window.innerHeight - 8) y = window.innerHeight - h - 8;
+      tipEl.style.left = x + 'px';
+      tipEl.style.top = Math.max(8, y) + 'px';
+    }
+    function hide() { tipEl.classList.remove('on'); }
+
+    // ---- 得点期待値（NPB 2023-2025 実測。アプリの BASE_RE と同じ値）----
+    var ROWS = [
+      ['走者なし', 0.38, 0.20, 0.07], ['一塁', 0.70, 0.42, 0.19],
+      ['二塁', 0.99, 0.59, 0.27], ['三塁', 1.25, 0.92, 0.33],
+      ['一二塁', 1.26, 0.79, 0.40], ['一三塁', 1.60, 1.06, 0.42],
+      ['二三塁', 1.76, 1.23, 0.48], ['満塁', 2.05, 1.41, 0.66]
+    ];
+    var STEPS = ['--r1', '--r2', '--r3', '--r4', '--r5'];
+    var OUTS = ['0死', '1死', '2死'];
+    var lo = 0.07, hi = 2.05;
+    var tb = document.querySelector('#retable tbody');
+    if (tb) {
+      ROWS.forEach(function (r) {
+        var tr = document.createElement('tr');
+        var th = document.createElement('th');
+        th.scope = 'row'; th.textContent = r[0];
+        tr.appendChild(th);
+        for (var i = 1; i <= 3; i++) {
+          var v = r[i];
+          var s = Math.min(4, Math.floor((v - lo) / (hi - lo) * 5));
+          var td = document.createElement('td');
+          td.textContent = v.toFixed(2);
+          td.style.background = 'var(' + STEPS[s] + ')';
+          td.style.color = s >= 3 ? 'var(--r-ink-hi)' : 'var(--r-ink-lo)';
+          td.tabIndex = 0;
+          var txt = r[0] + '・' + OUTS[i - 1] + '<br>回の終わりまでに平均 ' + v.toFixed(2) + ' 点';
+          td.setAttribute('aria-label', r[0] + ' ' + OUTS[i - 1] + ' ' + v.toFixed(2) + '点');
+          (function (td, txt) {
+            td.addEventListener('mouseenter', function (e) { show(e, txt); });
+            td.addEventListener('mousemove', function (e) { show(e, txt); });
+            td.addEventListener('mouseleave', hide);
+            td.addEventListener('focus', function () {
+              var b = td.getBoundingClientRect();
+              show({ clientX: b.left + b.width / 2, clientY: b.top }, txt);
+            });
+            td.addEventListener('blur', hide);
+          })(td, txt);
+          tr.appendChild(td);
+        }
+        tb.appendChild(tr);
+      });
+      var ramp = document.querySelector('.ramp i');
+      if (ramp) STEPS.forEach(function (s) {
+        var b = document.createElement('b');
+        b.style.background = 'var(' + s + ')';
+        ramp.appendChild(b);
+      });
+    }
+
+    // ---- 自分たちの割合（実装の式 share(n) = n / (n + 30*24)）----
+    var svg = document.getElementById('curve');
+    if (!svg) return;
+    var K = 720, XMAX = 3000, W = 640, H = 300, L = 52, R = 18, T = 22, B = 46;
+    var pw = W - L - R, ph = H - T - B;
+    var sx = function (n) { return L + (n / XMAX) * pw; };
+    var sy = function (p) { return T + (1 - p) * ph; };
+    var share = function (n) { return n / (n + K); };
+    var NS = 'http://www.w3.org/2000/svg';
+    function el(t, a) { var e = document.createElementNS(NS, t); for (var k in a) e.setAttribute(k, a[k]); return e; }
+
+    [0, 0.25, 0.5, 0.75, 1].forEach(function (p) {
+      svg.appendChild(el('line', { class: 'gl', x1: L, x2: L + pw, y1: sy(p), y2: sy(p) }));
+      var t = el('text', { x: L - 9, y: sy(p) + 4, 'text-anchor': 'end' });
+      t.textContent = Math.round(p * 100) + '%';
+      svg.appendChild(t);
+    });
+    [0, 720, 1500, 2250, 3000].forEach(function (n) {
+      var t = el('text', { x: sx(n), y: H - B + 20, 'text-anchor': n === 0 ? 'start' : (n === XMAX ? 'end' : 'middle') });
+      t.textContent = n;
+      svg.appendChild(t);
+    });
+    var xl = el('text', { x: L + pw, y: H - 6, 'text-anchor': 'end' });
+    xl.textContent = '記録した打席数';
+    svg.appendChild(xl);
+
+    var d = '';
+    for (var n = 0; n <= XMAX; n += 20) d += (n === 0 ? 'M' : 'L') + sx(n).toFixed(1) + ' ' + sy(share(n)).toFixed(1);
+    svg.appendChild(el('path', { d: d + 'L' + sx(XMAX).toFixed(1) + ' ' + sy(0) + 'L' + sx(0) + ' ' + sy(0) + 'Z',
+      fill: 'var(--teal)', 'fill-opacity': '.12', stroke: 'none' }));
+    svg.appendChild(el('path', { d: d, fill: 'none', stroke: 'var(--teal)', 'stroke-width': '2', 'stroke-linejoin': 'round' }));
+    svg.appendChild(el('line', { class: 'ax', x1: L, x2: L + pw, y1: sy(0), y2: sy(0) }));
+
+    svg.appendChild(el('line', { x1: sx(K), x2: sx(K), y1: sy(0), y2: sy(.5),
+      stroke: 'var(--teal)', 'stroke-width': '1', 'stroke-dasharray': '3 3' }));
+    svg.appendChild(el('circle', { cx: sx(K), cy: sy(.5), r: '5', fill: 'var(--teal)',
+      stroke: 'var(--surface)', 'stroke-width': '2' }));
+    var lab = el('text', { class: 'val', x: sx(K) + 12, y: sy(.5) - 9 });
+    lab.textContent = '720打席で 50%';
+    svg.appendChild(lab);
+    var lab2 = el('text', { x: sx(K) + 12, y: sy(.5) + 8 });
+    lab2.textContent = '（10試合前後）';
+    svg.appendChild(lab2);
+
+    var hl = el('line', { y1: T, y2: T + ph, stroke: 'var(--line-strong)', 'stroke-width': '1', opacity: '0' });
+    var hd = el('circle', { r: '4.5', fill: 'var(--teal)', stroke: 'var(--surface)', 'stroke-width': '2', opacity: '0' });
+    svg.appendChild(hl); svg.appendChild(hd);
+    var hit = el('rect', { x: L, y: T, width: pw, height: ph, fill: 'transparent' });
+    svg.appendChild(hit);
+    hit.addEventListener('mousemove', function (e) {
+      var b = svg.getBoundingClientRect();
+      var n = Math.max(0, Math.min(XMAX, ((e.clientX - b.left) / b.width * W - L) / pw * XMAX));
+      n = Math.round(n / 20) * 20;
+      var p = share(n);
+      hl.setAttribute('x1', sx(n)); hl.setAttribute('x2', sx(n)); hl.setAttribute('opacity', '1');
+      hd.setAttribute('cx', sx(n)); hd.setAttribute('cy', sy(p)); hd.setAttribute('opacity', '1');
+      show(e, n + ' 打席<br>自分たちの割合 ' + (p * 100).toFixed(1) + '%');
+    });
+    hit.addEventListener('mouseleave', function () {
+      hl.setAttribute('opacity', '0'); hd.setAttribute('opacity', '0'); hide();
+    });
+
+    var ct = document.querySelector('#curvetable tbody');
+    [[0, 'はじめ'], [360, '5試合前後'], [720, '10試合前後'], [1500, '20試合前後'], [3000, '40試合前後']].forEach(function (r) {
+      var tr = document.createElement('tr');
+      [r[0], (share(r[0]) * 100).toFixed(1) + '%', r[1]].forEach(function (v) {
+        var td = document.createElement('td');
+        td.textContent = v;
+        tr.appendChild(td);
+      });
+      ct.appendChild(tr);
+    });
+  })();
+</script>
+</body>
+</html>
