@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { useStore, useT } from '../state/store.jsx';
 import { aggregateBatting, aggregatePitching, battingMetrics, pitchingMetrics, fmtAvg, battingSplits, pitchingSplits, avg3, teamHighlights, recentGames, buildStatsSummary, defaultInningBasis } from '../lib/stats.js';
 import { formatIP } from '../lib/model.js';
+import { outingsOf } from '../lib/pitchingRebuild.js';
 import { playLabel } from '../lib/voiceParser.js';
 import SprayChart from './SprayChart.jsx';
 import TrendChart from './TrendChart.jsx';
@@ -36,7 +37,7 @@ export default function PlayerView({ playerId, games, onClose }) {
   // AIコーチの「直近の調子」向け: この選手が出場した直近3試合だけの成績
   const recentSummary = useMemo(() => {
     const playerGames = games.filter(
-      (g) => (g.atBats || []).some((ab) => ab.playerId === playerId && ab.result) || (g.pitchingRecords || []).some((r) => r.playerId === playerId)
+      (g) => (g.atBats || []).some((ab) => ab.playerId === playerId && ab.result) || outingsOf(g).some((r) => r.playerId === playerId)
     );
     const recent = recentGames(playerGames, 3);
     if (recent.length === 0) return '';

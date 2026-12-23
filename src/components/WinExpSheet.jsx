@@ -1,5 +1,6 @@
 import React, { useMemo } from 'react';
 import { useStore, useT } from '../state/store.jsx';
+import { countedGames } from '../lib/model.js';
 import { buildRunExpectancy, stateKey, SHRINK_K } from '../lib/flow.js';
 import { buildRunDists, distOf, buildWinModel, SCORE_PROB, MAX_RUNS, MAX_DIFF } from '../lib/winExp.js';
 import { RUNNER_ROWS } from './ReTableSheet.jsx';
@@ -25,8 +26,7 @@ export default function WinExpSheet({ games, onClose }) {
   const edition = state.settings.edition || '草野球';
 
   const { reOwn, distOwn, dists } = useMemo(() => {
-    const real = (games || Object.values(state.games || {}))
-      .filter((g) => g && !String(g.id).startsWith('demo-'));
+    const real = countedGames(games || Object.values(state.games || {}));
     const { re, ownShare } = buildRunExpectancy(real, edition);
     const d = buildRunDists(real, edition, re);
     return { reOwn: ownShare, distOwn: d.ownShare, dists: d.dists };

@@ -28,7 +28,7 @@ import DefenseConfirmSheet from './DefenseConfirmSheet.jsx';
 import OppPitcherSheet from './OppPitcherSheet.jsx';
 import { OppSubstituteSheet } from './OppOrderCard.jsx';
 import { oppNameOf, oppPositionOf, oppHasName, oppPitcherLabel } from '../lib/oppBox.js';
-import { renderPlayLog } from '../lib/playLogText.js';
+import { renderPlayLog, shownLogs } from '../lib/playLogText.js';
 import GameProgressView from './GameProgressView.jsx';
 import { POSITIONS, OPP_LETTERS, resultCategory, multiOutLabel, positionLabel, attendeesOf, autoLineupFrom, isSimpleGame, gameUntouched } from '../lib/model.js';
 import { playLabel } from '../lib/voiceParser.js';
@@ -840,7 +840,7 @@ export default function ScoreTab() {
         {game && (
           <div className="card">
             <h2>{t('restab.progress')}</h2>
-            {[...game.playLogs].filter((l) => l.kind !== 'run').slice(-10).reverse().map((l) => (
+            {shownLogs(game).slice(-10).reverse().map((l) => (
               <div className="log-line" key={l.id}>
                 <b>{logInning(l)}</b> {renderPlayLog(game, l, { lang, t, nameOf, edition: state.settings.edition })}
               </div>
@@ -1224,7 +1224,7 @@ export default function ScoreTab() {
           <h2 className="grow" style={{ marginBottom: 0 }}>{t('restab.progress')}</h2>
           <span className="pill blue">{t('score.seeAll')}</span>
         </div>
-        {[...game.playLogs].filter((l) => l.kind !== 'run').slice(-3).reverse().map((l) => (
+        {shownLogs(game).slice(-3).reverse().map((l) => (
           <div className="log-line" key={l.id}>
             <b>{logInning(l)}</b> {renderPlayLog(game, l, { lang, t, nameOf, edition: state.settings.edition })}
             <CheerCounts m={cheerByLog?.[l.id]} />

@@ -1,5 +1,6 @@
 import React from 'react';
 import { useStore, useT } from '../state/store.jsx';
+import { countedGames } from '../lib/model.js';
 import { yearsInGames, labelOfYear, resolveYear, scopedGames, DEFAULT_YEAR_START_MONTH } from '../lib/year.js';
 import { tournaments as listTournaments } from '../lib/tournament.js';
 import TournamentSummary from './TournamentSummary.jsx';
@@ -23,7 +24,7 @@ export default function GameScopeToggle({ value, onChange }) {
   const seasons = [...new Set(games.map((g) => g.season).filter(Boolean))];
   const curYear = resolveYear(games, value, startMonth);
   // 2試合以上ある大会(「AABC2026 初戦」「AABC2026 第2戦」…は AABC2026 にまとまる)
-  const tours = listTournaments(games.filter((g) => !String(g.id).startsWith('demo-')));
+  const tours = listTournaments(countedGames(games));
 
   return (
     <>

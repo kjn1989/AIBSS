@@ -118,6 +118,7 @@ const FIELD9 = ['投', '捕', '一', '二', '三', '遊', '左', '中', '右'];
 function BenchDissolveSheet({ game, dh, onClose }) {
   const { state, dispatch } = useStore();
   const t = useT();
+  const lang = useStore().state.settings.lang || 'ja';
   const nameOf = usePlayerName();
   const [pid, setPid] = useState('');
   const [outOrder, setOutOrder] = useState(null);
@@ -163,7 +164,7 @@ function BenchDissolveSheet({ game, dh, onClose }) {
       <div className="dh-out-grid">
         {game.lineup.map((l) => (
           <button key={l.order} className={outOrder === l.order ? 'primary' : ''} onClick={() => chooseOut(l.order)}>
-            {l.order} {nameOf(l.playerId)} <span className="small dim">{l.position === 'DH' ? 'DH' : l.position}</span>
+            {l.order} {nameOf(l.playerId)} <span className="small dim">{positionLabel(l.position, lang)}</span>
           </button>
         ))}
       </div>
@@ -176,10 +177,10 @@ function BenchDissolveSheet({ game, dh, onClose }) {
             </div>
             {rest.map((l) => (
               <div key={l.order} className={`dh-pos-row${pos[l.order] !== l.position ? ' moved' : ''}`}>
-                <span>{l.order} {nameOf(l.playerId)}{l.position !== pos[l.order] && <span className="small dim"> ({l.position}→)</span>}</span>
+                <span>{l.order} {nameOf(l.playerId)}{l.position !== pos[l.order] && <span className="small dim"> ({positionLabel(l.position, lang)}→)</span>}</span>
                 <select value={pos[l.order] || ''} onChange={(e) => setOne(l.order, e.target.value)}>
                   {!pos[l.order] && <option value="">—</option>}
-                  {['捕', '一', '二', '三', '遊', '左', '中', '右', '打'].map((x) => <option key={x} value={x}>{x}</option>)}
+                  {['捕', '一', '二', '三', '遊', '左', '中', '右', '打'].map((x) => <option key={x} value={x}>{positionLabel(x, lang)}</option>)}
                 </select>
               </div>
             ))}

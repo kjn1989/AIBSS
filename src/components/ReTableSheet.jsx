@@ -1,5 +1,6 @@
 import React, { useMemo } from 'react';
 import { useStore, useT } from '../state/store.jsx';
+import { countedGames } from '../lib/model.js';
 import { buildRunExpectancy, reOf, stateKey, SHRINK_K, LEVEL_K, LEVEL_MIN, LEVEL_MAX, KOSHIEN_LEVEL, isKoshienMeasured } from '../lib/flow.js';
 import Sheet from './Sheet.jsx';
 
@@ -27,8 +28,7 @@ export default function ReTableSheet({ games, onClose }) {
   const edition = state.settings.edition || '草野球';
 
   const { re, samples, total, ownShare, level, halfCount, halfRuns, levelShare, rawBase } = useMemo(() => {
-    const real = (games || Object.values(state.games || {}))
-      .filter((g) => g && !String(g.id).startsWith('demo-'));
+    const real = countedGames(games || Object.values(state.games || {}));
     return buildRunExpectancy(real, edition);
   }, [games, state.games, edition]);
 

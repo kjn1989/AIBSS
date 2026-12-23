@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { useStore, usePlayerName, useT } from '../state/store.jsx';
+import { isDemo } from '../lib/model.js';
 import GameTypeToggle from './GameTypeToggle.jsx';
 import { computeHighlights, highlightShareText } from '../lib/highlights.js';
 import { shareHighlightImage } from '../lib/shareImage.js';
@@ -106,6 +107,13 @@ function HighlightCard({ game }) {
   );
 }
 
+// 一覧の日付。今年の試合は「12/20」だけにする(年まで書くと、相手の名前と点数が切れて読めない)
+const shortDate = (d) => {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(d || '');
+  if (!m) return d || '';
+  return `${Number(m[1]) === new Date().getFullYear() ? '' : `${m[1]}/`}${Number(m[2])}/${Number(m[3])}`;
+};
+
 export default function ResultTab() {
   const [oppKey, setOppKey] = useState(null); // 相手選手ページ(打球分布)
   const { state, dispatch } = useStore();
@@ -116,9 +124,10 @@ export default function ResultTab() {
   const [showFlow, setShowFlow] = useState(false);
   const [showNewspaper, setShowNewspaper] = useState(false);
   const [editMeta, setEditMeta] = useState(false);
+  // デモの試合は、本物のうしろに並べる(「デモ」と付く)。
+  // 以前はここに出していなかったので、デモを入れても、流れの線も新聞もスコアシートも見られなかった
   const games = Object.values(state.games)
-    .filter((g) => !g.id.startsWith('demo-'))
-    .sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+    .sort((a, b) => Number(isDemo(a)) - Number(isDemo(b)) || (b.updatedAt || 0) - (a.updatedAt || 0));
   const [gameId, setGameId] = useState(state.currentGameId || games[0]?.id || '');
   const game = state.games[gameId] || games[0];
   const knownSeasons = [...new Set(games.map((g) => g.season).filter(Boolean))];
@@ -141,7 +150,7 @@ export default function ResultTab() {
         <select value={game.id} onChange={(e) => setGameId(e.target.value)}>
           {games.map((g) => (
             <option key={g.id} value={g.id}>
-              {g.date} vs {g.opponent || t('restab.opponentFallback')} ({g.myScore}-{g.oppScore}){g.season ? ` [${g.season}]` : ''}{g.status === 'ongoing' ? t('restab.ongoing') : ''}
+              {shortDate(g.date)} vs {g.opponent || t('restab.opponentFallback')} ({g.myScore}-{g.oppScore}){g.season ? ` [${g.season}]` : ''}{g.status === 'ongoing' ? t('restab.ongoing') : ''}{isDemo(g) ? t('restab.demo') : ''}
             </option>
           ))}
         </select>
@@ -201,8 +210,7 @@ export default function ResultTab() {
                 if (!window.confirm(t('restab.deleteGameConfirm', { date: game.date, opp: game.opponent || t('restab.opponentFallback') }))) return;
                 dispatch({ type: 'DELETE_GAME', id: game.id });
                 setEditMeta(false);
-                const remaining = Object.values(state.games).filter((g) => g.id !== game.id && !g.id.startsWith('demo-'));
-                setGameId(remaining[0]?.id || '');
+                setGameId(games.find((g) => g.id !== game.id)?.id || '');
               }}
             >
               {t('restab.deleteGame')}
@@ -234,7 +242,7 @@ export default function ResultTab() {
       <div className="section-title">{t('restab.report')}</div>
       <HighlightCard game={game} />
       <CheerResult game={game} />
-      <button className="mt12" style={{ width: '100%' }} onClick={() => setShowNewspaper(true)}>
+      <button className="mt12" style={{ width: '100%', marginBottom: 12 }} onClick={() => setShowNewspaper(true)}>
         {t('restab.makeNewspaper')}
       </button>
 

@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useStore, usePlayerName, useT } from '../state/store.jsx';
-import { RESULTS, DIRECTIONS, SO_TYPES, resultCategory, multiOutLabel, outTypeLabel, allowsFoul } from '../lib/model.js';
+import { RESULTS, DIRECTIONS, SO_TYPES, resultCategory, outTypeLabel, allowsFoul } from '../lib/model.js';
 import FieldPad from './FieldPad.jsx';
 import BattedBallPad from './BattedBallPad.jsx';
 import { depthBand, isFoul } from '../lib/battedBall.js';
@@ -14,7 +14,7 @@ import { posFull, buildLineupRows, findPositionIssues, alignmentByInning } from 
 import LiveRulesSheet from './LiveRulesSheet.jsx';
 import { findDuplicateAtBats, canRebuildOrders, findOrderBreaks } from '../lib/battersRebuild.js';
 import { oppNameOf } from '../lib/oppBox.js';
-import { renderPlayLog } from '../lib/playLogText.js';
+import { renderPlayLog, renderMoveLines, multiOutKey, saysDouble, shownLogs } from '../lib/playLogText.js';
 import { interpretCorrection } from '../lib/gemini.js';
 import Sheet from './Sheet.jsx';
 import EditPlaySheet from './EditPlaySheet.jsx';
@@ -54,14 +54,14 @@ function PlayCard({ log, nameOf, numberOf, onEdit, edition, lang, t, oppName, ga
   const number = isDefense ? null : numberOf(p.playerId);
   const category = resultCategory(p.result);
   const label = playLabel(p.result, p.direction, p.outType, p.soType, edition, lang, { hitAngle: p.hitAngle, intentional: p.intentional });
-  const multiOut = multiOutLabel(p.outsOnPlay || 0);
+  const multiOut = saysDouble(p) ? null : multiOutKey(p.outsOnPlay || 0);
 
   return (
     <div className="play-card">
       <div className="pc-head">
         <span className="rank-badge">{p.order ?? ''}</span>
         <span className="pc-name">{name}{number ? ` #${number}` : ''}</span>
-        {multiOut && <span className="pill multiout">⚡{multiOut}</span>}
+        {multiOut && <span className="pill multiout">{t(multiOut)}</span>}
         <span className={`pill pc-pill ${category}`}>{label}</span>
         {p.runs > 0 && (
           <span className="pill amber pc-score">
@@ -77,7 +77,7 @@ function PlayCard({ log, nameOf, numberOf, onEdit, edition, lang, t, oppName, ga
         <CountDots balls={p.balls} strikes={p.strikes} outsBefore={p.outsBefore} />
         <div className="pc-text">
           <div>{renderPlayLog(game, log, { lang, t, nameOf, edition })}</div>
-          {(p.moveLines || []).map((t, i) => <div key={i} className="dim">{t}</div>)}
+          {renderMoveLines(game, log, t).map((line, i) => <div key={i} className="dim">{line}</div>)}
         </div>
       </div>
     </div>
@@ -98,12 +98,12 @@ function SimpleLogLine({ log, count = 1, game, lang, t, nameOf, edition }) {
 
 // 表示用の行リストを作る: プレイカード以外で「同じ文言が連続する」ログ(牽制の連投等)は
 // 1行+回数に集約する。保存データは1件ずつのまま(Undo・記録の正確さに影響しない)。
-function toDisplayRows(logs) {
+function toDisplayRows(logs, textOf) {
   const rows = [];
   for (const log of logs) {
     const isCard = log.kind === 'atbat' || log.kind === 'defense';
     const prev = rows[rows.length - 1];
-    if (!isCard && prev && !prev.isCard && prev.log.text === log.text) {
+    if (!isCard && prev && !prev.isCard && textOf(prev.log) === textOf(log)) {
       prev.count += 1;
     } else {
       rows.push({ isCard, log, count: 1 });
@@ -931,7 +931,7 @@ export function GameProgressContent({ game, editable = false, showLinescore = tr
   const numberOf = (id) => state.players.find((p) => p.id === id)?.number || '';
   const [editLog, setEditLog] = useState(null);
   // 'run'ログは各プレイカード内のmoveLinesに既に含まれるため二重表示を避ける
-  const groups = groupByHalfInning(game.playLogs.filter((l) => l.kind !== 'run' && l.kind !== 'position'));
+  const groups = groupByHalfInning(shownLogs(game));
   const myTeamName = state.settings.teamName || t('restab.teamFallback');
   const oppTeamName = game.opponent || t('restab.opponentFallback');
 
@@ -955,7 +955,7 @@ export function GameProgressContent({ game, editable = false, showLinescore = tr
               <b>{t('score.logInning', { inning: grp.inning, half: t(grp.isTop ? 'half.top' : 'half.bottom') })}</b>
               <span className="dim">{battingTeam}</span>
             </div>
-            {toDisplayRows([...grp.logs].reverse()).map((row) =>
+            {toDisplayRows([...grp.logs].reverse(), (l) => renderPlayLog(game, l, { lang, t, nameOf, edition: state.settings.edition })).map((row) =>
               row.isCard
                 ? (
                   <PlayCard

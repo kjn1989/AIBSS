@@ -5,6 +5,7 @@
 // ============================================================
 import { RESULTS, formatIP, playErrorOf, finePlayOf } from './model.js';
 import { translate } from './i18n.js';
+import { outingsOf } from './pitchingRebuild.js';
 
 // ---- 打者: 足し算カウントスタッツ(タイトル系) ----
 // バットに当たって前に飛んだ打席か。ハードヒット率の分母はここから作る
@@ -228,7 +229,7 @@ export function aggregatePitching(games) {
       s[vsKey].ab += 1;
       if (def.hit) s[vsKey].h += 1;
     }
-    for (const pr of g.pitchingRecords || []) {
+    for (const pr of outingsOf(g)) {
       const s = get(pr.playerId);
       s.games += 1;
       s.outsRecorded += pr.outsRecorded || 0;

@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { useStore, useT } from '../state/store.jsx';
+import { countedGames } from '../lib/model.js';
 import { buildRunExpectancy, formatRate } from '../lib/flow.js';
 import { buildRunDists, buildWinModel } from '../lib/winExp.js';
 import { currentRules } from '../lib/rules.js';
@@ -25,7 +26,7 @@ export default function ScorerCard({ games }) {
   const [open, setOpen] = useState(false);
 
   const rows = useMemo(() => {
-    const real = (games || []).filter((g) => g && !String(g.id).startsWith('demo-'));
+    const real = countedGames(games);
     if (!real.length) return [];
     const edition = state.settings.edition || '草野球';
     const { re } = buildRunExpectancy(real, edition);

@@ -1,5 +1,6 @@
 import React, { useMemo, useRef, useState } from 'react';
 import { useStore, useT, usePlayerName } from '../state/store.jsx';
+import { countedGames } from '../lib/model.js';
 import { buildRunExpectancy, weSeries, flowRuns, judgeFlowTags, movePlays, formatRate, weShape, KOSHIEN_RE, KOSHIEN_SOURCE } from '../lib/flow.js';
 import { buildRunDists, buildWinModel } from '../lib/winExp.js';
 import { buildGapModel } from '../lib/teamGap.js';
@@ -369,7 +370,7 @@ export default function FlowView({ game, onClose }) {
   const nameOf = usePlayerName();
   const oppNameOf = (letter) => oppNameFor(game, letter);
   const { re, total, ownShare } = useMemo(() => {
-    const games = Object.values(state.games || {}).filter((g) => g && !String(g.id).startsWith('demo-'));
+    const games = countedGames(Object.values(state.games || {}));
     return buildRunExpectancy(games.length ? games : [game], edition);
   }, [state.games, game, edition]);
   const usesKoshien = edition === 'ブカツ(中高大)';
@@ -378,7 +379,7 @@ export default function FlowView({ game, onClose }) {
   // 相手との力の差を入れている試合は、その設定どおりの勝率から始まるように
   // 得点の倍率を解いたうえでモデルを作る(互角なら倍率1で、いままでと同じ)
   const { winExp, opening, factor, scorerDists } = useMemo(() => {
-    const games = Object.values(state.games || {}).filter((g) => g && !String(g.id).startsWith('demo-'));
+    const games = countedGames(Object.values(state.games || {}));
     const { dists } = buildRunDists(games.length ? games : [game], edition, re);
     const m = buildGapModel({
       dists,
@@ -449,7 +450,7 @@ export default function FlowView({ game, onClose }) {
   // その記録員のここまでの実績(この試合だけでは読みの当たり外れは分からない)
   const career = useMemo(() => {
     if (!game.scorerId) return null;
-    const games = Object.values(state.games || {}).filter((g) => g && !String(g.id).startsWith('demo-'));
+    const games = countedGames(Object.values(state.games || {}));
     // 通算は試合ごとにモデルを作って数える。先攻/後攻も規定回数も力の差も
     // 試合ごとに違うので、1つのモデルで全試合を数えると、同じ記録員の通算が
     // 「どの試合を開いているか」で変わってしまう。

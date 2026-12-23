@@ -125,10 +125,26 @@ export function resolveStarters(game) {
   return out;
 }
 
+// ---- 代打・代走が、守備についたか ----
+// 打順表の上では、代打・代走も前の人の守備位置を引き継いでいる。守らずに終わった人にまで
+// 位置を書くと「代打 投手」「打投」となり、投げたことになってしまう。
+// 入ってから抜ける(または試合が終わる)までに、自チームの守備の回があったかで決める。
+// 表裏の残っていない古い記録では分からないので、いままでどおり位置を出す。
+const PLAY_KINDS = new Set(['atbat', 'defense', 'sb', 'runner', 'run', 'skip', 'scoreOnly']);
+const halfNo = (x) => (typeof x?.isTop === 'boolean' && Number(x.inning) ? (Number(x.inning) - 1) * 2 + (x.isTop ? 0 : 1) : null);
+function tookField(game, entry, next) {
+  const logs = game.playLogs || [];
+  const from = halfNo(logs[entry.at]);
+  if (from === null || logs[entry.at].isTop === !!game.isHome) return true; // 守っている回に入った
+  const played = (l) => PLAY_KINDS.has(l.kind) && halfNo(l) > from;
+  if (next) return halfNo(logs[next.at]) === null || halfNo(logs[next.at]) > from + 1 || logs.slice(entry.at, next.at).some(played);
+  return logs.slice(entry.at).some(played) || (game.status !== 'finished' && halfNo(game) > from);
+}
+
 // 打順スロットごとに登場順の選手行を作る。
 // 戻り値: [{ order, players: [{ playerId, notation, isStarter }] }]
 export function buildLineupRows(game, lang = 'ja') {
-  const byOrder = new Map(); // order -> [{ playerId, marks:[] }]
+  const byOrder = new Map(); // order -> [{ playerId, marks:[], at: 交代のログの位置 }]
   const ensure = (order) => {
     if (!byOrder.has(order)) byOrder.set(order, []);
     return byOrder.get(order);
@@ -139,13 +155,13 @@ export function buildLineupRows(game, lang = 'ja') {
     ensure(s.order).push({ playerId: s.playerId, marks: [{ kind: 'start', position: s.position }], inning: null });
   }
 
-  for (const log of game.playLogs || []) {
+  for (const [at, log] of (game.playLogs || []).entries()) {
     if (log.kind === 'sub') {
       const p = log.payload || {};
       if (p.in == null) continue;
       const chain = ensure(p.order);
       if (chain[chain.length - 1]?.playerId === p.in) continue; // 同一選手の二重追加を防ぐ(保険)
-      chain.push({ playerId: p.in, marks: [{ kind: p.kind || 'def', position: p.position || null }], inning: log.inning || null });
+      chain.push({ playerId: p.in, marks: [{ kind: p.kind || 'def', position: p.position || null }], inning: log.inning || null, at });
     } else if (log.kind === 'position') {
       const p = log.payload || {};
       const chain = byOrder.get(p.order);
@@ -154,13 +170,22 @@ export function buildLineupRows(game, lang = 'ja') {
     }
   }
 
+  // 守らずに終わった代打・代走は、位置を持たない(守備位置を動かした記録があれば、守っている)
+  for (const chain of byOrder.values()) {
+    chain.forEach((e, i) => {
+      if (!['ph', 'pr'].includes(e.marks[0].kind) || e.marks.length > 1 || tookField(game, e, chain[i + 1])) return;
+      e.marks = [{ ...e.marks[0], position: null }];
+      e.benchOnly = true;
+    });
+  }
+
   // 最終出場者の守備位置は現lineupを正とする。位置ログが残っていない守備位置変更
   // (交代の記録経由で lineup だけ変わった場合など)も表記の連結に反映する。
   // 例: 5回に代打で入って左翼→6回から一塁 なら「打左一」。
   for (const [order, chain] of byOrder) {
     const cur = (game.lineup || []).find((l) => l.order === order);
     const last = chain[chain.length - 1];
-    if (!cur || !last || last.playerId !== cur.playerId || !cur.position) continue;
+    if (!cur || !last || last.benchOnly || last.playerId !== cur.playerId || !cur.position) continue;
     const shown = [...last.marks].reverse().map((m) => m.position).find((p) => posChar(p)) || null;
     if (shown !== cur.position) last.marks.push({ kind: 'move', position: cur.position });
   }

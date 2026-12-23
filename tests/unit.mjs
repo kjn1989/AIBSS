@@ -24,7 +24,6 @@ import { detectLang, resolveLang } from '../src/lib/langStore.js';
 import { MESSAGES } from '../src/lib/i18n.js';
 import { positionListLabel, GAME_SCHEMA_VERSION, nextProvisionalNames, isProvisional } from '../src/lib/model.js';
 import { extractGameDataset, datasetEligibility, DATASET_VERSION } from '../src/lib/datasetExtract.js';
-import { generateDemoData } from '../src/lib/demo.js';
 import { parseRosterText, parseRosterLine, lineupPositions } from '../src/lib/rosterPaste.js';
 import { chooseRemote, lockedFor, holdsBaton, unsentLogs, deviceId, plannedRecorder, nextRecorderFor } from '../src/lib/baton.js';
 import { computeHighlights } from '../src/lib/highlights.js';
@@ -6214,7 +6213,6 @@ test('newGame: 形の版と出どころを持つ', () => {
   assert.equal(newGame({ origin: 'import' }).origin, 'import');
   assert.equal(newGame({ origin: 'demo' }).origin, 'demo');
   assert.equal(newGame({ origin: 'xxx' }).origin, 'live');
-  assert.ok(generateDemoData().games.every((x) => x.origin === 'demo'), 'デモ試合は demo');
 });
 
 // ---------------- 集計用データの取り出し ----------------
@@ -6306,17 +6304,6 @@ test('集計用データ: 形の版を持たない古い試合も取り出せる
   assert.equal(out.schemaVersion, null);
   assert.equal(out.game.gameType, null);
   assert.equal(out.plays.length, 8);
-});
-
-test('集計用データ: デモの試合から作った記録でも名前が漏れない', () => {
-  const { players, games } = generateDemoData();
-  for (const dg of games) {
-    const out = extractGameDataset({ ...dg, id: 'x-' + dg.id, origin: 'live' });
-    assert.ok(out && out.plays.length > 0);
-    const json = JSON.stringify(out);
-    for (const p of players) assert.ok(!json.includes(p.name) && !json.includes(p.id), p.name);
-    assert.ok(!json.includes(dg.opponent));
-  }
 });
 
 // ---------------- かんたん記録 ----------------

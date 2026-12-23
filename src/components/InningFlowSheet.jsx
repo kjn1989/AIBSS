@@ -41,7 +41,7 @@ export default function InningFlowSheet({ game, inning, onClose, onEditLog }) {
     const p = l.payload || {};
     if (l.kind === 'defense') return `${p.order ? `${p.order}${t('gp.nlOrderSuffix')} ` : ''}${oppNameOf(game, p.letter)}`;
     if (l.kind === 'atbat') return `${p.order ? `${p.order}${t('gp.nlOrderSuffix')} ` : ''}${nameOf(p.playerId)}`;
-    return l.text;
+    return renderPlayLog(game, l, { lang, t, nameOf, edition: state.settings.edition });
   };
   const resOf = (l) => {
     if (!isPa(l)) return '';

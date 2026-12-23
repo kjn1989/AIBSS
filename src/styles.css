@@ -183,7 +183,7 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--a
 }
 
 /* ---- タイトルランキングカード(ホーム) ---- */
-.title-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.title-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
 .title-card {
   background: linear-gradient(145deg, var(--bg-2), var(--bg-3));
   border: 1px solid var(--border);
@@ -206,6 +206,7 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--a
   border: 1px solid var(--border);
   border-radius: var(--radius);
   padding: 16px;
+  margin-bottom: 12px;
 }
 .hl-score { text-align: center; margin-bottom: 10px; }
 .hl-score .hl-vs { font-size: 12px; color: var(--text-dim); }
@@ -238,6 +239,7 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--a
   text-align: left; color: var(--text-dim); font-size: 11px; font-weight: 600;
   padding: 6px 8px; border-bottom: 1px solid var(--border);
 }
+.rank-table th.num { text-align: right; }
 .rank-table td { padding: 9px 8px; border-bottom: 1px solid rgba(48, 54, 61, 0.5); }
 .rank-table td.num { text-align: right; font-variant-numeric: tabular-nums; font-weight: 700; }
 .rank-table tr:first-child td { color: var(--gold); }

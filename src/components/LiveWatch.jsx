@@ -7,7 +7,7 @@ import CurrentBatter from './CurrentBatter.jsx';
 import FlowLine, { FlowNow, useGameFlow } from './LiveFlow.jsx';
 import { useViewerCheer, CheerBar, CheerOverlay, CheerCounts, CheerTop, CheerPlayers, ViewerCount, playersFromLogs } from './Cheer.jsx';
 import ScoreSheetView from './ScoreSheetView.jsx';
-import { renderPlayLog } from '../lib/playLogText.js';
+import { renderPlayLog, shownLogs } from '../lib/playLogText.js';
 import { webBaseUrl } from '../lib/webOrigin.js';
 
 // ログイン不要のライブ観戦ページ(?live=<トークン>)。読み取り専用。
@@ -114,7 +114,7 @@ export default function LiveWatch({ token }) {
           <button className="live-sheet-btn" onClick={() => setSheetOpen(true)}>{t('live.scoresheet')}</button>
           <div className="card">
             <h2>{t('watch.playLog')}</h2>
-            {[...game.playLogs].filter((l) => l.kind !== 'run').slice(-15).reverse().map((l) => (
+            {shownLogs(game).slice(-15).reverse().map((l) => (
               <div className="log-line" key={l.id}>
                 <b>{t('score.logInning', { inning: l.inning, half: t(l.isTop ? 'half.top' : 'half.bottom') })}</b>{' '}
                 {renderPlayLog(game, l, { lang, t, nameOf, edition: state.settings.edition })}

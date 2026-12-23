@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useStore, usePlayerName, isMyTeamBatting, useT } from '../state/store.jsx';
 import { formatIP } from '../lib/model.js';
+import { outingsOf } from '../lib/pitchingRebuild.js';
 
 // 1登板レコードの編集カード
 function RecordCard({ game, pr }) {
@@ -110,7 +111,7 @@ export function PitchingGameManagement({ game, manage = true }) {
   const nameOf = usePlayerName();
   const [nextPitcher, setNextPitcher] = useState('');
 
-  const records = [...game.pitchingRecords].sort((a, b) => a.appearanceOrder - b.appearanceOrder);
+  const records = outingsOf(game);
 
   // 交代の記録から投手成績を作り直す。完了した守備イニングは3アウトとして照合するので、
   // 記録漏れによる投球回のズレ(例: 3イニング投げ切ったのに2.2回)が自動で埋まる。
