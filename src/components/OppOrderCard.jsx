@@ -204,6 +204,7 @@ export function OppSubstituteSheet({ game, slot, onClose, onAlign, initialKind =
       letter,
       name: newName || undefined,
       asRunner: kind === 'pr',
+      kind,
       label: t('score.oppSubLog', { kind: kindName, letter, order: slot.order, outLetter: slot.letter }),
       say: [t('opp.subSaid', { order: slot.order, out: who, in: inName, kind: kindName })],
     });

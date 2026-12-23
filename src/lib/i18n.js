@@ -225,6 +225,9 @@ export const MESSAGES = {
     // ---- プレイログの文(表示時に payload から組み立てる。保存された text は内部キーなので触らない) ----
     'log.err': '+{pos}失', 'log.fine': '✦{pos}好守',
     'log.dp': '⚡ダブルプレー', 'log.tp': '⚡トリプルプレー',
+    'log.base1': '一塁', 'log.base2': '二塁', 'log.base3': '三塁', 'log.base4': '本塁', 'log.mvRunner': '走者',
+    'log.sbTo': '{who} 盗塁（{base}）', 'log.sbDblTo': '{who} 重盗（{base}）', 'log.evWho': '{who} {what}', 'log.evTo': '{what}（{who} {base}へ）', 'log.evRun': '{what}（{who} 生還）',
+    'log.mvOut': '{base}走者 {who}、アウト', 'log.mvRun': '{base}走者 {who}、得点', 'log.mvTo': '{base}走者 {who}、{to}へ進塁',
     'log.runsFor': '({n}点)', 'log.runsAgainst': '({n}失点)',
     'log.dropped3': '振り逃げ',
     'log.sb': '盗塁', 'log.sbDouble': '盗塁(重盗)',
@@ -311,7 +314,8 @@ export const MESSAGES = {
     'opp.pitchNamePh': '名前(分かれば。空なら「{who}」)', 'opp.pitchNext': '{who} に交代',
     'opp.pitchNextHint': '控えの投手が出てきたときはこれだけ。名前はあとからでも入れられます。',
     'opp.pitchFromLineup': '打順の選手がマウンドに回ったとき', 'opp.orderN': '{n}番',
-    'opp.pitchPast': 'これまでの投手: {list}', 'opp.pitchUnit': '球', 'opp.pitchLog': '相手投手交代: {who}',
+    'opp.pitchPast': 'これまでの投手: {list}', 'opp.pitchUnit': '球', 'opp.pitchLog': '相手投手交代: {who}', 'opp.startLog': '相手の先発: {who}',
+    'opp.startTitle': '相手の先発投手', 'opp.startSet': '{who} を先発にする', 'opp.startFromLineup': '打順に入っている投手のとき',
     'score.pickPitcherBtn': '投手を選ぶ',
 
 
@@ -749,7 +753,7 @@ export const MESSAGES = {
     'restab.copyPrompt': 'コピーしてSNS等に貼り付けてください:',
     'restab.noGames': 'まだ試合データがありません。「スコア入力」タブから試合を始めましょう。',
     'restab.selectGame': '試合を選択',
-    'restab.ongoing': ' 進行中',
+    'restab.ongoing': ' 進行中', 'restab.demo': '（デモ）',
     'restab.seasonUnset': 'シーズン/大会 未設定',
     'restab.editMeta': '試合情報を編集',
     'restab.date': '日付',
@@ -1003,8 +1007,8 @@ export const MESSAGES = {
     'home.record': 'これまでの成績',
     'home.w': '勝', 'home.l': '敗', 'home.d': '分',
     'home.recent': '最近の試合',
-    'home.navStats': '📊 成績・ランキング',
-    'home.navResults': '🏟️ 試合結果・レポート',
+    'home.navStats': '📊 成績を見る',
+    'home.navResults': '🏟️ 試合結果を見る',
 
     // 設定タブ
     'set.teamTitle': 'チーム設定',
@@ -2438,6 +2442,9 @@ export const MESSAGES = {
     // ---- play-by-play log lines (rebuilt from the payload at display time) ----
     'log.err': '+E ({pos})', 'log.fine': '✦ fine play ({pos})',
     'log.dp': '⚡ double play', 'log.tp': '⚡ triple play',
+    'log.base1': '1st', 'log.base2': '2nd', 'log.base3': '3rd', 'log.base4': 'home', 'log.mvRunner': 'Runner',
+    'log.sbTo': '{who} steals {base}', 'log.sbDblTo': '{who} steals {base} (double steal)', 'log.evWho': '{what}: {who}', 'log.evTo': '{what} ({who} to {base})', 'log.evRun': '{what} ({who} scores)',
+    'log.mvOut': '{who} out (from {base})', 'log.mvRun': '{who} scores from {base}', 'log.mvTo': '{who}: {base} to {to}',
     'log.runsFor': '(+{n})', 'log.runsAgainst': '(−{n})',
     'log.dropped3': 'reached on dropped 3rd strike',
     'log.sb': 'Stolen base', 'log.sbDouble': 'Stolen base (double steal)',
@@ -2524,7 +2531,8 @@ export const MESSAGES = {
     'opp.pitchNamePh': 'Name (if known; otherwise “{who}”)', 'opp.pitchNext': 'Change to {who}',
     'opp.pitchNextHint': 'For a reliever from the bullpen, this is all you need. You can add the name later.',
     'opp.pitchFromLineup': 'A player in their batting order moved to the mound', 'opp.orderN': '#{n}',
-    'opp.pitchPast': 'Earlier pitchers: {list}', 'opp.pitchUnit': ' p', 'opp.pitchLog': 'Opponent pitching change: {who}',
+    'opp.pitchPast': 'Earlier pitchers: {list}', 'opp.pitchUnit': ' p', 'opp.pitchLog': 'Opponent pitching change: {who}', 'opp.startLog': 'Opponent starter: {who}',
+    'opp.startTitle': 'Opponent starter', 'opp.startSet': 'Start {who}', 'opp.startFromLineup': 'If the pitcher is in their batting order',
     'score.pickPitcherBtn': 'Choose pitcher',
 
 
@@ -2948,7 +2956,7 @@ export const MESSAGES = {
     'restab.copyPrompt': 'Copy and paste into social media, etc.:',
     'restab.noGames': 'No game data yet. Start a game from the “Score” tab.',
     'restab.selectGame': 'Select a game',
-    'restab.ongoing': ' ongoing',
+    'restab.ongoing': ' ongoing', 'restab.demo': ' (demo)',
     'restab.seasonUnset': 'Season / tournament not set',
     'restab.editMeta': 'Edit game info',
     'restab.date': 'Date',
@@ -3183,8 +3191,8 @@ export const MESSAGES = {
     'home.record': 'Record So Far',
     'home.w': 'W', 'home.l': 'L', 'home.d': 'D',
     'home.recent': 'Recent Games',
-    'home.navStats': '📊 Stats & Rankings',
-    'home.navResults': '🏟️ Results & Reports',
+    'home.navStats': '📊 See stats',
+    'home.navResults': '🏟️ See results',
     'set.teamTitle': 'Team Settings',
     'set.teamName': 'Team Name',
     'set.edition': 'Edition',

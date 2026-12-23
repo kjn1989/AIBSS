@@ -464,3 +464,24 @@ export function sayLines(d, { t, nameOf, runners = {}, pre = false }) {
   }
   return lines;
 }
+
+// 確定(LINEUP_CHANGES)に渡す、文まで添えた形。試合経過のログ・交代のあとの読み上げ・球審に見せる文。
+//   nameOf: 選手の名前 / numberOf: 背番号(交代の届け出は背番号で行うため、球審に見せる文に入れる)
+//   from:   いままでマウンドにいた投手(lib/pitchingRebuild.js の lastOnMound)
+export function commitOf(d, { t, nameOf, numberOf = () => '', runners = {}, pre = false, from = d.base.pitcherId }) {
+  const a = actionOf(d);
+  const outOf = (order) => nameOf(baseOf(d, order).playerId);
+  const next = nameOf(pitcherOf(d));
+  return {
+    ...a,
+    subs: a.subs.map((x) => ({ ...x, label: t('order.sub.log', { kind: t(`order.sub.${x.kind}`), inName: nameOf(x.playerId), order: x.order, outName: outOf(x.order) }) })),
+    adds: a.adds.map((x) => ({ ...x, label: t('sb.joinLog', { order: x.order, name: nameOf(x.playerId) }) })),
+    leaveLabels: Object.fromEntries([
+      ...a.leaves.map((o) => [o, t('sb.leaveLog', { order: o, name: outOf(o) })]),
+      ...a.returns.map((o) => [o, t('sb.backLog', { order: o, name: outOf(o) })]),
+    ]),
+    pitcherLabel: from ? t('pt.relievedLog', { name: next, prev: nameOf(from) }) : t('pt.starterLog', { name: next }),
+    say: sayLines(d, { t, nameOf, runners, pre }),
+    sayFull: sayLines(d, { t, nameOf: (id) => { const no = numberOf(id); return no ? t('say.withNo', { name: nameOf(id), no }) : nameOf(id); }, runners, pre }),
+  };
+}

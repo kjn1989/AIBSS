@@ -211,6 +211,16 @@ export function positionListLabel(list, lang) {
   return (list || []).map((p) => positionLabel(p, lang)).join(lang === 'en' ? ' / ' : '・');
 }
 
+// ---- デモの試合・選手 ----
+export const isDemo = (x) => String(x?.id || '').startsWith('demo-');
+// 集計の材料にする試合。デモは本物と混ぜない。
+// 本物が1つも無いとき(入れたばかりの人が、デモで試しているとき)だけ、デモを材料にする
+export function countedGames(games) {
+  const all = (games || []).filter(Boolean);
+  const real = all.filter((g) => !isDemo(g));
+  return real.length ? real : all;
+}
+
 // ---- 相手チームの選手記号(実名は入力せず A〜Z の26人で管理) ----
 // 打順9人+交代・継投(投手は10番手くらいまで)で足りるよう26文字。以前は A〜T の20人だった
 export const OPP_LETTERS = Array.from({ length: 26 }, (_, i) => String.fromCharCode(65 + i));

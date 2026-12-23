@@ -4,7 +4,7 @@
 //  - 代打を出した攻撃のあと、交代ボードが自動で開き、守備を組み直せる(アプリを開き直しても出る)
 //  - 守備中の継投も「投手 → 入る選手 → 決定」の3回。野手との入れ替えも同じ操作
 //  - DHなしの継投は打順と連動する(新しい投手が前の投手の打順に入る/野手と入れ替え)
-//  - 相手の投手交代は「2番手」のボタン1つ。記号(A〜T)は出ない
+//  - 相手の投手は、試合の前なら「先発」を入れる画面、始まったら「2番手」のボタン1つ。記号(A〜T)は出ない
 //  - まとめた交代は1回の取り消しで戻る
 import { chromium } from 'playwright-core';
 import { spawn } from 'node:child_process';
@@ -59,9 +59,9 @@ try {
   ok('相手投手は「先発」と出る(記号のAではない)', (await oppBtn.innerText()).includes('先発'), await oppBtn.innerText());
   await oppBtn.click(); await W(400);
   const os = p.locator('.sheet').last();
-  ok('相手の投手交代は「2番手 に交代」のボタン1つ', await os.locator('.big-btn:has-text("2番手 に交代")').count() === 1, await os.innerText());
-  await os.locator('.big-btn').click(); await W(400);
-  ok('交代すると「2番手」になる', (await p.locator('.sit-pitcher .opp-pitch-btn').first().innerText()).includes('2番手'));
+  ok('まだ1球も記録していないうちは、交代ではなく「相手の先発投手」を入れる画面', (await os.innerText()).includes('相手の先発投手') && !(await os.innerText()).includes('2番手'), await os.innerText());
+  await os.locator('input').fill('岡本'); await os.locator('.big-btn:has-text("岡本 を先発にする")').click(); await W(400);
+  ok('入れた名前が先発として出る(2番手にならない)', (await oppBtn.innerText()).includes('岡本'), await oppBtn.innerText());
   // (かんたんモードはスコアボードに球数の段を出さないので、ここでは見ない)
 
   // ---- 1番三振 → 2番に代打(3回押すだけ) → 2人三振でチェンジ ----
@@ -70,6 +70,10 @@ try {
   const plate = (n) => sb.locator(`.sb-plate[data-order="${n}"]`);
   const seat = (name) => sb.locator(`.sb-seat:has-text("${name}")`);
   await so(1);
+  await oppBtn.click(); await W(400);
+  ok('相手の投手交代は「2番手 に交代」のボタン1つ', await os.locator('.big-btn:has-text("2番手 に交代")').count() === 1, await os.innerText());
+  await os.locator('.big-btn').click(); await W(400);
+  ok('交代すると「2番手」になる', (await p.locator('.sit-pitcher .opp-pitch-btn').first().innerText()).includes('2番手'));
   await p.click('.sit-changebtn'); await W(400); // 1回目
   ok('交代ボードが、打席の井上を選んだ状態で開く', (await plate(2).getAttribute('class')).includes(' sel'), await plate(2).getAttribute('class'));
   await seat('代打男').click(); await W(500); // 2回目

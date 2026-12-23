@@ -36,6 +36,41 @@ const halfKey = (inning, isTop) => `${Number(inning || 0)}${isTop ? 'T' : 'B'}`;
 // 自軍が守備につくハーフか(先攻=表に攻撃・裏に守備 / 後攻=その逆)
 const isFieldingHalf = (game, isTop) => !!isTop === !!game.isHome;
 
+// 登板した投手の記録(登板順)。
+//
+// 投手の打順に代打・代走を出すと、その人が書類の上では「投手」になり、空の記録ができる。
+// そのまま試合が終わったり、守りにつくときに別の人が投げたりすれば、マウンドには立っていない。
+// 攻撃中に入っただけで一人にも投げていない人は、登板に数えない(草野球の最終回でよくある形)。
+// 保存してある記録は変えず、読むときに外す。前に記録した試合にもそのまま効く
+const isBlank = (r) => !['outsRecorded', 'abFaced', 'pitches', 'runs', 'hitsAllowed', 'walks', 'hitByPitch', 'strikeouts', 'win', 'save', 'hold'].some((k) => r[k]);
+export function outingsOf(game) {
+  const recs = [...(game?.pitchingRecords || [])].sort((a, b) => a.appearanceOrder - b.appearanceOrder);
+  if (!recs.some(isBlank)) return recs;
+  const changes = (game.playLogs || []).filter((l) => isPitcherChangeLog(l) && l.payload?.in);
+  const onMoundNow = game.status === 'ongoing' && isFieldingHalf(game, game.isTop) ? game.currentPitcherId : null;
+  return recs.filter((r) => {
+    if (!isBlank(r) || r.playerId === onMoundNow) return true;
+    const mine = changes.filter((l) => l.payload.in === r.playerId);
+    // 交代の記録が無い(先発など)か、守っている間に入ったのなら、空でも登板
+    return !mine.length || mine.some((l) => !l.payload.out || isFieldingHalf(game, l.isTop));
+  });
+}
+
+// 書類の上だけの投手(上で外した人)。この人たちの「継投」は、試合経過にも出さない
+export function ghostPitchers(game) {
+  const recs = game?.pitchingRecords || [];
+  if (!recs.some(isBlank)) return new Set();
+  const real = new Set(outingsOf(game).map((r) => r.playerId));
+  return new Set(recs.map((r) => r.playerId).filter((id) => !real.has(id)));
+}
+// いままでマウンドにいた投手。投手の所に代打が出ているあいだも、代打の人ではなく、投げていた人を返す
+export function lastOnMound(game) {
+  const cur = game?.currentPitcherId || null;
+  if (!cur || !ghostPitchers(game).has(cur)) return cur;
+  const real = outingsOf(game);
+  return real[real.length - 1]?.playerId || cur;
+}
+
 // 先発投手を決める: スタメンの「投」→ 最初の交代のout → 最小appearanceOrderの登板記録
 export function resolveStartPitcher(game) {
   const fromLineup = (game.startingLineup || []).find((l) => l.position === '投')?.playerId;

@@ -1,14 +1,17 @@
 import React from 'react';
 import { posGroup, GROUP_COLOR, MINI_SPOTS, fitOf, FIT_MARK } from '../lib/posFit.js';
+import { positionLabel } from '../lib/model.js';
+import { useStore } from '../state/store.jsx';
 
 // 選手の横に置く小さな守備位置アイコン。本来のポジションだけが球場の色で光り、
 // サブで守れる位置は輪で出る。「この人はどこの人か」が文字を読まなくても分かる
 export function MiniField({ player, size = 22, title }) {
+  const lang = useStore().state.settings.lang || 'ja';
   const main = player?.position;
   const subs = player?.subPositions || [];
   if (!main && !subs.length) return <span className="mini-field none" style={{ width: size, height: size }} aria-hidden />;
   return (
-    <svg className="mini-field" width={size} height={size} viewBox="0 0 40 40" role="img" aria-label={title || main || ''}>
+    <svg className="mini-field" width={size} height={size} viewBox="0 0 40 40" role="img" aria-label={title || positionLabel(main, lang) || ''}>
       <path d="M2 14 Q20 -6 38 14 L20 38 Z" className="mf-grass" />
       <path d="M20 36 L29 25 L20 15 L11 25 Z" className="mf-dirt" />
       {Object.entries(MINI_SPOTS).map(([pos, [x, y]]) => {
@@ -30,5 +33,6 @@ export function FitMark({ player, pos }) {
 
 // 守備位置の札(球場の色)
 export function PosChip({ pos, label, className = '' }) {
-  return <span className={`pos-g pg-${posGroup(pos)} ${className}`}>{label ?? pos}</span>;
+  const lang = useStore().state.settings.lang || 'ja';
+  return <span className={`pos-g pg-${posGroup(pos)} ${className}`}>{label ?? positionLabel(pos, lang)}</span>;
 }

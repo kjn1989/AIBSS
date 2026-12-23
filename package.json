@@ -8,7 +8,7 @@
     "build": "vite build",
     "preview": "vite preview",
     "test": "npm run test:unit && npm run test:e2e",
-    "test:unit": "node --test tests/unit.mjs tests/substitution.mjs && node scripts/check-i18n.mjs",
+    "test:unit": "node --test tests/unit.mjs tests/substitution.mjs tests/demo.mjs && node scripts/check-i18n.mjs",
     "test:e2e": "npm run build && node scripts/run-e2e.mjs",
     "cap:sync": "npm run build && npx cap sync",
     "cap:open:ios": "npm run cap:sync && npx cap open ios",

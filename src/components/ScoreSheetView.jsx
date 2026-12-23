@@ -1,8 +1,10 @@
 import React, { useState } from 'react';
 import { useStore, usePlayerName, useT } from '../state/store.jsx';
-import { RESULTS, formatIP, resultCategory, multiOutLabel } from '../lib/model.js';
+import { RESULTS, formatIP, resultCategory } from '../lib/model.js';
+import { multiOutKey } from '../lib/playLogText.js';
 import { shortLabel } from '../lib/notation.js';
 import { computeBoxScore } from '../lib/boxscore.js';
+import { outingsOf } from '../lib/pitchingRebuild.js';
 import { buildLineupRows, assignAtBatsByPlayer } from '../lib/lineupBox.js';
 import { buildOppLineupRows, oppBattingByLetter, oppPitcherLetters, oppPitchingStats, oppNameOf } from '../lib/oppBox.js';
 import FullscreenView from './FullscreenView.jsx';
@@ -70,7 +72,7 @@ export default function ScoreSheetView({ game, onClose, readOnly = false }) {
         (byInning[inn] = byInning[inn] || []).push({
           txt: shortLabel(ab, edition, lang, t),
           cat: resultCategory(ab.result),
-          multi: multiOutLabel(ab.outsOnPlay || 0),
+          multi: multiOutKey(ab.outsOnPlay || 0) && t(multiOutKey(ab.outsOnPlay || 0)).replace('⚡', '').trim(),
           abId: ab.id, // 押されたマスから打席ログを一意に引くための手掛かり
         });
       }
@@ -144,7 +146,7 @@ export default function ScoreSheetView({ game, onClose, readOnly = false }) {
     <span key={key} className={`ss-cell ${c.cat}`}>{c.txt}{c.multi ? <b className="ss-mp" title={c.multi}>⚡</b> : ''}</span>
   ));
 
-  const records = [...game.pitchingRecords].sort((a, b) => a.appearanceOrder - b.appearanceOrder);
+  const records = outingsOf(game);
 
   // ---- 相手チーム: 記号(A〜Z)で記録された打席を、同じ打順マトリクスに組む ----
   // 相手の打席は 'defense' ログに全部残っているので、自軍と同じ形で並べられる。
@@ -159,7 +161,7 @@ export default function ScoreSheetView({ game, onClose, readOnly = false }) {
     (m[inn] = m[inn] || []).push({
       txt: shortLabel(p, edition, lang, t),
       cat: resultCategory(p.result),
-      multi: multiOutLabel(p.outsOnPlay || 0),
+      multi: multiOutKey(p.outsOnPlay || 0) && t(multiOutKey(p.outsOnPlay || 0)).replace('⚡', '').trim(),
       logId: l.id,
     });
     oppCells.set(p.letter, m);

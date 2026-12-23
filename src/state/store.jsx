@@ -771,7 +771,8 @@ function reduce(state, action) {
 
     // ===== デモデータ =====
     case 'LOAD_DEMO': {
-      const { players, games } = generateDemoData(state.settings.lang || 'ja');
+      // 本物の記録の処理(この reducer)で、台本の試合を記録する(lib/demo.js)
+      const { players, games } = generateDemoData(reducer, { ...initialState, settings: state.settings });
       const gameMap = { ...state.games };
       for (const g of games) gameMap[g.id] = g;
       const existingIds = new Set(state.players.map((p) => p.id));
@@ -1463,7 +1464,7 @@ function reduce(state, action) {
       }
       g.playLogs.push(newPlayLog({
         gameId: g.id, inning: g.inning, isTop: g.isTop, kind: 'oppsub',
-        text: action.label || '相手選手交代', payload: { order: action.order, in: action.letter, out: outgoing },
+        text: action.label || '相手選手交代', payload: { order: action.order, in: action.letter, out: outgoing, kind: action.kind || (action.asRunner ? 'pr' : null) },
       }));
       g.updatedAt = Date.now();
       const lastSub = action.say?.length ? { gameId: g.id, by: action.type, lines: action.say, at: Date.now() } : state.lastSub || null;
@@ -1535,11 +1536,15 @@ function reduce(state, action) {
       // 記録になり、試合経過も取り消し履歴も汚れる。
       // 初回の登録(まだ oppUsedLetters に無い)は素通しする
       if (prev === action.letter && (g.oppUsedLetters || []).includes(action.letter)) return state;
+      // 1球も記録していないうちは、先発を選んでいるところ。選び直しても「交代」の行を増やさない
+      const first = gameUntouched(g);
+      if (first) g.playLogs = g.playLogs.filter((l) => l.kind !== 'opppitcher');
       g.oppPitcherLetter = action.letter;
       if (!g.oppUsedLetters.includes(action.letter)) g.oppUsedLetters.push(action.letter);
       g.playLogs.push(newPlayLog({
         gameId: g.id, inning: g.inning, isTop: g.isTop, kind: 'opppitcher',
-        text: action.label || '相手投手交代', payload: { in: action.letter, out: prev },
+        text: action.label || (first ? '相手の先発' : '相手投手交代'),
+        payload: { in: action.letter, out: first ? null : prev, ...(first ? { first: true } : {}) },
       }));
       g.updatedAt = Date.now();
       return { ...state, games: { ...state.games, [g.id]: g }, history: pushHistory(state, action) };

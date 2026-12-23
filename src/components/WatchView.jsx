@@ -3,7 +3,7 @@ import { useStore, useT, usePlayerName } from '../state/store.jsx';
 import { connectCloud } from '../lib/cloud.js';
 import Scoreboard from './Scoreboard.jsx';
 import Diamond from './Diamond.jsx';
-import { renderPlayLog } from '../lib/playLogText.js';
+import { renderPlayLog, shownLogs } from '../lib/playLogText.js';
 import { webBaseUrl } from '../lib/webOrigin.js';
 
 // URLの ?watch=1&team=<チームコード>&cfg=<base64のfirebaseConfig> を読み取って
@@ -107,7 +107,7 @@ export default function WatchView() {
       <Diamond game={game} onBaseTap={() => {}} />
       <div className="card">
         <h2>{t('watch.playLog')}</h2>
-        {[...game.playLogs].slice(-15).reverse().map((l) => (
+        {shownLogs(game).slice(-15).reverse().map((l) => (
           <div className="log-line" key={l.id}>
             <b>{t('score.logInning', { inning: l.inning, half: t(l.isTop ? 'half.top' : 'half.bottom') })}</b> {renderPlayLog(game, l, { lang, t, nameOf, edition: state.settings.edition })}
           </div>

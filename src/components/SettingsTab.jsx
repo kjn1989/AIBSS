@@ -622,11 +622,11 @@ export default function SettingsTab() {
                   onClick={() => setPosPlayer(p.id)}
                   aria-label={t('pos.sheetTitle', { name: p.name })}
                 >
-                  {p.position ? <b>{p.position}</b> : t('pos.unset')}
+                  {p.position ? <b>{positionLabel(p.position, lang)}</b> : t('pos.unset')}
                   {/* サブは優先順の上位2つを位置そのもので出し、残りは数にする。
                       数だけだと「何を守れるのか」が名簿から読み取れない */}
                   {(p.subPositions || []).length > 0 && (
-                    <i>{(p.subPositions || []).join('')}</i>
+                    <i>{(p.subPositions || []).map((x) => positionLabel(x, lang)).join(lang === 'en' ? ' ' : '')}</i>
                   )}
                 </button>
                 </span>

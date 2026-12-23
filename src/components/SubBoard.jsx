@@ -7,8 +7,9 @@ import { aggregateBatting } from '../lib/stats.js';
 import { posGroup, fitOf, sortByFit, FIT_MARK } from '../lib/posFit.js';
 import {
   draftFrom, targetOf, sameTarget, pair, revert, setKind, leave, comeBack, pitcherBats, dhRuleOf, arrange,
-  slotOf, baseOf, holderOf, activeOf, missingOf, canAdd, hasDH, pitcherOf, checksOf, changesOf, actionOf, swapFit, sayLines, FIELD9,
+  slotOf, baseOf, holderOf, activeOf, missingOf, canAdd, hasDH, pitcherOf, checksOf, changesOf, commitOf, swapFit, sayLines, FIELD9,
 } from '../lib/subBoard.js';
+import { lastOnMound } from '../lib/pitchingRebuild.js';
 
 // ============================================================
 // 交代ボード
@@ -244,37 +245,11 @@ export default function SubBoard({ game, focus = null, fresh = [], soft = false,
       dispatch({ type: 'ADD_PLAYER', id, name, provisional: true });
     }
     const nm = (id) => made[id] || regName(id);
-    const a = actionOf(d);
-    const next = pitcherOf(d);
-    const cur = game.currentPitcherId;
-    const pitcherLabel = cur ? t('pt.relievedLog', { name: nm(next), prev: nm(cur) }) : t('pt.starterLog', { name: nm(next) });
-    if (!game.lineup.length) {
-      dispatch({ type: 'SET_PITCHER', gameId: game.id, playerId: next, label: pitcherLabel });
-    } else {
-      dispatch({
-        type: 'LINEUP_CHANGES',
-        gameId: game.id,
-        ...a,
-        subs: a.subs.map((x) => ({
-          ...x,
-          label: t('order.sub.log', { kind: t(`order.sub.${x.kind}`), inName: nm(x.playerId), order: x.order, outName: nm(baseOf(d, x.order).playerId) }),
-        })),
-        adds: a.adds.map((x) => ({ ...x, label: t('sb.joinLog', { order: x.order, name: nm(x.playerId) }) })),
-        leaveLabels: Object.fromEntries([
-          ...a.leaves.map((o) => [o, t('sb.leaveLog', { order: o, name: nm(baseOf(d, o).playerId) })]),
-          ...a.returns.map((o) => [o, t('sb.backLog', { order: o, name: nm(baseOf(d, o).playerId) })]),
-        ]),
-        pitcherLabel,
-        say: sayLines(d, { t, nameOf: nm, runners: batting ? game.runners : {}, pre }),
-        // 球審に見せる文には、登録してある背番号も入れる(交代の届け出は背番号で行うため)
-        sayFull: sayLines(d, {
-          t,
-          nameOf: (id) => { const no = playerOf(id)?.number; return no ? t('say.withNo', { name: nm(id), no }) : nm(id); },
-          runners: batting ? game.runners : {},
-          pre,
-        }),
-      });
-    }
+    const done = commitOf(d, {
+      t, nameOf: nm, numberOf: (id) => playerOf(id)?.number || '', runners: batting ? game.runners : {}, pre, from: lastOnMound(game),
+    });
+    if (!game.lineup.length) dispatch({ type: 'SET_PITCHER', gameId: game.id, playerId: pitcherOf(d), label: done.pitcherLabel });
+    else dispatch({ type: 'LINEUP_CHANGES', gameId: game.id, ...done });
     onSaved?.();
     onClose();
   };

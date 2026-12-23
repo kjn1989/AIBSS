@@ -6,7 +6,7 @@ import ScoreSheetView from './ScoreSheetView.jsx';
 import CurrentBatter from './CurrentBatter.jsx';
 import { CheerStrip, CheerCounts, useCheerByLog } from './Cheer.jsx';
 import { BatonConflict, BatonLocked } from './BatonPanel.jsx';
-import { renderPlayLog } from '../lib/playLogText.js';
+import { renderPlayLog, shownLogs } from '../lib/playLogText.js';
 
 // 別の端末が記録中のときの画面(この端末は見るだけ)。
 // 観戦リンクのページと同じ見た目(ダイヤモンド・スコアシート・試合経過)を既定にし、
@@ -24,7 +24,7 @@ export default function LockedView({ game }) {
   const cheerByLog = useCheerByLog(game.id);
   const pick = (m) => { setMode(m); try { localStorage.setItem(KEY, m); } catch { /* 覚えられなくても動く */ } };
   const watch = mode === 'watch';
-  const logs = [...game.playLogs].filter((l) => l.kind !== 'run').slice(watch ? -15 : -10).reverse();
+  const logs = shownLogs(game).slice(watch ? -15 : -10).reverse();
   const inn = (l) => t('score.logInning', { inning: l.inning, half: t(l.isTop ? 'half.top' : 'half.bottom') });
 
   return (

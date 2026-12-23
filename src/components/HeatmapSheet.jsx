@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { useStore, useT } from '../state/store.jsx';
+import { countedGames } from '../lib/model.js';
 import { buildRunExpectancy, stateKey, SHRINK_K, LEVEL_K } from '../lib/flow.js';
 import { buildRunDists } from '../lib/winExp.js';
 import { currentRules } from '../lib/rules.js';
@@ -41,8 +42,7 @@ export default function HeatmapSheet({ game, games, onClose }) {
   const [showRe, setShowRe] = useState(false);
 
   const { off, def, top, factor, opening, gap, total, ownShare, level, halfCount, halfRuns, rawBase } = useMemo(() => {
-    const real = (games || Object.values(state.games || {}))
-      .filter((g) => g && !String(g.id).startsWith('demo-'));
+    const real = countedGames(games || Object.values(state.games || {}));
     const { re, total, ownShare, level, halfCount, halfRuns, rawBase } = buildRunExpectancy(real, edition);
     const { dists } = buildRunDists(real, edition, re);
     const id = game?.teamGap || 'even';
