@@ -455,15 +455,23 @@ export function liveUrl(token, lang) {
   return url.toString();
 }
 
+// 観戦の返事を待つ上限。無いと、弱い電波で返事が消えたとき、端末があきらめるまで(iPhone で1分)止まったままになる。
+// 試合1つぶんは約60KB(圧縮して7KB)で、遅い3G(毎秒50KB、最初の返事まで2秒)でも3秒ほどなので、その3倍
+export const LIVE_LIMIT_MS = 10000;
+
 // 観戦ページが数秒おきに呼ぶ。ログインは要らない
-export async function fetchLive(token, { game = null, last = null, since = 0 } = {}) {
+export async function fetchLive(token, { game = null, last = null, since = 0 } = {}, limit = LIVE_LIMIT_MS) {
   const t = testLive();
   if (t) return t.view(token, { game, last, since });
   const sb = ensureClient();
   if (!sb) throw new Error(tc('cloud.notConfigured'));
-  const { data, error } = await sb.rpc('live_view', { p_token: token, p_game: game, p_last: last, p_since: since });
-  if (error) throw liveError(error);
-  return data;
+  const stop = new AbortController();
+  const timer = setTimeout(() => stop.abort(), limit);
+  try {
+    const { data, error } = await sb.rpc('live_view', { p_token: token, p_game: game, p_last: last, p_since: since }).abortSignal(stop.signal);
+    if (error) throw liveError(error);
+    return data;
+  } finally { clearTimeout(timer); }
 }
 
 // ---------------- 観戦中の人数と応援スタンプ(supabase/live_cheer.sql) ----------------
