@@ -17,7 +17,7 @@ import Sheet from './Sheet.jsx';
 // 順番がおかしいときは、打った選手を選び直すか、余分な打席を削除して直す。
 
 const ICON = {
-  atbat: '⚾', defense: '⚾', sub: '⇄', oppsub: '⇄',
+  atbat: '⚾', defense: '⚾', sub: '⇄', oppsub: '⇄', leave: '⇥',
   pitcher: '⇄', opppitcher: '⇄', sb: '走', run: '◆',
   runner: '走', change: '—', note: '📝', flow: '📈',
 };

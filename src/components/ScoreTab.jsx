@@ -21,12 +21,11 @@ import RunnerEventSheet from './RunnerEventSheet.jsx';
 import { opponentTeams, lastOppRoster, normalizeName } from '../lib/matchup.js';
 import Sheet from './Sheet.jsx';
 import AttendanceSheet from './AttendanceSheet.jsx';
-import { SubstituteSheet } from './OrderTab.jsx';
 import HighlightSheet from './HighlightSheet.jsx';
-import DefenseCheckView from './DefenseCheckView.jsx';
+import SubBoard from './SubBoard.jsx';
+import { isVacant } from '../lib/battingOrder.js';
 import DefenseConfirmSheet from './DefenseConfirmSheet.jsx';
 import OppPitcherSheet from './OppPitcherSheet.jsx';
-import PitchingChangeSheet from './PitchingChangeSheet.jsx';
 import { OppSubstituteSheet } from './OppOrderCard.jsx';
 import { oppNameOf, oppPositionOf, oppHasName, oppPitcherLabel } from '../lib/oppBox.js';
 import { renderPlayLog } from '../lib/playLogText.js';
@@ -450,8 +449,9 @@ function BatterSheet({ game, onClose, onPinchHitter }) {
       {game.lineup.map((slot, i) => (
         <div className="row" key={slot.order}>
           <span className="rank-badge">{slot.order}</span>
-          <span className="grow">{nameOf(slot.playerId)} <span className="dim small">{positionLabel(slot.position, lang)}</span></span>
+          <span className="grow">{isVacant(slot) ? <s className="dim">{nameOf(slot.playerId)}</s> : nameOf(slot.playerId)} <span className="dim small">{isVacant(slot) ? t('sb.tag.skip') : positionLabel(slot.position, lang)}</span></span>
           <button
+            disabled={isVacant(slot)}
             className={`small ${i === game.batterIndex ? 'primary' : ''}`}
             onClick={() => {
               dispatch({ type: 'SET_BATTER_INDEX', gameId: game.id, index: i });
@@ -487,9 +487,11 @@ function OppBatterSheet({ game, onClose, onPinchHitter }) {
           <span className="grow">
             {oppNameOf(game, slot.letter)}
             {oppHasName(game, slot.letter) && <span className="dim small"> {slot.letter}</span>}
-            {oppPositionOf(game, slot.letter) && <span className="dim small"> {oppPositionOf(game, slot.letter)}</span>}
+            {isVacant(slot) ? <span className="dim small"> {t('sb.tag.skip')}</span>
+              : oppPositionOf(game, slot.letter) && <span className="dim small"> {oppPositionOf(game, slot.letter)}</span>}
           </span>
           <button
+            disabled={isVacant(slot)}
             className={`small ${i === game.oppBatterIndex ? 'primary' : ''}`}
             onClick={() => {
               dispatch({ type: 'OPP_SET_BATTER_INDEX', gameId: game.id, index: i });
@@ -701,7 +703,7 @@ function HomeAwayPicker({ game }) {
 const UNDO_ACTIONS = new Set([
   'CONFIRM_PLAY', 'ADD_PITCH', 'RUNNER_EVENT', 'SUBSTITUTE', 'SET_PITCHER',
   'FORCE_CHANGE_HALF', 'SET_RUNNER', 'OPP_SUBSTITUTE', 'OPP_SET_PITCHER', 'FLOW_TAG',
-  'DISSOLVE_DH', 'SET_POSITION', 'SET_HOME_AWAY', 'LINEUP_CHANGES',
+  'DISSOLVE_DH', 'SET_POSITION', 'SET_HOME_AWAY', 'LINEUP_CHANGES', 'LEAVE_SLOT', 'OPP_ORDER_SIZE',
 ]);
 
 // ---- ルールエンジンの提案バナー(試合終了条件・時間制限・球数警告) ----
@@ -775,9 +777,11 @@ export default function ScoreTab() {
   const [flowMsg, setFlowMsg] = useState(null); // 流れタグを押した直後の手応え表示
   const [flowInn, setFlowInn] = useState(null); // 回の流れ(打席・交代を直す)
   const [editLog, setEditLog] = useState(null); // その打席を直す
-  // 代打・代走を出した攻撃が終わったら、守備につく前に守備位置を確認する。
+  // 交代ボード(SubBoard)。どこから入っても同じ1枚で、最初に選んである人だけが違う
+  //   { focus:{slot:打順}|{pos:'投'}, soft:選び直せる, fresh:[今入った人], half:守備につく前の確認 }
+  // 代打・代走を出した攻撃が終わったら、守備につく前にこの画面を開く。
   // 代打がそのまま元の位置に入るとは限らず、他の選手も含めて組み替えることが多いため。
-  const [defenseCheck, setDefenseCheck] = useState(null); // { playerIds: [id] }
+  const [board, setBoard] = useState(null);
   const [defConfirm, setDefConfirm] = useState(false); // 守備につくときの「いまの守備位置」
   const halfKey = game ? `${game.inning}|${game.isTop ? 'T' : 'B'}` : '';
   // 押した手応えは少ししたら消す。フックは早期returnより前に置く必要がある
@@ -809,7 +813,7 @@ export default function ScoreTab() {
         && Number(l.inning) === Number(prevInn) && !!l.isTop === prevTop)
       .map((l) => l.payload.in)
       .filter((id) => id && game.lineup.some((x) => x.playerId === id));
-    if (entered.length) setDefenseCheck({ playerIds: [...new Set(entered)] });
+    if (entered.length) setBoard({ fresh: [...new Set(entered)], half: true });
     else if (state.settings.defenseConfirm !== false && !autoTestQuiet()) setDefConfirm(true);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [halfKey, game?.id, game?.defConfirmed, game?.lineup?.length, defStarted]);
@@ -974,12 +978,13 @@ export default function ScoreTab() {
               <span className="rank-badge">{batter.order}</span>
               <div className="sit-batter">
                 <div className="sit-main">
-                  <span className="nm">{nameOf(batter.playerId)}</span>
+                  {/* 名前を押すと、実際の打者に合わせる(交代ではない)。右の「交代」は代打・代走ほか */}
+                  <button className="nm nm-btn" aria-label={t('sheet.batterTitle')} onClick={() => setSheet({ kind: 'batter' })}>{nameOf(batter.playerId)}<i aria-hidden>▾</i></button>
                   <span className="pos">{positionLabel(batter.position, lang)}</span>
                   <NameButton playerId={batter.playerId} game={game} className="pill" />
                 </div>
               </div>
-              <button className="pill blue sit-changebtn" onClick={() => setSheet({ kind: 'batter' })}>{t('score.changeBatter')}</button>
+              <button className="pill blue sit-changebtn" onClick={() => setBoard({ focus: { slot: batter.order }, soft: true })}>{t('score.changeBatter')}</button>
             </div>
             <BatterStats game={game} playerId={batter.playerId} />
             <AtBatHistory items={game.atBats.filter((ab) => ab.playerId === batter.playerId)} edition={state.settings.edition} lang={lang} />
@@ -1003,14 +1008,14 @@ export default function ScoreTab() {
               {oppBatter
                 ? (
                   <div className="sit-main">
-                    <span className="nm">{oppNameOf(game, oppBatter.letter)}</span>
+                    <button className="nm nm-btn" aria-label={t('sheet.batterTitle')} onClick={() => setSheet({ kind: 'oppBatter' })}>{oppNameOf(game, oppBatter.letter)}<i aria-hidden>▾</i></button>
                     {oppPositionOf(game, oppBatter.letter) && <span className="pos">{oppPositionOf(game, oppBatter.letter)}</span>}
                   </div>
                 )
                 : <div className="sit-eye">{t('score.oppBatterMeta', { order: '-' })}</div>}
             </div>
             {oppBatter && <OppHandToggle game={game} which="batter" letter={oppBatter.letter} allowSwitch compact />}
-            {oppBatter && <button className="pill blue sit-changebtn" onClick={() => setSheet({ kind: 'oppBatter' })}>{t('score.oppChange')}</button>}
+            {oppBatter && <button className="pill blue sit-changebtn" onClick={() => setSheet({ kind: 'oppSub', slot: oppBatter, subKind: 'ph' })}>{t('score.oppChange')}</button>}
           </div>
           {oppBatter && (
             <AtBatHistory
@@ -1023,15 +1028,15 @@ export default function ScoreTab() {
           )}
           <div className="sit-pitcher">
             <span className="small dim">{t('score.pitcher')}</span>
-            {/* 投手交代はシートで。DHなしの試合では、新しい投手が打順のどこに入るかも一緒に決める */}
-            <button className="opp-pitch-btn my-pitch-btn" onClick={() => setSheet({ kind: 'myPitcher' })}>
+            {/* 投手交代も交代ボードで(投手を選んだ形で開く) */}
+            <button className="opp-pitch-btn my-pitch-btn" onClick={() => setBoard({ focus: { pos: '投' } })}>
               <b style={{ fontSize: pitcherFont(game.currentPitcherId ? nameOf(game.currentPitcherId) : '') }}>
                 {game.currentPitcherId ? nameOf(game.currentPitcherId) : t('score.selectPitcher')}
               </b>
               <span className="small">{t('opp.pitchChange')}</span>
             </button>
             {/* 守備の交代はここから(図で組む)。スコア画面の縦は増やさない */}
-            <button className="pill blue def-change-btn" onClick={() => setDefenseCheck({ playerIds: [] })}>{t('score.defChange')}</button>
+            <button className="pill blue def-change-btn" onClick={() => setBoard({})}>{t('score.defChange')}</button>
           </div>
           <PitcherStats game={game} playerId={game.currentPitcherId} />
         </div>
@@ -1040,7 +1045,7 @@ export default function ScoreTab() {
       {needsPitcher && (
         <div className="warn-box needs-pitcher">
           {t(simple ? 'score.needPitcherSimple' : 'score.needPitcher')}
-          <button className="primary small" style={{ marginLeft: 8 }} onClick={() => setSheet({ kind: myBatting ? 'oppPitcher' : 'myPitcher' })}>
+          <button className="primary small" style={{ marginLeft: 8 }} onClick={() => (myBatting ? setSheet({ kind: 'oppPitcher' }) : setBoard({ focus: { pos: '投' } }))}>
             {t('score.pickPitcherBtn')}
           </button>
         </div>
@@ -1233,20 +1238,24 @@ export default function ScoreTab() {
         />
       )}
       {editLog && <EditPlaySheet game={game} log={editLog} onClose={() => setEditLog(null)} />}
-      {defConfirm && !defenseCheck && (
+      {defConfirm && !board && (
         <DefenseConfirmSheet
           game={game}
           onOk={() => { setDefConfirm(false); markDefense(); }}
-          onChange={() => { setDefConfirm(false); setDefenseCheck({ playerIds: [] }); }}
+          onChange={() => { setDefConfirm(false); setBoard({ half: true }); }}
           onNever={() => { setDefConfirm(false); markDefense(); dispatch({ type: 'UPDATE_SETTINGS', patch: { defenseConfirm: false } }); }}
         />
       )}
-      {defenseCheck && (
-        <DefenseCheckView
+      {board && (
+        <SubBoard
           game={game}
-          newPlayerIds={defenseCheck.playerIds}
+          focus={board.focus}
+          soft={board.soft}
+          fresh={board.fresh}
+          half={board.half}
           onSaved={() => { if (!isMyTeamBatting(game)) markDefense(); }}
-          onClose={() => { if (!isMyTeamBatting(game)) laterRef.current = halfKey; setDefenseCheck(null); }}
+          onClose={() => { if (!isMyTeamBatting(game)) laterRef.current = halfKey; setBoard(null); }}
+          onAlign={() => { setBoard(null); setSheet({ kind: 'batter' }); }}
         />
       )}
 
@@ -1275,7 +1284,7 @@ export default function ScoreTab() {
           game={game}
           base={sheet.base}
           onClose={() => setSheet(null)}
-          onPinchRunner={(slot) => setSheet({ kind: 'sub', slot, subKind: 'pr' })}
+          onPinchRunner={(slot) => { setSheet(null); setBoard({ focus: { slot: slot.order } }); }}
           onPinchRunnerOpp={(slot) => setSheet({ kind: 'oppSub', slot, subKind: 'pr' })}
         />
       )}
@@ -1285,12 +1294,10 @@ export default function ScoreTab() {
           onClose={() => setSheet(null)}
           onPinchHitter={() => {
             const slot = currentBatter(game);
-            if (slot) setSheet({ kind: 'sub', slot, subKind: 'ph' });
+            setSheet(null);
+            if (slot) setBoard({ focus: { slot: slot.order } });
           }}
         />
-      )}
-      {sheet?.kind === 'sub' && (
-        <SubstituteSheet game={game} slot={sheet.slot} initialKind={sheet.subKind} onClose={() => setSheet(null)} />
       )}
       {sheet?.kind === 'oppBatter' && (
         <OppBatterSheet
@@ -1303,10 +1310,15 @@ export default function ScoreTab() {
         />
       )}
       {sheet?.kind === 'oppSub' && (
-        <OppSubstituteSheet game={game} slot={sheet.slot} initialKind={sheet.subKind} onClose={() => setSheet(null)} />
+        <OppSubstituteSheet
+          game={game}
+          slot={sheet.slot}
+          initialKind={sheet.subKind}
+          onClose={() => setSheet(null)}
+          onAlign={myBatting ? undefined : () => setSheet({ kind: 'oppBatter' })}
+        />
       )}
       {sheet?.kind === 'oppPitcher' && <OppPitcherSheet game={game} onClose={() => setSheet(null)} />}
-      {sheet?.kind === 'myPitcher' && <PitchingChangeSheet game={game} onClose={() => setSheet(null)} />}
       {sheet?.kind === 'highlight' && (
         <HighlightSheet game={game} onClose={() => setSheet(null)} />
       )}

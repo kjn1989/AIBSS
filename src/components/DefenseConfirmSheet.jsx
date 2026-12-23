@@ -5,6 +5,7 @@ import { FIELD_SPOTS } from '../lib/fieldSpots.js';
 import Sheet from './Sheet.jsx';
 import { FitMark } from './PosBadge.jsx';
 import { posGroup } from '../lib/posFit.js';
+import { activeSlots, fieldersAvailable } from '../lib/battingOrder.js';
 
 // 守備につくたびに出す「いまの守備位置」。図で見て、そのままなら「これでOK」、
 // 変えるなら「守備位置の交代」(図で組む画面)へ。守備の交代を入れ忘れたまま
@@ -38,7 +39,7 @@ export default function DefenseConfirmSheet({ game, onOk, onChange, onNever }) {
           <div key={s.value} className={`dq-spot${at(s.value) ? '' : ' empty'}`} style={{ left: s.left, top: s.value === '捕' ? '86%' : s.top }}>
             <span className={`dq-pos pg-${posGroup(s.value)}`}>{label(s.value)}</span>
             <span className="dq-name">
-              {at(s.value) ? nameOf(at(s.value)) : t('dc.empty')}
+              {at(s.value) ? nameOf(at(s.value)) : t('sb.empty')}
               {at(s.value) && <FitMark player={state.players.find((p) => p.id === at(s.value))} pos={s.value} />}
             </span>
           </div>
@@ -49,7 +50,10 @@ export default function DefenseConfirmSheet({ game, onOk, onChange, onNever }) {
           {t('dq.dh', { name: nameOf(lineup.find((l) => l.position === 'DH')?.playerId) })}
         </p>
       )}
-      {empty.length > 0 && <div className="warn-box mt8">{t('dc.missing', { pos: empty.map((s) => label(s.value)).join('・') })}</div>}
+      {/* 9人そろっていないときに空くのは正常。足りているのに空いているときだけ警告する */}
+      {empty.length > 0 && (empty.length > 9 - fieldersAvailable(lineup)
+        ? <div className="warn-box mt8">{t('sb.open', { list: empty.map((s) => label(s.value)).join('・') })}</div>
+        : <p className="small dim mt8">{t('sb.short', { n: activeSlots(lineup).length, list: empty.map((s) => label(s.value)).join('・') })}</p>)}
       <div className="dq-actions">
         <button className="primary big-btn" onClick={onOk}>{t('dq.ok')}</button>
         <button className="big-btn" onClick={onChange}>{t('dq.change')}</button>

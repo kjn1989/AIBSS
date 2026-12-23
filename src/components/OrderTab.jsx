@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useStore, useT, useCurrentGame, usePlayerName } from '../state/store.jsx';
-import { POSITIONS, positionLabel, attendeesOf } from '../lib/model.js';
+import { POSITIONS, positionLabel, attendeesOf, gameUntouched } from '../lib/model.js';
 import { isArchived } from '../lib/year.js';
 import { canWriteCloud } from '../lib/officialCloud.js';
 import { allBatSize } from '../lib/rules.js';
@@ -8,7 +8,8 @@ import { swapOrderPlan } from '../lib/lineupOrder.js';
 import Sheet from './Sheet.jsx';
 import { MiniField, FitMark, PosChip } from './PosBadge.jsx';
 import { posGroup } from '../lib/posFit.js';
-import LineupChangeSheet from './LineupChangeSheet.jsx';
+import SubBoard from './SubBoard.jsx';
+import { isVacant } from '../lib/battingOrder.js';
 import LineupWizard from './LineupWizard.jsx';
 import OppOrderCard, { OppSubstituteSheet } from './OppOrderCard.jsx';
 import HeadCoachView from './HeadCoachView.jsx';
@@ -16,109 +17,6 @@ import AttendanceSheet from './AttendanceSheet.jsx';
 import { BatonLocked } from './BatonPanel.jsx';
 import { NameButton } from './ProvisionalNames.jsx';
 import RosterPasteSheet from './RosterPasteSheet.jsx';
-import { uid, nextProvisionalNames } from '../lib/model.js';
-
-// ---- 交代シート(代打・代走・守備交代) ----
-// スコア入力タブ(打者カード/走者タップ)からも再利用するため export する
-export function SubstituteSheet({ game, slot, onClose, initialKind = 'ph' }) {
-  const { state, dispatch } = useStore();
-  const t = useT();
-  const lang = state.settings.lang || 'ja';
-  const nameOf = usePlayerName();
-  const [kind, setKind] = useState(initialKind); // ph=代打 pr=代走 def=守備交代
-  const [playerId, setPlayerId] = useState('');
-  const [position, setPosition] = useState(slot.position);
-  // 名簿に居ない人をその場で入れる。名前は空でもよい(仮の名前で入り、あとで入れられる)
-  const NEW = '__new__';
-  const [newName, setNewName] = useState('');
-
-  const inLineup = new Set(game.lineup.map((l) => l.playerId));
-  const candidates = state.players.filter((p) => !inLineup.has(p.id));
-  // リエントリーを認めている試合では、再出場は正常なので警告しない
-  const isRetired = playerId && game.retiredPlayerIds.includes(playerId) && !game.allowReentry;
-  const kindLabel = t(`order.sub.${kind}`);
-
-  const runnerBase = [1, 2, 3].find((b) => game.runners[b]?.playerId === slot.playerId);
-
-  return (
-    <Sheet title={t('order.sub.title', { order: slot.order, name: nameOf(slot.playerId) })} onClose={onClose}>
-      <div className="grid3">
-        {['ph', 'pr', 'def'].map((k) => (
-          <button key={k} className={kind === k ? 'primary' : ''} onClick={() => setKind(k)}>
-            {t(`order.sub.${k}`)}
-          </button>
-        ))}
-      </div>
-
-      {kind === 'pr' && !runnerBase && (
-        <div className="warn-box mt8">{t('order.sub.prNoRunner')}</div>
-      )}
-
-      <div className="section-title">{t('order.sub.playerIn')}</div>
-      <select value={playerId} onChange={(e) => setPlayerId(e.target.value)}>
-        <option value="">{t('order.sub.selectPlayer')}</option>
-        {candidates.map((p) => (
-          <option key={p.id} value={p.id}>
-            {p.name}{game.retiredPlayerIds.includes(p.id) ? t('order.sub.usedMark') : ''}
-          </option>
-        ))}
-        <option value={NEW}>{t('prov.subNew')}</option>
-      </select>
-      {playerId === NEW && (
-        <>
-          <input className="mt8" value={newName} onChange={(e) => setNewName(e.target.value)} placeholder={t('prov.subNewPh')} />
-          <p className="small dim mt8">{t('prov.subNewNote')}</p>
-        </>
-      )}
-
-      {isRetired && (
-        <div className="warn-box">
-          {t('order.sub.retiredWarn', { name: nameOf(playerId) })}
-        </div>
-      )}
-
-      <div className="section-title">{t('order.sub.position')}</div>
-      <select value={position} onChange={(e) => setPosition(e.target.value)}>
-        {POSITIONS.map((pos) => (
-          <option key={pos} value={pos}>{positionLabel(pos, lang)}</option>
-        ))}
-      </select>
-
-      <div className="sheet-actions">
-        <button className="ghost" onClick={onClose}>{t('action.cancel')}</button>
-        <button
-          className="primary"
-          disabled={!playerId || (kind === 'pr' && !runnerBase)}
-          onClick={() => {
-            let inId = playerId;
-            let inName = nameOf(playerId);
-            if (playerId === NEW) {
-              // 先に選手を作ってから交代させる(名前が空なら仮の名前)
-              inId = uid();
-              inName = newName.trim() || nextProvisionalNames(state.players, 1, lang)[0];
-              dispatch({ type: 'ADD_PLAYER', id: inId, name: newName.trim(), provisional: true });
-            }
-            dispatch({
-              type: 'SUBSTITUTE',
-              gameId: game.id,
-              order: slot.order,
-              playerId: inId,
-              position,
-              kind, // ph=代打 / pr=代走 / def=守備交代(伝統表記の生成に使う)
-              asRunner: kind === 'pr',
-              label: t('order.sub.log', {
-                kind: kindLabel, inName, order: slot.order, outName: nameOf(slot.playerId),
-              }),
-            });
-            onClose();
-          }}
-        >
-          {t('order.sub.enter', { kind: kindLabel })}
-        </button>
-      </div>
-    </Sheet>
-  );
-}
 
 // 控え(今日のメンバーで打順に入っていない人)。本来のポジションを色とアイコンで並べ、
 // 交代のときに「誰がどこを守れるか」を先に見ておけるようにする
@@ -303,9 +201,8 @@ export default function OrderTab() {
   const lang = state.settings.lang || 'ja';
   const game = useCurrentGame();
   const nameOf = usePlayerName();
-  const [subSlot, setSubSlot] = useState(null);
   const playerById = (id) => state.players.find((p) => p.id === id);
-  // 選手交代(まとめて)。行を押したときは、その打順の控えを広げて開く
+  // 交代ボード。行を押したときは、その打順の人を選んだ形で開く
   const [change, setChange] = useState(null); // { focus: 打順 | null }
   // 打順は▲▼でその場で入れ替える(確認の画面は出さない)。すでに記録した打席も動くので、
   // 何件動いたかを知らせて「取り消す」を数秒出す
@@ -421,7 +318,7 @@ export default function OrderTab() {
         )}
         {pasteOpen && <RosterPasteSheet game={game} onClose={() => setPasteOpen(false)} />}
         <button className="primary lc-open" onClick={() => setChange({ focus: null })}>
-          {t('lc.open')}<span className="small">{t('lc.openSub')}</span>
+          {gameUntouched(game) ? t('sb.titlePre') : t('lc.open')}<span className="small">{t(gameUntouched(game) ? 'lc.openPre' : 'lc.openSub')}</span>
         </button>
         <button className="small ghost att-edit" onClick={() => setAttOpen(true)}>
           {t('att.edit', { n: attendeesOf(game, state.players.filter((p) => !isArchived(p))).length })}
@@ -447,7 +344,19 @@ export default function OrderTab() {
             </button>
           </div>
         )}
-        {game.lineup.map((slot, i) => (
+        {game.lineup.map((slot, i) => (isVacant(slot) ? (
+          <div className="row opp-gone" key={slot.order}>
+            <span className="rank-badge">{slot.order}</span>
+            <span className="grow" onClick={() => setChange({ focus: slot.order })} role="button">
+              <s>{nameOf(slot.playerId)}</s> <span className="sb-tag skip">{t('sb.tag.skip')}</span>
+            </span>
+            <button
+              className="small"
+              onClick={() => dispatch({ type: 'LEAVE_SLOT', gameId: game.id, order: slot.order, back: true, label: t('sb.backLog', { order: slot.order, name: nameOf(slot.playerId) }) })}
+            >{t('opp.cameBack')}</button>
+            <button className="small" onClick={() => setChange({ focus: slot.order })}>{t('order.change')}</button>
+          </div>
+        ) : (
           <div className="row" key={slot.order}>
             <span className="rank-badge">{slot.order}</span>
             <MiniField player={playerById(slot.playerId)} />
@@ -474,7 +383,7 @@ export default function OrderTab() {
               ))}
             </select>
           </div>
-        ))}
+        )))}
         <p className="small dim mt8">{t('order.rowHint')}</p>
         {swapMsg && (
           <div className="quick-toast" style={{ marginTop: 10 }}>
@@ -499,8 +408,7 @@ export default function OrderTab() {
         </div>
       )}
 
-      {subSlot && <SubstituteSheet game={game} slot={subSlot} onClose={() => setSubSlot(null)} />}
-      {change && <LineupChangeSheet game={game} focusOrder={change.focus} onClose={() => setChange(null)} />}
+      {change && <SubBoard game={game} focus={change.focus ? { slot: change.focus } : null} onClose={() => setChange(null)} />}
       {coachView}
     </div>
   );

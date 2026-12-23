@@ -479,7 +479,7 @@ export function parseSlotBatters(rawText, players = []) {
     const ordM = seg.match(/(\d+)\s*番/);
     if (!ordM) continue;
     const order = parseInt(ordM[1], 10);
-    if (!(order >= 1 && order <= 9)) continue;
+    if (!(order >= 1 && order <= 20)) continue; // 全員打ちは20人まで
     const hits = findNameHits(seg, players);
     if (!hits.length) continue;
     // 「8番は平川ではなく奥田」— 訂正マーカーがあればそれ以降の名前を優先する

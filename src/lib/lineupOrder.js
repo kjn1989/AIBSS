@@ -42,6 +42,10 @@ export function swapOrderPlan(game, orderA, orderB) {
   sa.position = sb.position;
   sb.playerId = pa;
   sb.position = posA;
+  // 途中で抜けた印(lib/battingOrder.js)も、選手について回る
+  const gone = sa.vacant;
+  if (sb.vacant) sa.vacant = sb.vacant; else delete sa.vacant;
+  if (gone) sb.vacant = gone; else delete sb.vacant;
 
   const swapIn = (list) => (list || []).map((l) => {
     if (l.order === a) return { ...l, playerId: pb, position: sa.position };

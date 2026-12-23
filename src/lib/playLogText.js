@@ -15,7 +15,7 @@
 // ============================================================
 import { playLabel } from './voiceParser.js';
 import { positionLabel } from './model.js';
-import { logTextOf } from './oppBox.js';
+import { logTextOf, oppNameOf } from './oppBox.js';
 
 // 保存されている文の言語。これと同じ言語で読むなら、組み直す必要は無い。
 // 組み直すと「遊撃凡打(アウト)」が「遊撃ゴロ・アウト」に変わるなど、
@@ -93,6 +93,11 @@ export function renderPlayLog(game, log, ctx = {}) {
       return t('log.run');
     case 'change':
       return t('log.change');
+    case 'leave':
+      return t(p.back ? 'sb.backLog' : 'sb.leaveLog', {
+        order: p.order,
+        name: p.mine === false ? oppNameOf(game, p.out) : (nameOf && nameOf(p.out)) || '',
+      });
     case 'skip':
       return t('log.skip');
     case 'scoreOnly':

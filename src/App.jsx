@@ -11,6 +11,7 @@ import SettingsTab from './components/SettingsTab.jsx';
 import CloudSync from './components/CloudSync.jsx';
 import PersistWarning from './components/PersistWarning.jsx';
 import UndoSnackbar from './components/UndoSnackbar.jsx';
+import SubToast from './components/SubToast.jsx';
 import { decodeConfig } from './components/WatchView.jsx';
 import { officialAvailable, currentUserAsync, loginWithPassword, joinByInvite, logout } from './lib/officialCloud.js';
 import { addProfile, switchActiveProfile, findProfileByOfficialTeamId, updateProfileMeta } from './lib/profiles.js';
@@ -254,6 +255,7 @@ export default function App() {
       </nav>
 
       <UndoSnackbar />
+      <SubToast />
     </div>
   );
 }

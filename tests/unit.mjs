@@ -657,8 +657,9 @@ test('parseSlotBatters: 打順を指定した打者の訂正(「7回の8番は�
   // 打順が無い文、選手名が無い文は対象外
   assert.deepEqual(parseSlotBatters('7回は奥田です', PS), []);
   assert.deepEqual(parseSlotBatters('7回の8番は不明', PS), []);
-  // 打順は1〜9のみ
-  assert.deepEqual(parseSlotBatters('7回の12番は奥田です', PS), []);
+  // 打順は1〜20(全員打ちは10番以降がある)。それより大きい数は打順ではない
+  assert.deepEqual(parseSlotBatters('7回の12番は奥田です', PS).map((r) => r.order), [12]);
+  assert.deepEqual(parseSlotBatters('7回の21番は奥田です', PS), []);
 });
 
 test('parseInningRange: 「3-6回」「3回から6回」などの回の範囲を読む', () => {

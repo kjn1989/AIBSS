@@ -831,7 +831,7 @@ function NLCorrectionCard({ game }) {
             <div className="ask-item" key={`${m.position}${m.from}`}>
               <div className="ask-q">💬 {t('gp.askWhoPlays', { range: inningRange(m), pos: posFull(m.position, lang) })}</div>
               <div className="ask-chips">
-                {(game.lineup || []).filter((l) => l.playerId).slice(0, 9).map((l) => (
+                {(game.lineup || []).filter((l) => l.playerId && !l.vacant).map((l) => (
                   <button
                     key={l.order} className="ask-chip"
                     onClick={() => setText(t('gp.askWhoPlaysSentence', {

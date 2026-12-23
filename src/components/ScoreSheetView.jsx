@@ -55,7 +55,9 @@ export default function ScoreSheetView({ game, onClose, readOnly = false }) {
   const assigned = assignAtBatsByPlayer(rows, game.atBats.filter((ab) => ab.result));
 
   const slots = [];
-  for (let order = 1; order <= 9; order++) {
+  // 全員打ち(10人以上)でも最後の打順まで出す。9で切ると、10番以降の打席が表から消える
+  const lastOrder = Math.max(9, ...[...rowsByOrder.keys()].map(Number).filter(Number.isFinite));
+  for (let order = 1; order <= lastOrder; order++) {
     const players = rowsByOrder.get(order) || [];
     if (players.length === 0) continue;
     const playerRows = players.map((p) => {

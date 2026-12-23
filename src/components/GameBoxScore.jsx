@@ -98,12 +98,20 @@ function MyTree({ game }) {
                   </div>
                 );
               })}
+              <LeftNote slot={(game.lineup || []).find((l) => l.order === slot.order)} />
             </div>
           </div>
         ))}
       </div>
     </>
   );
+}
+
+// 途中で抜けて、代わりがいないまま終わった打順
+function LeftNote({ slot }) {
+  const t = useT();
+  if (!slot?.vacant) return null;
+  return <div className="bx-left">{t('box.leftAt', { n: slot.vacant.inning })}</div>;
 }
 
 // ---- 相手: 同じ打順ツリー × その試合の成績 ----
@@ -163,6 +171,7 @@ function OppTree({ game, onOpenOpp }) {
             <div className="bx-ord">{slot.order}</div>
             <div className="bx-players">
               {slot.players.map((p, i) => card(p, i, `${p.letter}-${i}`))}
+              <LeftNote slot={(game.oppLineup || []).find((l) => l.order === slot.order)} />
             </div>
           </div>
         ))}
