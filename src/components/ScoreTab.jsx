@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
 import { useStore, useT, useCurrentGame, usePlayerName, isMyTeamBatting, currentBatter, currentOppBatter } from '../state/store.jsx';
 import GameTypeToggle from './GameTypeToggle.jsx';
 import { BatonLocked, BatonConflict, BatonMine } from './BatonPanel.jsx';
@@ -33,7 +33,8 @@ import GameProgressView from './GameProgressView.jsx';
 import { POSITIONS, OPP_LETTERS, resultCategory, multiOutLabel, positionLabel, attendeesOf, autoLineupFrom, isSimpleGame, gameUntouched } from '../lib/model.js';
 import { playLabel } from '../lib/voiceParser.js';
 import { batterDrift } from '../lib/battersRebuild.js';
-import { convertMemoToPlay, guessPlayFromMemo, maskNames } from '../lib/gemini.js';
+import { convertMemoToPlay, guessPlayFromMemo } from '../lib/gemini.js';
+import { namesInGame } from '../lib/nameCloak.js';
 import { canWriteCloud } from '../lib/officialCloud.js';
 import { kindOf } from '../lib/editionKind.js';
 import { RULE_PRESETS, presetById, presetLabel, describeRules, initialPresetIdFor, gameEndCheck, pitchLimitCheck, timeLimitCheck, lineupSlotsFor } from '../lib/rules.js';
@@ -240,6 +241,19 @@ function GameSetup() {
   // どちらが合うかはチームと試合で違うので、最初は決めつけずに選んでもらう(null = まだ選んでいない)
   const [recordMode, setRecordMode] = useState(state.settings.lastRecordMode || null);
   const simple = recordMode === 'simple';
+  // 選ばずに「試合開始」を押した人を、選ぶ所まで連れて行く。押せないボタンにしておくと、理由を書いた文は
+  // 画面の外にあって、何が足りないのか分からないまま止まってしまう
+  const modeRef = useRef(null);
+  const [askMode, setAskMode] = useState(false);
+  const pressStart = () => {
+    if (!recordMode) {
+      setAskMode(true);
+      modeRef.current?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+      return;
+    }
+    // 選手が1人も登録されていなければ「今日のメンバー」を選ぶ意味が無いので、通さずに始める
+    if (state.players.length > 0) setAtt(true); else startGame(null);
+  };
   // クラウドでほかの端末とつながっているチームでは、記録係の名前が相手の画面に出る(lib/baton.js)
   const cloudLinked = !!state.cloudStatus && state.cloudStatus !== 'off';
   const [myName, setMyName] = useState(recorderName());
@@ -289,7 +303,7 @@ function GameSetup() {
       <div className="card">
         <h2>{t('gamesetup.title')}</h2>
         <label className="small dim">{t('mode.label')}</label>
-        <div className="mode-pick">
+        <div className={`mode-pick${askMode && !recordMode ? ' ask' : ''}`} ref={modeRef}>
           {['simple', 'detail'].map((m) => (
             <button
               key={m}
@@ -303,6 +317,7 @@ function GameSetup() {
             </button>
           ))}
         </div>
+        {askMode && !recordMode && <p className="mode-ask" role="alert">{t('mode.ask')}</p>}
         <p className="small dim" style={{ marginTop: 0 }}>{t('mode.pickHint')}</p>
         <label className="small dim">{t('gamesetup.opponent')}</label>
         <input value={opponent} onChange={(e) => setOpponent(e.target.value)} placeholder={t('gamesetup.opponent.placeholder')} />
@@ -382,13 +397,7 @@ function GameSetup() {
           </>
         )}
 
-        <button
-          className="primary"
-          style={{ width: '100%' }}
-          // 選手が1人も登録されていなければ「今日のメンバー」を選ぶ意味が無いので、通さずに始める
-          onClick={() => (state.players.length > 0 ? setAtt(true) : startGame(null))}
-          disabled={!recordMode}
-        >
+        <button className="primary" style={{ width: '100%' }} onClick={pressStart}>
           {t('gamesetup.start')}
         </button>
         {!recordMode && <p className="small dim mt8" style={{ textAlign: 'center' }}>{t('mode.needPick')}</p>}
@@ -578,12 +587,8 @@ function NoteSheet({ game, onClose, onConvert }) {
   const convert = async () => {
     setErr(''); setBusy(true);
     try {
-      // プライバシー: 送信前にメモ内の選手名を伏せる(設定でON/OFF、既定ON)
-      const memoToSend = state.settings.maskAiNames
-        ? maskNames(text.trim(), state.players.map((p) => p.name))
-        : text.trim();
       if (apiKey && navigator.onLine) {
-        const res = await convertMemoToPlay({ apiKey, memo: memoToSend, situation: situation() });
+        const res = await convertMemoToPlay({ apiKey, memo: text.trim(), situation: situation(), names: namesInGame(state.players, game) });
         if (res?.error) { setErr(res.error + t('score.noteErrFallback')); const g = guessPlayFromMemo(text); setCands(g ? [g] : []); }
         else setCands(res?.candidates || []);
       } else {
@@ -784,7 +789,11 @@ export default function ScoreTab() {
   const [board, setBoard] = useState(null);
   const [defConfirm, setDefConfirm] = useState(false); // 守備につくときの「いまの守備位置」
   const halfKey = game ? `${game.inning}|${game.isTop ? 'T' : 'B'}` : '';
-  // 打順が決まったら、画面を上から見せる。打順を組むボタンを押すために下へ送ったままだと、
+  // 試合を始めた・別の試合を開いたら、上から見せる。「試合開始」は長い設定画面のいちばん下にあるので、
+  // そのままだと始まったばかりの試合が「試合終了」のあたりから開く
+  const gameId = game?.id;
+  useLayoutEffect(() => { document.querySelector('.main')?.scrollTo(0, 0); }, [gameId]);
+  // 打順が決まったときも同じ。打順を組むボタンを押すために下へ送ったままだと、
   // 記録を始める画面が途中から始まり、スコアボードが見えない
   const ready = !!game?.lineup?.length;
   const wasReady = useRef(ready);

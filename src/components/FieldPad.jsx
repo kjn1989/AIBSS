@@ -139,7 +139,8 @@ export default function FieldPad({
           <i className="axis" />
           {rulerRows.map((r) => (
             <span key={r.key} className={r.key === band ? 'lit' : ''} style={{ top: `${r.top}%` }}>
-              {t(`depth.${r.key}`)}
+              {/* 札の幅は細い。英語の「Over the fence」は入りきらないので、ここだけ短い言い方にする */}
+              {t(r.key === 'over' ? 'depth.overShort' : `depth.${r.key}`)}
             </span>
           ))}
         </div>

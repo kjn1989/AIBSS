@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import { useStore, usePlayerName, useT } from '../state/store.jsx';
 import { RESULTS, formatIP, resultCategory } from '../lib/model.js';
 import { multiOutKey } from '../lib/playLogText.js';
@@ -15,6 +15,8 @@ import DefenseFixSheet from './DefenseFixSheet.jsx';
 import PitchingFixSheet from './PitchingFixSheet.jsx';
 import LiveRulesSheet from './LiveRulesSheet.jsx';
 import { isNative } from '../lib/nativeBridge.js';
+import { canShareFile, shareFile } from '../lib/share.js';
+import { sheetToPdf } from '../lib/sheetPdf.js';
 
 // 打席結果の超短縮表記(スコアシートのセル用): 例「中安」「遊ゴ」「左本」「四球」/ 英語は "LF1B" 等。
 // editionが少年野球のときは 併殺→ゲ, エラー→エ の親しみ表記。
@@ -29,6 +31,18 @@ export default function ScoreSheetView({ game, onClose, readOnly = false }) {
   const edition = state.settings.edition;
   const teamName = state.settings.teamName || t('restab.teamFallback');
   const oppName = game.opponent || t('restab.opponentFallback');
+  const sheetRef = useRef(null);
+  const [making, setMaking] = useState(false);
+  const byPdf = useMemo(() => isNative()
+    || (!!window.matchMedia?.('(pointer: coarse)').matches && canShareFile(new Blob([''], { type: 'application/pdf' }), 'a.pdf')), []);
+  const sendPdf = async () => {
+    setMaking(true);
+    try {
+      const title = `${teamName} vs ${oppName} ${game.date || ''}`.trim();
+      await shareFile(await sheetToPdf(sheetRef.current, title), `scoresheet_${game.date || 'game'}.pdf`, title);
+    } catch { window.alert(t('ss.pdfFail')); }
+    setMaking(false);
+  };
   // イニング列は線分スコアと同じ「実際に行われた回」に揃える(見出しと中身のズレも防ぐ)。
   // 打席が記録されている回が線分スコアより先まである場合はそこまで伸ばす。
   const lastAb = game.atBats.reduce((m, ab) => Math.max(m, ab.snapshot?.inning || 0), 0);
@@ -190,8 +204,10 @@ export default function ScoreSheetView({ game, onClose, readOnly = false }) {
       <header className="fullscreen-header no-print">
         <button className="ghost small" onClick={onClose}>{t('action.back')}</button>
         <h2>{t('ss.title')}</h2>
-        {/* 印刷はブラウザの機能。ストア版の中の画面からは呼べない */}
-        {!isNative() && <button className="ghost small" onClick={() => window.print()}>{t('ss.print')}</button>}
+        {/* スマホ(とストア版)は PDF にして共有シートへ。そこから印刷もできる。PC はそのまま印刷 */}
+        {byPdf
+          ? <button className="ghost small" onClick={sendPdf} disabled={making} aria-label={t('ss.pdfLabel')}>{t(making ? 'ss.pdfMaking' : 'ss.pdf')}</button>
+          : <button className="ghost small" onClick={() => window.print()}>{t('ss.print')}</button>}
         {!readOnly && (
           <button
             className={`small ss-editbtn${editing ? ' on' : ''}`}
@@ -208,7 +224,7 @@ export default function ScoreSheetView({ game, onClose, readOnly = false }) {
       )}
       {rulesOpen && <LiveRulesSheet game={game} onClose={() => setRulesOpen(false)} />}
       <div className="fullscreen-body">
-        <div className={`scoresheet-root${editing ? ' ss-edit' : ''}`}>
+        <div ref={sheetRef} className={`scoresheet-root${editing ? ' ss-edit' : ''}`}>
           <div className="ss-title">
             <b>{teamName} vs {oppName}</b>
             <span>{game.date} / {game.status === 'finished' ? t('ss.finished') : t('score.logInning', { inning: game.inning, half: t(game.isTop ? 'half.top' : 'half.bottom') })}</span>

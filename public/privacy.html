@@ -95,10 +95,10 @@
 <h3>3-2. AI機能（任意・利用者自身のAPIキー）</h3>
 <p>AIスポーツ新聞、AI選手名鑑、AIヘッドコーチ、メモの記録変換などの機能です。利用者が自分で取得した Google Gemini のAPIキーを入力した場合にのみ動作します。</p>
 <ul>
-  <li><b>はじめて使うときに、送る内容（選手名・成績・入力した文章など）と送り先を画面で示し、同意をいただいてから送信します。</b>同意しない場合は何も送信せず、AIを使わない簡易処理で動きます。同意は設定画面の「AI」からいつでも取り消せます。</li>
+  <li><b>はじめて使うときに、送る内容と送り先を画面で示し、同意をいただいてから送信します。</b>同意しない場合は何も送信せず、AIを使わない簡易処理で動きます。同意は設定画面の「AI」からいつでも取り消せます。</li>
+  <li>送信するのは、成績・試合の記録・利用者が入力した文章です。<b>登録されている選手名は送信しません。</b>端末の中で仮の名前に置きかえてから送信し、返ってきた文章の中で元の名前に戻します。名簿に無い呼び名など、利用者が文章に書いた内容はそのまま送信されます。</li>
   <li>送信先は Google LLC の Gemini API です。送信は<b>利用者自身のAPIキー</b>で行われ、当方のサーバーを経由しません。当方は送信内容を取得しません。</li>
-  <li>送信内容の取り扱いは、利用者と Google との間の利用規約に従います。</li>
-  <li>設定で「選手名を伏せる」をオンにすると、<b>メモの記録変換では、送信前に登録選手名を「選手」に置き換えます。</b>一方、AI選手名鑑・AIスポーツ新聞・スタメン提案は、機能の性質上、選手名を含んだまま送信されます。</li>
+  <li>送信後の取り扱いは、利用者と Google との間の規約に従います。<b>無料のキー（Google Cloud の請求先を結び付けていないキー）では、Google が送信内容をサービスの改善に利用し、担当者が内容を読むことがあります。</b>人に知られて困ることは、文章に書かないでください。</li>
 </ul>
 
 <h3>3-3. ライブ観戦リンク・応援スタンプ（任意）</h3>
@@ -115,8 +115,8 @@
 <h2>4. 委託先・第三者提供</h2>
 <p>機能の実現のため、以下の事業者のサービスを利用します。利用者が該当機能を有効にした場合にのみ、情報が送信されます。</p>
 <ul>
-  <li><b>Supabase Inc.</b>（公式クラウド同期の保存先）</li>
-  <li><b>Google LLC</b>（Gemini API。利用者自身のAPIキーによる利用）</li>
+  <li><b>Supabase Inc.</b>（公式クラウド同期の保存先）。当方の委託先として、当方の指示する目的のためだけに、本ポリシーと同等の保護のもとで情報を保管します。</li>
+  <li><b>Google LLC</b>（Gemini API）。利用者自身のAPIキーと規約による利用で、当方からの委託ではありません。登録されている選手名は送信しません（3-2）。</li>
 </ul>
 <p>これら以外へ個人情報を提供することはありません。ただし、法令に基づく開示請求があった場合はこの限りではありません。</p>
 
@@ -188,7 +188,7 @@ This is a reference translation. The Japanese text above prevails in case of any
 <p>If you create an account and connect a team, the following is stored in the cloud (Supabase): your email address and password (stored hashed); team name and edition; player names, uniform numbers, batting/throwing handedness, positions, year of entry (used to derive school grade), and team roles; <b>player face photos</b> you add to the AI player profiles; AI profile text; and game records including opponent team and player names. The scorer display name you enter on each device is saved with game records so scoring can be handed over. Row-level security restricts access to members of your own team (except when a live watch link is created; see 3-3).</p>
 
 <h3>3-2. AI features (optional, your own API key)</h3>
-<p>AI features run only if you enter your own Google Gemini API key. <b>The first time you use one, the App shows what will be sent (player names, statistics and the text you typed) and where, and sends it only after you agree.</b> If you decline, nothing is sent and the App falls back to simple on-device processing. You can withdraw your consent at any time in Settings → AI. Requests go directly from your device to Google LLC using <b>your</b> key; they do not pass through our servers and we do not receive their contents. When “mask player names” is on, <b>registered player names in free-text notes are replaced with a generic word before sending.</b> AI player profiles, the AI newspaper, and lineup suggestions necessarily include player names.</p>
+<p>AI features run only if you enter your own Google Gemini API key. <b>The first time you use one, the App shows what will be sent and where, and sends it only after you agree.</b> If you decline, nothing is sent and the App falls back to simple on-device processing. You can withdraw your consent at any time in Settings → AI. Requests go directly from your device to Google LLC using <b>your</b> key; they do not pass through our servers and we do not receive their contents. What is sent is statistics, game records and the text you type. <b>Registered player names are not sent:</b> they are swapped for made-up names on your device before sending and swapped back in the reply. Anything else you type, such as a nickname that is not on the roster, is sent as is. <b>With a free key (one not linked to a Google Cloud billing account), Google may use what is sent to improve its services, and people at Google may read it,</b> so please do not type anything private.</p>
 
 <h3>3-3. Live watch link and cheer stamps (optional)</h3>
 <p>If a team member creates a live watch link, <b>anyone with the link can view, without logging in,</b> that team's game scores, at-bat results, player names (as registered) and cheer stamp totals. Team members can stop the link at any time; once stopped, it can no longer be viewed.</p>
@@ -202,7 +202,7 @@ This is a reference translation. The Japanese text above prevails in case of any
 <p>If you supply your own Firebase project configuration, records are sent to <b>your own</b> Firebase project. We have no access to it.</p>
 
 <h2>4. Processors</h2>
-<p>Supabase Inc. (official cloud storage), Google LLC (Gemini API, under your own key). We disclose information to no one else, except where required by law.</p>
+<p>Supabase Inc. (official cloud storage) stores data on our behalf, only for the purposes we specify and with protection equivalent to this policy. Google LLC (Gemini API) is used under your own key and your own agreement with Google; registered player names are not sent (see 3-2). We disclose information to no one else, except where required by law.</p>
 
 <h2>5. About player information (important)</h2>
 <p><b>Most information entered into the App describes other people — your teammates — rather than the person using the App.</b> Before entering player names or face photos and enabling cloud sync, you must obtain the consent of each player, or of a parent or guardian where the player is a minor. This is particularly important for youth and junior-high teams, where players are minors. Face photos are optional; without one, the player's initial is shown instead.</p>

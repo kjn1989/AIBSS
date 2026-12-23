@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useLayoutEffect } from 'react';
 import { useStore, useT } from './state/store.jsx';
 import { recorderName, saveRecorderName } from './lib/baton.js';
 import ErrorBoundary, { CrashProbe } from './components/ErrorBoundary.jsx';
@@ -140,6 +140,12 @@ export default function App() {
   // Android物理/ジェスチャー「戻る」: ホーム以外ならホームタブへ、ホームなら最小化(Webでは無効)
   const tabRef = useRef(tab);
   tabRef.current = tab;
+  // タブを移ったら、いつも上から見せる。どのタブも同じ入れ物(.main)に描くので、何もしないと
+  // 前のタブで下へ送った位置のまま開き、スコア入力でスコアボードが隠れていることがあった。
+  // いま開いているタブをもう一度押したら、上へ戻る(iPhone のアプリの作法)
+  const mainRef = useRef(null);
+  useLayoutEffect(() => { mainRef.current?.scrollTo(0, 0); }, [tab]);
+  const pressTab = (id) => (id === tab ? mainRef.current?.scrollTo({ top: 0, behavior: 'smooth' }) : setTab(id));
   // 落ちた画面からバックアップを書き出すために、いまの状態を参照で渡す。
   // ErrorBoundary はクラスなので useStore を呼べない
   const stateRef = useRef(state);
@@ -242,7 +248,7 @@ export default function App() {
 
       {/* 1つのタブが落ちても下のタブバーは生きている。別のタブへ移れば記録は続く。
           resetKey にタブを渡してあるので、移った先ではもう一度描画を試す */}
-      <main className="main">
+      <main className="main" ref={mainRef}>
         <ErrorBoundary resetKey={tab} lang={state.settings.lang || 'ja'} stateRef={stateRef}>
           <CrashProbe tab={tab} />
           {tab === 'home' && <HomeTab onNavigate={setTab} />}
@@ -256,7 +262,7 @@ export default function App() {
 
       <nav className="tabbar">
         {TABS.map((tb) => (
-          <button key={tb.id} className={tab === tb.id ? 'active' : ''} onClick={() => setTab(tb.id)}>
+          <button key={tb.id} className={tab === tb.id ? 'active' : ''} onClick={() => pressTab(tb.id)}>
             <span className="tab-icon">{tb.icon}</span>
             {t(tb.labelKey)}
           </button>

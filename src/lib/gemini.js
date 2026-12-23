@@ -5,8 +5,10 @@
 //   - AIスポーツ新聞(試合記事)
 // APIキーは設定画面で任意入力。未設定/オフライン時は呼ばない(呼び出し元でフォールバック)。
 // 記録を社外へ送ることになるので、最初の1回は本人の許可を得る(lib/aiConsent.js)。
+// 選手の本名は送らない。仮の名字に置きかえて送り、返ってきた文章で元へ戻す(lib/nameCloak.js)。
 // ============================================================
 import { askAiConsent } from './aiConsent.js';
+import { makeCloak } from './nameCloak.js';
 
 // 無料枠(レート上限)はモデルごとに別枠で、しかもモデルによって大きく違う。
 // エイリアス(-latest)は上限の厳しいプレビュー系を指すことがあり、ほとんど使って
@@ -165,7 +167,7 @@ async function callGeminiJSON(apiKey, prompt, { maxOutputTokens = 1024, temperat
 
 // 送信前のプライバシー保護: テキスト内の登録選手名を「選手」に置換する。
 // 出力(結果種別/方向/塁)には名前が含まれないため、逆写像は不要。
-// (名鑑・スタメン・新聞は名前が本質的に必要なので適用しない)
+// (音声の解釈だけが使う。ほかの機能は nameCloak.js で仮の名字に置きかえ、返ってきた文章で元へ戻す)
 export function maskNames(text, names = []) {
   if (!text) return text;
   let out = text;
@@ -235,21 +237,24 @@ ${memo}
 {"candidates":[{"result":"single|double|triple|hr|out|bb|hbp|so|error|sacBunt|sacFly|fieldInterference|obstruction","outType":"ground|fly|liner|dp|null","direction":"P|C|1B|2B|3B|SS|LF|CF|RF|null","batterTo":"1|2|3|4|out","why":"理由","confidence":0.0}]}`;
 }
 
-export async function convertMemoToPlay({ apiKey, memo, situation }) {
-  const r = await callGeminiJSON(apiKey, memoPrompt(memo, situation), { maxOutputTokens: 1024, temperature: 0.2 });
+export async function convertMemoToPlay({ apiKey, memo, situation, names = [] }) {
+  const cloak = makeCloak(names, memo); // 選手の本名は送らない(nameCloak.js)
+  const r = await callGeminiJSON(apiKey, memoPrompt(cloak.hide(memo), situation), { maxOutputTokens: 1024, temperature: 0.2 });
   if (!r || r.error) return r;
   if (!Array.isArray(r.data.candidates) || r.data.candidates.length === 0) {
     return { error: 'AIが変換候補を返しませんでした' };
   }
-  return { candidates: r.data.candidates };
+  return { candidates: cloak.show(r.data.candidates) };
 }
 
 // 「AIスコア修正」: 記録係の自由文を、行うべき修正操作の配列に変換する。
 // context: { players:[{name,number}], lineup:[{order,name,position}], atbats:[{inning,order,batter,result}] }
 // 戻り値: { ops: [...] } | { error } | null(キー無し/オフライン)
 export async function interpretCorrection({ apiKey, text, players = [], lineup = [], atbats = [] }) {
-  const pl = players.map((p) => (p.number ? `${p.name}(#${p.number})` : p.name)).join('、');
-  const lu = lineup.map((l) => `${l.order}番 ${l.name}${l.position ? `(${l.position})` : ''}`).join('、');
+  // 名簿と文章の両方を、同じ仮の名字にそろえて送る(片方だけだと、誰のことか分からなくなる)
+  const cloak = makeCloak([...players.map((p) => p.name), ...lineup.map((l) => l.name), ...atbats.map((a) => a.batter)], text);
+  const pl = players.map((p) => (p.number ? `${cloak.alias(p.name)}(#${p.number})` : cloak.alias(p.name))).join('、');
+  const lu = lineup.map((l) => `${l.order}番 ${cloak.alias(l.name)}${l.position ? `(${l.position})` : ''}`).join('、');
   // 同じ回に同じ打者が2打席立つ(打者一巡)ことがあるので、何打席目かを添えて曖昧さを消す
   const paSeen = new Map();
   const ab = atbats.map((a) => {
@@ -257,7 +262,7 @@ export async function interpretCorrection({ apiKey, text, players = [], lineup =
     const n = (paSeen.get(k) || 0) + 1;
     paSeen.set(k, n);
     const dup = atbats.filter((x) => `${x.inning}|${x.batter}` === k).length > 1;
-    return `${a.inning}回 ${a.order}番 ${a.batter}${dup ? `(${n}打席目)` : ''}: ${a.result}`;
+    return `${a.inning}回 ${a.order}番 ${cloak.alias(a.batter)}${dup ? `(${n}打席目)` : ''}: ${a.result}`;
   }).join('\n');
   const prompt = `あなたは野球のスコア記録を修正するアシスタントです。記録係の文章を読み、行うべき修正を厳密なJSONだけで出力してください(説明文は禁止)。選手は必ず下の登録名で参照します。
 出力形式:
@@ -269,25 +274,25 @@ export async function interpretCorrection({ apiKey, text, players = [], lineup =
  {"type":"position","player":"選手(登録名)","position":"投|捕|一|二|三|遊|左|中|右|DH"},
  {"type":"defense","inning":整数,"toInning":整数またはnull,"player":"選手(登録名)","position":"投|捕|一|二|三|遊|左|中|右|DH"}
 ],"questions":[{"text":"確認したいこと(日本語)","options":["答えの候補(そのまま修正文として使える一文)"]}]}
-【確認(questions)】文章だけでは決めきれない点があるときは、operations に無理に入れず questions に日本語の質問を入れる。判断がつかない例: 交代なのか守備位置の変更なのか分からない/どの回か書かれていない/同姓の選手が複数いる/守備位置が書かれていない。質問は最大2件、options には答えの候補を「そのまま修正文として使える一文」で入れる(例:「6回から山城は捕手です。」)。決められる場合は questions は空配列にする。
+【確認(questions)】文章だけでは決めきれない点があるときは、operations に無理に入れず questions に日本語の質問を入れる。判断がつかない例: 交代なのか守備位置の変更なのか分からない/どの回か書かれていない/同姓の選手が複数いる/守備位置が書かれていない。質問は最大2件、options には答えの候補を「そのまま修正文として使える一文」で入れる(例:「6回から高橋は捕手です。」)。決められる場合は questions は空配列にする。
 【打球の強さ(contact)】「痛烈」「鋭い」「芯を食った」=hard、「ボテボテ」「詰まった」「ポテン」「当たり損ね」=weak、「平凡」=normal。強さに触れていない文では必ず null にする(記録済みの強さを消さないため)。outType(軌道)はヒットのときも書いてよい。
 【何打席目か(nth)】打者一巡した回では同じ打者が同じ回に2打席立つ。下の打席記録で同じ回に同じ打者が複数回出てくる場合は、nth に何打席目かを必ず入れる(1打席目=1)。「1打席目は左二、2打席目は中安」のように書かれていれば、その回のその打者について result を打席の数だけ出力し、それぞれに nth を付ける。1打席しか無い打者は nth を null にする。
 【三振の種類(soType)】「見逃し三振」「見三振」=looking、「空振り三振」=swinging。単に「三振」なら null。
 【打席の取り消し(delete)】「◯◯の打席は取り消し/削除/無し/回ってきていない」のように、記録されている打席そのものを消す指示があるときだけ delete を出力する。書かれていない打席を推測で消してはいけない(「1打席目は△△です」とだけ書かれていても、2打席目を消してはならない)。delete は operations の1つとして出力できるので、questions で「対応していない」と返してはいけない。
 規則: reassign=ある回の打者が実は別選手だった時の付け替え。substitution=交代の記録(role: ph=代打, pr=代走, def=守備交代や投手交代)。result=打席結果の訂正(方向directionは打球方向)。
 position=先発(スタメン)の守備位置そのものの登録ミスの訂正。「◯◯の先発守備位置が△△になっているが正しくは□□」のように回を伴わず、交代ではなく最初から誤って登録されていた場合に使う(positionには訂正後の正しい位置を入れる)。
-defense=その回からの守備位置の申告。「3〜6回はキャッチャーは山城だけです」のように回に幅がある場合は inning=3, toInning=6 のように範囲で出力する(1回だけなら toInning は null)。「7回の守備はショート茂木、サード入交、セカンド宇田川でした」のように、守備位置と選手の組が並ぶ文では、組の数だけ defense を出力する(この例なら茂木=遊、入交=三、宇田川=二 の3件)。選手の入れ替わりではなく守備位置の組み替えなので substitution にはしない。「AがBに代わって」「AからBに交代しました」のように退く選手と入る選手が書かれている場合だけ substitution を使う(この場合は打順の記録がズレていても、書かれたとおり substitution として出力する)。
+defense=その回からの守備位置の申告。「3〜6回はキャッチャーは高橋だけです」のように回に幅がある場合は inning=3, toInning=6 のように範囲で出力する(1回だけなら toInning は null)。「7回の守備はショート佐藤、サード鈴木、セカンド田中でした」のように、守備位置と選手の組が並ぶ文では、組の数だけ defense を出力する(この例なら佐藤=遊、鈴木=三、田中=二 の3件)。選手の入れ替わりではなく守備位置の組み替えなので substitution にはしない。「AがBに代わって」「AからBに交代しました」のように退く選手と入る選手が書かれている場合だけ substitution を使う(この場合は打順の記録がズレていても、書かれたとおり substitution として出力する)。
 「◯回は△△が投げた/登板した」のように新しい投手だけが書かれている場合も substitution(position:"投") として出力し、out はその直前の投手をあなたが特定する(不明ならnull)。
 複数の交代・登板があれば全て漏れなく列挙する。該当が無ければ operations は空配列。登録名に無い選手名は使わない。回や打者は下記の記録から特定する。
 【登録選手】${pl}
 【現在の打順】${lu}
 【自チームの打席記録】\n${ab}
-【文章】${text}`;
+【文章】${cloak.hide(text)}`;
   const r = await callGeminiJSON(apiKey, prompt, { maxOutputTokens: 1536, temperature: 0.15 });
   if (!r || r.error) return r;
   return {
-    ops: Array.isArray(r.data?.operations) ? r.data.operations : [],
-    questions: Array.isArray(r.data?.questions) ? r.data.questions : [],
+    ops: Array.isArray(r.data?.operations) ? cloak.show(r.data.operations) : [],
+    questions: Array.isArray(r.data?.questions) ? cloak.show(r.data.questions) : [],
   };
 }
 
@@ -345,22 +350,27 @@ function scoutPrompt({ name, number, tags, statsSummary, uniqueFacts = [], recen
 - 個性・チーム貢献タグについては、タグが実際にある場合のみそのタグの内容に直接紐づけて触れる。タグが「なし」の場合はキャラクターについて無理に言及しない(裏付けのない一般論は書かない)
 - nextGameTipは30〜50文字程度。直近数試合の調子を踏まえて、次の試合で意識すると良い具体的なワンポイントアドバイス
 - practiceTipは30〜50文字程度。伸びしろタグや今季通算成績を踏まえて、普段の練習で意識すると良い基本に忠実なアドバイス
+- 選手名を書くときは、上の「選手名」の表記のまま一字も変えない(読みがな・ローマ字に直さない)
 - 皮肉・辛口・ダメ出しのニュアンスは一切禁止。常に応援口調で、選手の可能性を信じるコーチの温かい言葉遣いにする
 - 出力は次のJSON形式のみ。説明文や前置きは一切禁止:
 {"catchphrase":"...","report":"...","nextGameTip":"...","practiceTip":"..."}`;
 }
 
 // 戻り値: 成功 { catchphrase, report, nextGameTip, practiceTip } / 失敗 { error } / 未設定・オフライン null
-export async function generateScoutReport({ apiKey, name, number, tags, statsSummary, uniqueFacts = [], recentSummary = '', lang = 'ja' }) {
-  const r = await callGeminiJSON(apiKey, scoutPrompt({ name, number, tags, statsSummary, uniqueFacts, recentSummary }) + langInstruction(lang));
+export async function generateScoutReport({ apiKey, name, number, tags, statsSummary, uniqueFacts = [], recentSummary = '', lang = 'ja', names = [] }) {
+  const cloak = makeCloak([name, ...names], [statsSummary, recentSummary, ...uniqueFacts, ...tags.map((x) => x.label)].join('\n'));
+  const r = await callGeminiJSON(apiKey, scoutPrompt({
+    name: cloak.alias(name), number, statsSummary: cloak.hide(statsSummary), recentSummary: cloak.hide(recentSummary),
+    uniqueFacts: uniqueFacts.map(cloak.hide), tags: tags.map((x) => ({ ...x, label: cloak.hide(x.label) })),
+  }) + langInstruction(lang));
   if (!r || r.error) return r;
   if (!r.data.report) return { error: 'AIの応答にreportが含まれていません' };
-  return {
+  return cloak.show({
     catchphrase: r.data.catchphrase || '',
     report: r.data.report,
     nextGameTip: r.data.nextGameTip || '',
     practiceTip: r.data.practiceTip || '',
-  };
+  });
 }
 
 // ---------------- AIヘッドコーチ(スタメン提案) ----------------
@@ -428,18 +438,19 @@ ${posRule}
 
 // 戻り値: 成功 { lineup:[{name,position,reason}], pitcher(DH時のみ){name,reason}, strategy } / 失敗 { error } / 未設定・オフライン null
 export async function generateLineup({ apiKey, players, dh = false, edition, kind, lang = 'ja' }) {
-  const r = await callGeminiJSON(apiKey, lineupPrompt(players, dh, edition, kind) + langInstruction(lang, ['position', 'unfilled', 'fit']), { maxOutputTokens: 2048, temperature: 0.7 });
+  const cloak = makeCloak(players.map((p) => p.name), players.map((p) => p.statsLine || '').join('\n'));
+  const r = await callGeminiJSON(apiKey, lineupPrompt(players.map((p) => ({ ...p, name: cloak.alias(p.name) })), dh, edition, kind) + langInstruction(lang, ['position', 'unfilled', 'fit']), { maxOutputTokens: 2048, temperature: 0.7 });
   if (!r || r.error) return r;
   if (!Array.isArray(r.data.lineup) || r.data.lineup.length === 0) {
     return { error: 'AIの応答にlineupが含まれていません' };
   }
-  return {
+  return cloak.show({
     lineup: r.data.lineup,
     pitcher: dh ? r.data.pitcher || null : null,
     // 誰も守れなかった位置。黙って埋めさせるより、埋まらなかったと言わせる
     unfilled: Array.isArray(r.data.unfilled) ? r.data.unfilled : [],
     strategy: r.data.strategy || '',
-  };
+  });
 }
 
 // ---------------- AIスポーツ新聞(試合記事) ----------------
@@ -474,6 +485,7 @@ ${summary}
 - subhead: 小見出し（30字程度）
 - body: 本文（150〜250字、試合展開・主役の活躍・投手に触れる新聞記事調）
 - comment: 一言講評（40字程度、愛のあるユーモアを添えて）
+- 選手名は、上の試合結果に書かれた表記のまま一字も変えない(読みがな・ローマ字に直さない)
 - 種別と大会名は上に書いてあるものだけを使う。「草野球」「高校野球」などを勝手に決めない
 - 大会の段階（決勝・準決勝・◯回戦）は、大会名に含まれていない限り書かない
 - 上の試合結果に書かれていないこと（捕逸か暴投かの別、球場、天候、観客数、選手の心情)は事実として書かない
@@ -482,16 +494,17 @@ ${summary}
 }
 
 // 戻り値: 成功 { headline, subhead, body, comment } / 失敗 { error } / 未設定・オフライン null
-export async function generateNewspaper({ apiKey, summary, edition, season, kind, lang = 'ja' }) {
-  const r = await callGeminiJSON(apiKey, newspaperPrompt(summary, { edition, season, kind }) + langInstruction(lang), { maxOutputTokens: 2048, temperature: 0.95 });
+export async function generateNewspaper({ apiKey, summary, edition, season, kind, lang = 'ja', names = [] }) {
+  const cloak = makeCloak(names, `${summary}\n${season || ''}`);
+  const r = await callGeminiJSON(apiKey, newspaperPrompt(cloak.hide(summary), { edition, season, kind }) + langInstruction(lang), { maxOutputTokens: 2048, temperature: 0.95 });
   if (!r || r.error) return r;
   if (!r.data.headline || !r.data.body) return { error: 'AIの応答に記事本文が含まれていません' };
-  return {
+  return cloak.show({
     headline: r.data.headline,
     subhead: r.data.subhead || '',
     body: r.data.body,
     comment: r.data.comment || '',
-  };
+  });
 }
 
 // ---------------- CSV取り込みのAI補完(メモ・線スコアの整合性から空欄を埋める) ----------------
@@ -523,10 +536,15 @@ ${JSON.stringify(pitchers)}
 
 // 戻り値: 成功 { batters, pitchers }(元の配列と同じ人数・順序) / 失敗 { error } / 未設定・オフライン null
 export async function completeBoxScore({ apiKey, meta, linescore, batters, pitchers }) {
-  const r = await callGeminiJSON(apiKey, completionPrompt({ meta, linescore, batters, pitchers }), { maxOutputTokens: 4096, temperature: 0.2 });
+  const rows = [...batters, ...pitchers];
+  const cloak = makeCloak(rows.map((x) => x.name), [meta.memo, meta.myTeam, meta.opponent, ...rows.map((x) => x.memo)].join('\n'));
+  const veil = (list) => list.map((x) => ({ ...x, name: cloak.alias(x.name), ...(x.memo ? { memo: cloak.hide(x.memo) } : {}) }));
+  const r = await callGeminiJSON(apiKey, completionPrompt({
+    meta: { ...meta, memo: cloak.hide(meta.memo) }, linescore, batters: veil(batters), pitchers: veil(pitchers),
+  }), { maxOutputTokens: 4096, temperature: 0.2 });
   if (!r || r.error) return r;
   if (!Array.isArray(r.data.batters) && !Array.isArray(r.data.pitchers)) {
     return { error: 'AIの応答が期待した形式ではありません' };
   }
-  return { batters: r.data.batters || batters, pitchers: r.data.pitchers || pitchers };
+  return { batters: r.data.batters ? cloak.show(r.data.batters) : batters, pitchers: r.data.pitchers ? cloak.show(r.data.pitchers) : pitchers };
 }

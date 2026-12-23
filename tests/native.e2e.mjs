@@ -4,7 +4,8 @@
 // 守りたいこと:
 //  - 人に渡すリンク(招待・観戦)は、公開しているWeb版の住所になる
 //  - バックアップやCSVは、iPhoneの共有シートで保存できる。やめたら「保存した」と記録しない
-//  - 使えないもの(印刷・サインインリンク・自前Firebase・ホーム画面への追加)は出さない
+//  - 使えないもの(ブラウザの印刷・サインインリンク・自前Firebase・ホーム画面への追加)は出さない
+//  - スコアシートはPDFにして共有シートへ渡す(そこから印刷もできる)
 //  - 屋外モード(白い画面)では、時計の文字を黒にする
 //  - 届いた招待リンクを貼り付けて、アプリの中で参加できる
 //  - 記録をAIへ送る前に、本人の許可を得る
@@ -100,10 +101,18 @@ try {
     const autoSet = p.locator('button:has-text("登録選手から打順を自動セット")');
     if (await autoSet.count()) { await autoSet.click(); await W(400); }
 
-    // 印刷
+    // スコアシート: ブラウザの印刷は呼べないので、PDFにして共有シートへ
     await p.click('nav button:has-text("試合結果")'); await W(700);
     await p.locator('button:has-text("スコアシート")').first().click(); await W(700);
-    ok('スコアシートを開いても、印刷のボタンは出さない', (await p.locator('.fullscreen-header').count()) === 1 && (await p.locator('button:has-text("印刷")').count()) === 0);
+    ok('スコアシートを開いても、ブラウザの印刷のボタンは出さない', (await p.locator('.fullscreen-header').count()) === 1 && (await p.locator('button:has-text("印刷")').count()) === 0);
+    await p.evaluate(() => { window.__native.calls.length = 0; });
+    await p.click('.fullscreen-header button:has-text("PDF")');
+    await p.waitForFunction(() => window.__native.calls.some((c) => c.key === 'Share.share'), null, { timeout: 15000 });
+    const pdf = await p.evaluate(() => { const [k, f] = Object.entries(window.__native.load()).find(([n]) => /\.pdf$/.test(n)) || []; const c = window.__native.calls.find((x) => x.key === 'Share.share'); return { name: k, data: f?.data || '', shared: c.options.files?.[0] || '' }; });
+    const pdfText = Buffer.from(pdf.data, 'base64').toString('latin1');
+    ok('PDFを作って共有シートへ渡す', /scoresheet_.*\.pdf$/.test(pdf.name) && /\.pdf$/.test(pdf.shared), pdf.name);
+    ok('PDFはA4・1枚で、中身(写し取った絵)がある', pdfText.startsWith('%PDF-1.4') && /\/Count 1 /.test(pdfText) && /MediaBox \[0 0 595\.28 841\.89\]/.test(pdfText) && pdfText.length > 40000 && pdfText.trimEnd().endsWith('%%EOF'), `${pdfText.length}バイト`);
+    ok('作り終えたら、画面の外に組んだ紙面を片づける', (await p.locator('.ss-paper').count()) === 0);
     await p.locator('.fullscreen-header button').first().click(); await W(400); // 戻る
     ok('横あふれなし', !(await p.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1)));
 

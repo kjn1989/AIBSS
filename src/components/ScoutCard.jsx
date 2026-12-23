@@ -235,6 +235,7 @@ export default function ScoutCard({ player, batting, pitching, battingM, pitchin
     const result = await generateScoutReport({
       apiKey, name, number: player?.number, tags: tagsForAi, statsSummary,
       uniqueFacts: uniqueFacts.map((f) => f.text), recentSummary, lang,
+      names: state.players.map((p) => p.name),
     });
     setLoading(false);
     if (result && !result.error) {

@@ -4,6 +4,7 @@ import { translate } from '../lib/i18n.js';
 import { computeHighlights } from '../lib/highlights.js';
 import { kindOf } from '../lib/editionKind.js';
 import { generateNewspaper } from '../lib/gemini.js';
+import { namesInGame } from '../lib/nameCloak.js';
 import { generateNewspaperImage, shareNewspaperImage } from '../lib/newspaperImage.js';
 import FullscreenView from './FullscreenView.jsx';
 
@@ -105,6 +106,7 @@ export default function NewspaperView({ game, onClose }) {
       kind: kindOf(state.settings),
       season: game.season || '',
       lang,
+      names: namesInGame(state.players, game),
     });
     setLoading(false);
     if (r && !r.error) {
