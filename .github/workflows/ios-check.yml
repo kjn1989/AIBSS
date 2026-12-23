@@ -6,13 +6,17 @@
 #   1. シミュレータ用に組み立てて、起動し、画面を撮る
 #   2. 実機用(申請に使うのと同じ形)に組み立てる
 # 画面は、実行結果のページの下(Artifacts)から取り出せる。
+#
+# Mac の種類は macos-26-intel。いつもの macos-26 は混んでいて、15分待っても順番が来ずに
+# 取り消されたことがある(2026-12-23)。どちらも公開リポジトリでは無料。
+# main では走らせない(同じ内容を、取り込む前の枝で確かめてあるため)。
 # ============================================================
 name: iPhone 版の組み立て確認
 
 on:
   workflow_dispatch: {}
   push:
-    branches: [main, 'claude/**']
+    branches: ['claude/**']
     paths:
       - 'ios/**'
       - 'capacitor.config.json'
@@ -28,7 +32,7 @@ concurrency:
 
 jobs:
   simulator:
-    runs-on: macos-26
+    runs-on: macos-26-intel
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
@@ -73,7 +77,7 @@ jobs:
         with: { name: simulator, path: '${{ runner.temp }}/shots', if-no-files-found: ignore }
 
   device:
-    runs-on: macos-26
+    runs-on: macos-26-intel
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
