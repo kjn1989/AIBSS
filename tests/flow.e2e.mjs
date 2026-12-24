@@ -365,7 +365,7 @@ try {
     ['胸を借りる', '挑戦', '互角', '受けて立つ', '胸を貸す'].every((n) => gapNames.includes(n)),
     JSON.stringify(gapNames));
   const gapSubs = await page.evaluate(() =>
-    [...document.querySelectorAll('.sheet .gap-chip i')].map((b) => b.textContent).join('|'));
+    [...document.querySelectorAll('.sheet .gap-chip i')].map((b) => b.textContent.replace(/\u200b/g, '')).join('|')); // 行を変えてよい所の印は数えない
   check('10回中何回かが併記されている', gapSubs.includes('10回中3回') && gapSubs.includes('10回中7回'), gapSubs);
 
   // 互角のあいだは開始線が無い(50%の線と重なるので引いていない)

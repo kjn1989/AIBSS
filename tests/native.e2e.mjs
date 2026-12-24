@@ -35,6 +35,17 @@ for (let i = 0; i < 60; i++) { try { if ((await fetch(URL_)).ok) break; } catch 
 
 let fail = 0;
 const ok = (n, c, d = '') => { console.log(`${c ? 'ok' : 'NG'} - ${n}${c ? '' : ' :: ' + d}`); if (!c) fail++; };
+// ---- 古い iPhone で起動できなくなる命令が、できあがったプログラムに入っていないか ----
+// 対応は iOS 15 から(ios/App の設定)。知らない書き方が1つでもあると、起動した瞬間に真っ白になる。
+// 部品(node_modules)から混ざることもあるので、元の文ではなく、できあがったほうを見る
+{
+  const dir = path.join(root, 'dist', 'assets');
+  const js = fs.readdirSync(dir).filter((f) => f.endsWith('.js')).map((f) => fs.readFileSync(path.join(dir, f), 'utf8')).join('\n');
+  const NEWER = { '後ろを見る正規表現(iOS 16.4)': /\(\?<[=!]/, 'toSorted など(iOS 16)': /\.(toSorted|toReversed|toSpliced)\(/, 'AbortSignal.timeout / any(iOS 16・17.4)': /AbortSignal\.(timeout|any)\(/, 'groupBy(iOS 17.4)': /\b(Object|Map)\.groupBy\(/, 'Promise.withResolvers / try(iOS 17.4・18.2)': /Promise\.(withResolvers|try)\(/, 'Array.fromAsync(iOS 16.4)': /Array\.fromAsync\(/ };
+  const hit = Object.entries(NEWER).filter(([, re]) => re.test(js)).map(([n]) => n);
+  ok('iOS 15 が知らない命令を使っていない', js.length > 500000 && !hit.length, hit.join('、') || `読めた量が少ない: ${js.length}`);
+}
+
 const b = await chromium.launch({ executablePath: resolveChromium() });
 const open = async (extra, opt = {}) => {
   const ctx = await b.newContext({ viewport: { width: 393, height: 852 }, locale: 'ja-JP', ...opt });
