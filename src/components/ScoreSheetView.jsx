@@ -20,6 +20,13 @@ import { sheetToPdf } from '../lib/sheetPdf.js';
 
 // 打席結果の超短縮表記(スコアシートのセル用): 例「中安」「遊ゴ」「左本」「四球」/ 英語は "LF1B" 等。
 // editionが少年野球のときは 併殺→ゲ, エラー→エ の親しみ表記。
+// 英語の「LF1B」は、欄がせまいと「LF1」「B」のように割れて読めない。
+// 打球の方向と結果の間でだけ、2段に分かれるようにする(日本語は1文字ずつ縦に並ぶので、そのまま)
+const inParts = (txt) => {
+  const m = /^(.+)(1B|2B|3B|HR|GO|FO|LO|DP|SF|E)$/.exec(txt || '');
+  return m ? <><span className="ss-part">{m[1]}</span><wbr /><span className="ss-part">{m[2]}</span></> : txt;
+};
+
 // 印刷用スコアシート: 打順×イニングのマトリクス + 線分スコア + 投手成績
 // readOnly: ライブ観戦ページから開くとき。修正のボタンを出さず、どの編集の入口にも入れない
 export default function ScoreSheetView({ game, onClose, readOnly = false }) {
@@ -154,10 +161,10 @@ export default function ScoreSheetView({ game, onClose, readOnly = false }) {
       onClick={() => openCell(c)}
       aria-label={t('ss.editCell', { label: c.txt })}
     >
-      {c.txt}{c.multi ? <b className="ss-mp" title={c.multi}>⚡</b> : ''}
+      {inParts(c.txt)}{c.multi ? <b className="ss-mp" title={c.multi}>⚡</b> : ''}
     </button>
   ) : (
-    <span key={key} className={`ss-cell ${c.cat}`}>{c.txt}{c.multi ? <b className="ss-mp" title={c.multi}>⚡</b> : ''}</span>
+    <span key={key} className={`ss-cell ${c.cat}`}>{inParts(c.txt)}{c.multi ? <b className="ss-mp" title={c.multi}>⚡</b> : ''}</span>
   ));
 
   const records = outingsOf(game);

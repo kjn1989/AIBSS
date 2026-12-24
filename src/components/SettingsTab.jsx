@@ -506,7 +506,7 @@ export default function SettingsTab() {
             <input className="grow" value={newName} onChange={(e) => setNewName(e.target.value)} placeholder={t('set.playerName')} />
             <input style={{ width: 70 }} value={newNumber} onChange={(e) => setNewNumber(e.target.value)} placeholder={t('set.number')} inputMode="numeric" />
           </div>
-          <div className="flex mt8">
+          <div className="flex mt8 hand-row">
             <label className="small dim" style={{ width: 28 }}>{t('set.throwShort')}</label>
             <select style={{ width: 62 }} value={newThrows} onChange={(e) => setNewThrows(e.target.value)}>
               <option value="">—</option><option value="R">{t('hand.R')}</option><option value="L">{t('hand.L')}</option>
@@ -526,7 +526,7 @@ export default function SettingsTab() {
                 </select>
               </>
             ) : (
-              <span className="small dim grow" style={{ textAlign: 'right' }}>{t('set.handHint')}</span>
+              <span className="small dim grow hand-hint" style={{ textAlign: 'right' }}>{t('set.handHint')}</span>
             )}
           </div>
           {gradeOn && newGrade && (

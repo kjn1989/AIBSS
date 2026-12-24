@@ -67,16 +67,16 @@ jobs:
           xcrun simctl launch "$UDID" app.aibase.diamond
           mkdir -p "$RUNNER_TEMP/shots"
           # 画面が本当に出るまで待つ。このシミュレータは遅く、起動してから1分近くかかることがある。
-          # 2026-12-24、27秒後に撮った真っ黒な画面で「成功」になっていたので、明るい点の割合で見分ける
-          # (最初の画面は18%、起動画面のロゴだけなら6%、真っ黒は0%)
+          # 2026-12-24、27秒後に撮った真っ黒な画面で「成功」になっていたので、下のタブが出ているかで見分ける
+          # (最初の画面は11〜12%、真っ黒と起動画面のロゴだけは0%、真っ白は100%)
           SEEN=
           for i in $(seq 1 18); do
             sleep 10
             xcrun simctl io "$UDID" screenshot "$RUNNER_TEMP/shots/launch.png" > /dev/null
             sips -Z 400 -s format bmp "$RUNNER_TEMP/shots/launch.png" --out "$RUNNER_TEMP/small.bmp" > /dev/null
-            LIT=$(python3 scripts/lit-percent.py "$RUNNER_TEMP/small.bmp")
-            echo "$(date -u +%T) ${i}回目 明るい点 ${LIT}%"
-            if [ "$LIT" -ge 10 ]; then SEEN=1; break; fi
+            LIT=$(python3 scripts/tabs-lit.py "$RUNNER_TEMP/small.bmp")
+            echo "$(date -u +%T) ${i}回目 タブの帯の明るい点 ${LIT}%"
+            if [ "$LIT" -ge 3 ] && [ "$LIT" -le 60 ]; then SEEN=1; break; fi
           done
           # 落ちていれば、動いているアプリの一覧に無い
           xcrun simctl spawn "$UDID" launchctl list | grep app.aibase.diamond || { echo "::error::起動したあとに落ちています"; exit 1; }
