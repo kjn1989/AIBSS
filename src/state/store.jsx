@@ -781,7 +781,9 @@ function reduce(state, action) {
     }
     case 'CLEAR_DEMO': {
       const games = Object.fromEntries(Object.entries(state.games).filter(([id]) => !id.startsWith('demo-')));
-      const players = state.players.filter((p) => !p.id.startsWith('demo-'));
+      // デモの選手で始めた試しの試合が残っているなら、そこに出ている選手は消さない(消すと、その試合の名前が分からなくなる)
+      const left = JSON.stringify(games);
+      const players = state.players.filter((p) => !p.id.startsWith('demo-') || left.includes(`"${p.id}"`));
       const currentGameId = state.currentGameId?.startsWith('demo-') ? null : state.currentGameId;
       return { ...state, games, players, currentGameId, demoLoaded: false };
     }
