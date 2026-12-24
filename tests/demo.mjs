@@ -183,3 +183,19 @@ test('集計用データ: デモの試合から作った記録でも名前が漏
     for (const n of Object.values(dg.oppNames)) assert.ok(!json.includes(n), n);
   }
 });
+
+test('デモを片づける: 試しの試合に出ている選手だけは残し、その試合の名前が分からなくならない', () => {
+  const loaded = reducer(base(), { type: 'LOAD_DEMO' });
+  const clean = reducer(loaded, { type: 'CLEAR_DEMO' });
+  assert.deepEqual([clean.players.length, Object.keys(clean.games).length], [0, 0], '試しの試合が無ければ、全部消える');
+  let s = reducer(loaded, { type: 'CREATE_GAME', payload: { opponent: 'ためし', isHome: true, date: '2026-12-24' } });
+  const gameId = s.currentGameId;
+  const nine = s.players.slice(0, 9).map((p) => p.id);
+  s = reducer(s, { type: 'SET_LINEUP', gameId, lineup: nine.map((playerId, i) => ({ order: i + 1, playerId, position: '投捕一二三遊左中右'[i] })) });
+  s = reducer(s, { type: 'CLEAR_DEMO' });
+  assert.deepEqual(Object.keys(s.games), [gameId]);
+  assert.equal(s.currentGameId, gameId);
+  const names = new Map(s.players.map((p) => [p.id, p.name]));
+  assert.ok(s.games[gameId].lineup.every((l) => names.get(l.playerId)), '打順の全員に名前がある');
+  assert.ok(s.players.length >= 9 && s.players.every((p) => JSON.stringify(s.games).includes(`"${p.id}"`)), '出ていない人は残さない');
+});
