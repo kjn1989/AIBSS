@@ -221,7 +221,11 @@ e2e は `tests/simple.e2e.mjs`。既存の e2e は「くわしく」を押して
 - 参加した端末に、まだ何も入れていない「マイチーム」があれば、そこを使う(`openTeam.js`)。自分の記録がある端末では、別のチームとして足す
 - クラウドで運ばれるのは、チーム名・種類・選手・試合・記録員。**運ばれない設定**は、替えた先で入れ直す: 記録の細かさとルールの型の
   「前回」、年度の始まりの月、記録員の名簿、屋外モード、AI のキー、自分の名前、言語
-- e2e は `teamkit`(代表と記録係)と `toapp`(Web版 → アプリ版)。クラウドは `tests/helpers/cloud.mjs` のまねで、**本物の Supabase では未確認**
+- **自分のアカウントで入る招待リンク(`?ct=`)は、みんなで使う記録係のログインのままでは受け付けない。** そのまま参加を押せると、
+  何も起きないのに、代表を引き継いだつもりになる。アカウントを作る所は、設定の「公式クラウド」だけ(参加の画面には置かない)
+- 設定の「所属チーム」の札(☁️ 共有 / この端末だけ)は、開いているチームについては、いまの設定から出す。登録・接続した直後に古い札を残さない
+- e2e は `teamkit`(代表と記録係)、`toapp`(Web版 → アプリ版)、`host`(よそのチームに渡す人が、2つ目のチームを作ってから、
+  代表の人に管理を渡して片づけるまで)。クラウドは `tests/helpers/cloud.mjs` のまねで、**本物の Supabase では未確認**
 
 ### 入力の練習(`src/lib/practice.js` / `Practice.jsx`)
 
@@ -892,7 +896,7 @@ npm run cap:sync               # ネイティブへ反映
   - `substitution.mjs` 交代と reducer / `demo.mjs` デモ / `ai-names.mjs` AIに本名を送らない /
     `pdf.mjs` PDF / `compat.mjs` 古い記録を開く / `store.mjs` 申請の材料 / `pages.mjs` 同梱する読みもの
 - `scripts/check-i18n.mjs` — ja/en のキーと差し込みの一致・二重定義・使用キーの実在
-- `tests/*.e2e.mjs` — playwright-core。全部で35本(全部で `locale` を明示)。
+- `tests/*.e2e.mjs` — playwright-core。全部で36本(全部で `locale` を明示)。
   Chromiumは `executablePath: '/opt/pw-browsers/chromium'`。`voice`・`nativevoice` は音声を外したので走らせない
 - **テストの最中に build しない**。同じフォルダの `dist/` を取り合って、関係ない所で落ちる
 - `e2e/stage1〜12*.mjs` — **旧世代の回帰テスト**。`npm test` には含まれない(歴史的資産)
