@@ -13,6 +13,7 @@
 //   大会 = その年度の中の区分(春季大会・秋季リーグ など)
 // ============================================================
 import { tournamentOf } from './tournament.js';
+import { realGames } from './model.js';
 
 export const DEFAULT_YEAR_START_MONTH = 4; // 日本の年度。設定で 1(暦年) や 9 にもできる
 
@@ -186,7 +187,7 @@ export function resolveYear(games, value, startMonth = DEFAULT_YEAR_START_MONTH)
 
 // スコープに応じた試合配列。value: { scope:'year'|'game'|'total', gameId, year, season }
 export function scopedGames(state, value) {
-  const all = Object.values(state.games || {});
+  const all = realGames(state.games);
   const startMonth = state.settings?.yearStartMonth || DEFAULT_YEAR_START_MONTH;
   if (value.scope === 'game') {
     const g = value.gameId ? state.games[value.gameId] : null;

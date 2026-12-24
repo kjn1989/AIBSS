@@ -10,6 +10,7 @@
 //
 // 書き出しても端末からは何も消さない。消すかどうかは利用者の判断。
 // ============================================================
+import { realGames } from './model.js';
 import { yearOfGame, labelOfYear, gradeOf, isArchived, DEFAULT_YEAR_START_MONTH } from './year.js';
 
 export const ARCHIVE_SCHEMA_VERSION = 1;
@@ -65,7 +66,7 @@ const FIELD_DOC = {
 
 // 年度に属する試合を取り出す
 export function gamesInYear(games, year, startMonth = DEFAULT_YEAR_START_MONTH) {
-  return Object.values(games || {})
+  return realGames(games)
     .filter((g) => yearOfGame(g, startMonth) === year)
     .sort((a, b) => (a.date || '').localeCompare(b.date || ''));
 }

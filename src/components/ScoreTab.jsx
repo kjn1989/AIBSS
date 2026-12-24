@@ -12,6 +12,7 @@ import Scoreboard from './Scoreboard.jsx';
 import Diamond from './Diamond.jsx';
 import LockedView from './LockedView.jsx';
 import ShareStatus from './ShareStatus.jsx';
+import { PracticeBand } from './Practice.jsx';
 import { CheerStrip, CheerCounts, useCheerByLog } from './Cheer.jsx';
 import { BatterStats, PitcherStats } from './CurrentBatter.jsx';
 import PitchCounter from './PitchCounter.jsx';
@@ -30,7 +31,7 @@ import { OppSubstituteSheet } from './OppOrderCard.jsx';
 import { oppNameOf, oppPositionOf, oppHasName, oppPitcherLabel } from '../lib/oppBox.js';
 import { renderPlayLog, shownLogs } from '../lib/playLogText.js';
 import GameProgressView from './GameProgressView.jsx';
-import { POSITIONS, OPP_LETTERS, resultCategory, multiOutLabel, positionLabel, attendeesOf, playablePlayers, autoLineupFrom, isSimpleGame, gameUntouched } from '../lib/model.js';
+import { POSITIONS, OPP_LETTERS, resultCategory, multiOutLabel, positionLabel, attendeesOf, playablePlayers, autoLineupFrom, isSimpleGame, gameUntouched, realGames } from '../lib/model.js';
 import { playLabel } from '../lib/voiceParser.js';
 import { batterDrift } from '../lib/battersRebuild.js';
 import { convertMemoToPlay, guessPlayFromMemo } from '../lib/gemini.js';
@@ -262,11 +263,11 @@ function GameSetup() {
   // クラウドでほかの端末とつながっているチームでは、記録係の名前が相手の画面に出る(lib/baton.js)
   const cloudLinked = !!state.cloudStatus && state.cloudStatus !== 'off';
   const [myName, setMyName] = useState(recorderName());
-  const ongoing = Object.values(state.games).filter((g) => g.status === 'ongoing' && !g.id.startsWith('demo-'));
+  const ongoing = realGames(state.games).filter((g) => g.status === 'ongoing' && !g.id.startsWith('demo-'));
   // 既存試合で使われたシーズン名(サジェスト用)
-  const knownSeasons = [...new Set(Object.values(state.games).map((g) => g.season).filter(Boolean))];
+  const knownSeasons = [...new Set(realGames(state.games).map((g) => g.season).filter(Boolean))];
   // 過去の対戦相手。自由入力の表記ゆれで対戦成績が分断されるので、入口で選ばせる
-  const allGames = Object.values(state.games);
+  const allGames = realGames(state.games);
   const pastOpponents = opponentTeams(allGames);
   const recall = lastOppRoster(allGames, opponent);
   const [carryOver, setCarryOver] = useState(true);
@@ -775,7 +776,7 @@ function RuleBanners({ game, onFinish }) {
 }
 
 // ---- メイン ----
-export default function ScoreTab() {
+export default function ScoreTab({ onNavigate }) {
   const { state, dispatch } = useStore();
   const t = useT();
   const lang = state.settings.lang || 'ja';
@@ -961,6 +962,7 @@ export default function ScoreTab() {
       <HomeAwayPicker game={game} />
       <BatonConflict game={game} />
       <BatonMine game={game} />
+      <PracticeBand game={game} onEnded={() => onNavigate?.('home')} />
       <ShareStatus game={game} />
       <RuleBanners
         game={game}

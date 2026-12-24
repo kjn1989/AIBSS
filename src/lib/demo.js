@@ -136,16 +136,19 @@ function playOf(token, runners, rand) {
   };
 }
 
+// デモの選手。入力の練習で、チームの選手が9人に足りないときにも借りる
+export const demoPlayers = (lang) => NAMES[lang === 'en' ? 'en' : 'ja'].map((name, i) => ({
+  ...newPlayer(name, PEOPLE[i][0], { position: PEOPLE[i][1], subPositions: PEOPLE[i][2], throws: PEOPLE[i][3], bats: PEOPLE[i][4] }),
+  id: `demo-p${i}`,
+}));
+
 // reducer: src/state/store.jsx の reducer(循環する import を避けるため、呼ぶ側が渡す)
 // base:    その画面のいまの設定を持った、試合の無い状態
 export function generateDemoData(reducer, base, now = new Date()) {
   const lang = base.settings.lang === 'en' ? 'en' : 'ja';
   const t = (k, v) => translate(lang, k, v);
   const rand = mulberry32(20260702);
-  const players = NAMES[lang].map((name, i) => ({
-    ...newPlayer(name, PEOPLE[i][0], { position: PEOPLE[i][1], subPositions: PEOPLE[i][2], throws: PEOPLE[i][3], bats: PEOPLE[i][4] }),
-    id: `demo-p${i}`,
-  }));
+  const players = demoPlayers(lang);
   const nameOf = (id) => players.find((p) => p.id === id)?.name || '';
   // 日付はいちばん近い日曜から、2週間おき。いつ入れても「この前の試合」に見える
   const sunday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - (now.getDay() || 7));

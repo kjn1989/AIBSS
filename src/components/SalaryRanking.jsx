@@ -5,11 +5,12 @@ import { useStore, useT, playerAliasMap } from '../state/store.jsx';
 import { aggregateBatting, aggregatePitching } from '../lib/stats.js';
 import { isArchived } from '../lib/year.js';
 import { teamSalaries, participation, formatSalary, clampTop, SALARY_TOP_DEFAULT, SALARY_TOP_MIN, SALARY_TOP_MAX } from '../lib/salary.js';
+import { realGames } from '../lib/model.js';
 
 // 推定年俸は、そのチームの全試合の成績から出す(名鑑とランキングで同じ数字にするため)
 export function useTeamSalaries() {
   const { state } = useStore();
-  const games = useMemo(() => Object.values(state.games), [state.games]);
+  const games = useMemo(() => realGames(state.games), [state.games]);
   const batting = useMemo(() => aggregateBatting(games), [games]);
   const pitching = useMemo(() => aggregatePitching(games), [games]);
   const fan = useFanCoins(state);

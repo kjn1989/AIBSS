@@ -1,6 +1,7 @@
 import React, { useMemo } from 'react';
 import { useStore, usePlayerName, useT } from '../state/store.jsx';
 import { aggregateBatting, aggregatePitching, BATTING_TITLES, PITCHING_TITLES, titleLeaders, mLabel, mCrown } from '../lib/stats.js';
+import { realGames } from '../lib/model.js';
 
 // タイトルホルダー(👑安打王等)のカード群。ホームから成績タブへ移設した。
 function TitleCard({ crown, label, leaders, display, nameOf, pitcher }) {
@@ -33,7 +34,7 @@ export default function TitleCards({ games }) {
   const nameOf = usePlayerName();
   const batting = useMemo(() => aggregateBatting(games), [games]);
   const pitching = useMemo(() => aggregatePitching(games), [games]);
-  if (Object.keys(state.games).length === 0) return null;
+  if (realGames(state.games).length === 0) return null;
 
   return (
     <>

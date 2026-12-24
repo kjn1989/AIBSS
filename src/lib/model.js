@@ -213,10 +213,13 @@ export function positionListLabel(list, lang) {
 
 // ---- デモの試合・選手 ----
 export const isDemo = (x) => String(x?.id || '').startsWith('demo-');
+// 入力の練習(components/Practice.jsx)を除いた試合。成績・一覧・過去の相手など、試合を数える所は全部ここを通す。
+// 練習は id が 'demo-' で始まるので、クラウドに送らない・消した印を残さない、はデモと同じ扱いになる
+export const realGames = (games) => Object.values(games || {}).filter((g) => g && !g.practice);
 // 集計の材料にする試合。デモは本物と混ぜない。
 // 本物が1つも無いとき(入れたばかりの人が、デモで試しているとき)だけ、デモを材料にする
 export function countedGames(games) {
-  const all = (games || []).filter(Boolean);
+  const all = realGames(games);
   const real = all.filter((g) => !isDemo(g));
   return real.length ? real : all;
 }

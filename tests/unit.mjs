@@ -6712,34 +6712,93 @@ test('名簿貼り付け: 「1番 6大槻」の守備番号・DH・打順の外�
   assert.equal(parseRosterText('藤田 投\n黒瀬 捕').pitcher, null);
 });
 
-test('チームに配る案内: 全員向けは観戦リンクだけ、記録係向けはログイン情報の真下に記録員リンク', async () => {
+test('チームに送る文: 全員には見るリンクだけ、記録係には参加リンクだけ。片方しか無くても作れる', async () => {
   const { buildTeamKit } = await import('../src/lib/teamKit.js');
-  const k = buildTeamKit({
-    team: 'バンコク・タイガース', liveUrl: 'https://x/?live=L', scorerUrl: 'https://x/?ct=C',
-    email: 'team@example.com', password: 'pass123', expiresAt: new Date(2026, 11, 12).getTime(), lang: 'ja',
-  });
-  // 全員向けにログイン情報や記録員リンクは入らない
-  assert.ok(k.all.includes('https://x/?live=L') && k.all.includes('バンコク・タイガース'));
-  assert.ok(!k.all.includes('pass123') && !k.all.includes('?ct=') && !k.all.includes('team@example.com'));
-  assert.ok(k.all.endsWith('\nhttps://aibss.vercel.app/guide.html') && k.scorer.endsWith('\nhttps://aibss.vercel.app/guide.html'), k.all);
-  // 記録係向け: ログイン情報 → 真下にリンク、期限、パスワードを変えない注意
-  const lines = k.scorer.split('\n');
-  const iPw = lines.findIndex((l) => l.includes('pass123'));
-  const iLink = lines.indexOf('https://x/?ct=C');
-  assert.ok(iPw > 0 && iLink > iPw && iLink - iPw <= 3, k.scorer);
-  assert.ok(k.scorer.includes('12月12日') && k.scorer.includes('パスワードは変えないでください'));
-  assert.ok(!k.scorer.includes('?live='));
-  // ログイン情報なし(記録係が自分のアカウントで入る)なら、その行もパスワードの注意も無い
-  const k2 = buildTeamKit({ team: 'T', scorerUrl: 'https://x/?ct=C', lang: 'ja' });
-  assert.ok(!k2.scorer.includes('ログイン情報') && !k2.scorer.includes('パスワード'));
-  assert.ok(k2.scorer.includes('https://x/?ct=C'));
-  // リンクが無ければ空
-  assert.equal(buildTeamKit({}).all, '');
-  assert.equal(buildTeamKit({}).scorer, '');
-  // 英語
-  const en = buildTeamKit({ team: 'T', liveUrl: 'L', scorerUrl: 'C', email: 'e@x', password: 'p', lang: 'en' });
-  assert.ok(en.all.includes('No login') && en.scorer.includes('Email: e@x'));
-  assert.ok(en.all.endsWith('\nhttps://aibss.vercel.app/guide-en.html'), '英語の案内には、英語のガイド');
+  const { MESSAGES } = await import('../src/lib/i18n.js');
+  for (const lang of ['ja', 'en']) {
+    const k = buildTeamKit({ team: '下町タイガース', liveUrl: 'https://x/?live=L', joinUrl: 'https://x/#join=J', lang });
+    // 書き込める鍵が、全員向けの文に混ざらない
+    assert.ok(k.all.includes('https://x/?live=L') && !k.all.includes('join='), k.all);
+    assert.ok(k.scorer.includes('https://x/#join=J') && !k.scorer.includes('live='), k.scorer);
+    assert.ok(k.all.includes('下町タイガース') && k.scorer.includes('下町タイガース'));
+    // リンクの行には、リンクだけを書く(後ろに字が続くと、LINEがリンクに含めてしまう)
+    for (const line of `${k.all}\n${k.scorer}`.split('\n')) if (line.includes('https://')) assert.match(line, /^https:\/\/\S+$/);
+    // 貼り付ける先のボタンの名前は、アプリの文言と同じ
+    const label = MESSAGES[lang]['notice.entry'].replace(/^\S+ /, '');
+    assert.ok(k.scorer.includes(label), `${label}\n${k.scorer}`);
+    assert.doesNotMatch(k.scorer, /undefined|\{/);
+    assert.equal(buildTeamKit({ team: 'x', liveUrl: 'https://x/?live=L', lang }).scorer, '');
+    assert.equal(buildTeamKit({ team: 'x', joinUrl: 'https://x/#join=J', lang }).all, '');
+  }
+});
+
+test('参加のリンク: 文をまるごと貼っても読める。途中で切れたものは、切れたと分かる', async () => {
+  const { joinUrl, readNotice, newScorerLogin, isSharedLogin } = await import('../src/lib/joinKey.js');
+  const { buildTeamKit } = await import('../src/lib/teamKit.js');
+  const login = newScorerLogin();
+  assert.ok(isSharedLogin(login.email) && !isSharedLogin('score-abc@example.com') && !isSharedLogin('lead@example.com'));
+  assert.ok(login.password.length >= 16);
+  assert.notEqual(newScorerLogin().password, login.password);
+  const who = { teamId: '7d0c2a4e-1111-4222-8333-444455556666', team: 'バンコク・タイガース⚾', ...login };
+  const url = joinUrl({ ...who, lang: 'ja' });
+  const want = { kind: 'join', ...who };
+  assert.deepEqual(readNotice(url), want);
+  // LINE で届いた文を、まるごと貼り付けたとき。前後に人の言葉が付いていてもよい
+  const text = buildTeamKit({ team: who.team, liveUrl: 'https://x/?live=L', joinUrl: url, lang: 'ja' }).scorer;
+  assert.deepEqual(readNotice(`おつかれさまです！\n${text}\nよろしくお願いします`), want);
+  // 自分で決めたメールアドレスでも、そのまま運べる
+  const own = { ...who, email: 'team+tigers@example.com', password: 'pass 123"\\' };
+  assert.deepEqual(readNotice(joinUrl({ ...own, lang: 'en' })), { kind: 'join', ...own });
+  assert.equal(readNotice(url.slice(0, -20)).kind, 'broken');
+  assert.equal(readNotice('https://aibss.vercel.app/?ct=ABCDEFGH1234&lang=ja').kind, 'invite');
+  assert.equal(readNotice('https://aibss.vercel.app/?live=abcdef0123456789&lang=ja').kind, 'live');
+  assert.equal(readNotice('こんにちは'), null);
+  assert.ok(!/@|%40/.test(url), 'リンクを見ても、メールアドレスと分からない');
+});
+
+test('入力の練習: 9人で始まり、集計にもデータの書き出しにも入らない。終わると跡が残らない', async () => {
+  const { loadStore } = await import('./helpers/store.mjs');
+  const { reducer, initialState } = await loadStore();
+  const { realGames, countedGames } = await import('../src/lib/model.js');
+  const { scopedGames } = await import('../src/lib/year.js');
+  const { datasetEligibility } = await import('../src/lib/datasetExtract.js');
+  const { practiceStep } = await import('../src/lib/practice.js');
+  // 3人しかいないチーム
+  let s = { ...initialState, games: {}, players: [] };
+  for (const name of ['青木', '井上', '上田']) s = reducer(s, { type: 'ADD_PLAYER', name });
+  s = reducer(s, { type: 'START_PRACTICE' });
+  const g = s.games[s.currentGameId];
+  assert.ok(g.practice && g.id.startsWith('demo-practice-'));
+  assert.equal(g.lineup.length, 9);
+  assert.deepEqual([...new Set(g.lineup.map((l) => l.position))].length, 9, '守備位置が9つとも埋まる');
+  assert.ok(g.currentPitcherId);
+  assert.equal(s.history.length, 0);
+  assert.equal(practiceStep(g).key, 'result');
+  // もう一度押すと、途中の練習に戻る(2つ作らない)
+  assert.equal(Object.keys(reducer({ ...s, currentGameId: null }, { type: 'START_PRACTICE' }).games).length, 1);
+  s = reducer(s, { type: 'CONFIRM_PLAY', gameId: g.id, payload: { result: 'bb', moves: [], batterTo: 1 } });
+  assert.equal(practiceStep(s.games[g.id]).key, 'undo');
+  s = reducer(s, { type: 'UNDO' });
+  assert.equal(practiceStep(s.games[g.id]).key, 'more');
+  assert.deepEqual(realGames(s.games), []);
+  assert.deepEqual(countedGames(Object.values(s.games)), []);
+  assert.deepEqual(scopedGames(s, { scope: 'year' }), []);
+  assert.deepEqual(scopedGames(s, { scope: 'all' }), []);
+  assert.equal(scopedGames(s, { scope: 'game', gameId: g.id }).length, 1, 'その試合だけを見るときは出る');
+  assert.equal(datasetEligibility(s.games[g.id]).ok, false);
+  const done = reducer(s, { type: 'END_PRACTICE', id: g.id });
+  assert.deepEqual(done.games, {});
+  assert.deepEqual(done.players.map((p) => p.name), ['青木', '井上', '上田']);
+  assert.equal(done.currentGameId, null);
+  assert.equal(done.history.length, 0);
+  assert.deepEqual(done.pendingDeletes.games, []);
+  // 本番の記録に変える: 番号も選手も、クラウドに送れるものになる
+  const kept = reducer(s, { type: 'END_PRACTICE', id: g.id, keep: true });
+  const real = kept.games[kept.currentGameId];
+  assert.ok(!JSON.stringify(real).includes('demo-') && real.origin === 'live' && !real.practice && real.opponent === '');
+  assert.ok(real.lineup.every((l) => kept.players.some((p) => p.id === l.playerId)), '打順の全員が、選手一覧にいる');
+  assert.equal(kept.players.filter((p) => p.provisional).length, 6, '借りた6人は「名前がまだの選手」になる');
+  assert.equal(realGames(kept.games).length, 1);
 });
 
 test('応援の要約: スタンプの合計・上位プレー・統合した選手のコインは残した選手に足す', async () => {

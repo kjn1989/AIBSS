@@ -150,7 +150,7 @@ export default function ResultTab() {
         <select value={game.id} onChange={(e) => setGameId(e.target.value)}>
           {games.map((g) => (
             <option key={g.id} value={g.id}>
-              {shortDate(g.date)} vs {g.opponent || t('restab.opponentFallback')} ({g.myScore}-{g.oppScore}){g.season ? ` [${g.season}]` : ''}{g.status === 'ongoing' ? t('restab.ongoing') : ''}{isDemo(g) ? t('restab.demo') : ''}
+              {shortDate(g.date)} vs {g.opponent || t('restab.opponentFallback')} ({g.myScore}-{g.oppScore}){g.season ? ` [${g.season}]` : ''}{g.status === 'ongoing' ? t('restab.ongoing') : ''}{g.practice ? t('practice.label') : isDemo(g) ? t('restab.demo') : ''}
             </option>
           ))}
         </select>

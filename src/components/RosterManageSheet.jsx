@@ -1,6 +1,7 @@
 import React, { useState, useMemo } from 'react';
 import { useStore, useT } from '../state/store.jsx';
 import Sheet from './Sheet.jsx';
+import { realGames } from '../lib/model.js';
 import {
   isArchived, tenureByPlayer, currentSchoolYear, DEFAULT_YEAR_START_MONTH,
   usesGrade, gradeOf, maxGradeOf, defaultSchoolType,
@@ -30,7 +31,7 @@ export default function RosterManageSheet({ onClose }) {
   const gradeOn = usesGrade(state.settings.edition, state.settings.abroad);
   const maxGrade = maxGradeOf(state.settings.schoolType || defaultSchoolType(state.settings.edition)) || 6;
   const tenure = useMemo(
-    () => tenureByPlayer(Object.values(state.games), startMonth),
+    () => tenureByPlayer(realGames(state.games), startMonth),
     [state.games, startMonth],
   );
 

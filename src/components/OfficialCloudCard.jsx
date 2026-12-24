@@ -1,12 +1,17 @@
 import React, { useState, useEffect } from 'react';
-import { useStore, useT, persist } from '../state/store.jsx';
+import { useStore, useT } from '../state/store.jsx';
+import { openCloudTeam } from '../state/openTeam.js';
 import {
   officialAvailable, watchAuth, loginWithPassword, signUpWithPassword, logout,
-  createCloudTeam, createInvite, inviteUrl, inviteTokenFrom, listMyTeams, listMembers, setMemberRole, removeMember, deleteCloudTeam,
+  createCloudTeam, createInvite, inviteUrl, listMyTeams, listMembers, setMemberRole, removeMember, deleteCloudTeam,
   sendLoginLink, transferOwnership, teamOwnerUid,
   deleteMyAccount,
 } from '../lib/officialCloud.js';
-import { getActiveProfileId, findProfileByOfficialTeamId, addProfile, switchActiveProfile } from '../lib/profiles.js';
+import { isDefaultTeamName, looksLikeEmail } from '../lib/profiles.js';
+import { EDITIONS } from '../lib/model.js';
+import EditionText from './EditionText.jsx';
+import { openPaste } from './JoinCard.jsx';
+import { isSharedLogin } from '../lib/joinKey.js';
 import QRCode from './QRCode.jsx';
 import LiveLinkPanel from './LiveLinkPanel.jsx';
 import TeamSetupChecklist from './TeamSetupChecklist.jsx';
@@ -16,26 +21,10 @@ import { isNative } from '../lib/nativeBridge.js';
 
 const ROLE_KEYS = ['owner', 'scorer', 'viewer'];
 
-// 招待リンクを貼って参加する。アプリ版(と、ホーム画面に追加したWeb版)では、届いたリンクを
-// 押すとブラウザの方が開いてしまうので、アプリの中で参加するにはここに貼る
-function JoinByLink() {
+// 代表の人から届いた文で参加する人の入口(貼り付けの画面は JoinCard.jsx)
+function PasteEntry() {
   const t = useT();
-  const [link, setLink] = useState('');
-  const token = inviteTokenFrom(link);
-  return (
-    <details className="join-link mt8">
-      <summary>{t('occ.joinSummary')}</summary>
-      <p className="small dim" style={{ marginTop: 6 }}>{t('occ.joinHint')}</p>
-      <input type="text" inputMode="url" autoComplete="off" placeholder={t('occ.joinPh')} value={link} onChange={(e) => setLink(e.target.value)} />
-      {link.trim() && !token && <p className="small" style={{ color: 'var(--red)' }}>{t('occ.joinBad')}</p>}
-      <button
-        className="mt8" style={{ width: '100%' }} disabled={!token}
-        onClick={() => window.dispatchEvent(new CustomEvent('aibss:join', { detail: token }))}
-      >
-        {t('occ.joinBtn')}
-      </button>
-    </details>
-  );
+  return <button className="mt12 paste-entry" style={{ width: '100%' }} onClick={openPaste}>{t('notice.entry')}</button>;
 }
 
 // AI-BASE公式クラウド(Supabase): ログイン+チーム登録+招待+メンバー管理。
@@ -59,6 +48,7 @@ export default function OfficialCloudCard() {
   const [members, setMembers] = useState(null);
   const [myRole, setMyRole] = useState('');
   const [myTeams, setMyTeams] = useState(null); // このアカウントが参加済みのクラウドのチーム
+  const [kitTick, setKitTick] = useState(0); // 案内の文を作ると、観戦リンクとメンバーが増える。下の表示も取り直す
   const [delText, setDelText] = useState(''); // アカウント削除の確認入力(メールアドレスの一致を求める)
   const lang = state.settings.lang || 'ja';
   const teamId = state.settings.officialTeamId;
@@ -75,38 +65,8 @@ export default function OfficialCloudCard() {
     listMyTeams().then(setMyTeams).catch(() => setMyTeams([]));
   }, [user, teamId]);
 
-  // クラウドのチームへ接続する。重要: クラウドのチームは「ローカルのチーム(プロフィール)」と
-  // 1対1で対応させる。1つのプロフィールに複数のクラウドチームを付け替えると、各チームの
-  // 選手・試合が同じプロフィールに流れ込んで混ざり(ヘッダー名も変わらない)、さらに送信側が
-  // 混ざった選手を各チームへ書き戻してクラウドまで汚染される。これを防ぐため:
-  //   1) そのチームに紐付いた既存プロフィールがあれば、それへ切り替える
-  //   2) 現プロフィールが空(未接続・選手/試合ゼロ)なら、その場で紐付ける
-  //   3) それ以外は、そのチーム専用の新規プロフィールを作って切り替える(空から同期)
-  const connectTeam = (tid, teamName, role) => () => {
-    const activeId = getActiveProfileId();
-    const existing = findProfileByOfficialTeamId(tid);
-    if (existing) {
-      if (existing.id === activeId) return; // すでにこのチームに接続中
-      persist(state); // 切り替え前に現在のチームの最新データを保存
-      switchActiveProfile(existing.id);
-      window.location.reload();
-      return;
-    }
-    const currentEmpty = !state.settings.officialTeamId
-      && (state.players?.length || 0) === 0
-      && Object.keys(state.games || {}).length === 0;
-    if (currentEmpty) {
-      // まっさらな現プロフィールをこのチーム専用にする(ヘッダー名もチーム名へ)。
-      // ロールも即時に反映し、権限が確定するまでの閲覧専用フラッシュを避ける。
-      dispatch({ type: 'UPDATE_SETTINGS', patch: { officialTeamId: tid, teamName: teamName || state.settings.teamName, officialRole: role || null } });
-      return;
-    }
-    // 専用の新規プロフィールを作成して切り替え。空データから当該チームのみを同期する
-    persist(state);
-    const p = addProfile(teamName || t('app.teamFallback'), state.settings.edition || '草野球', { officialTeamId: tid, officialRole: role || null });
-    switchActiveProfile(p.id);
-    window.location.reload();
-  };
+  // クラウドのチームへ接続する(混ざらないように開く決まりは state/openTeam.js)
+  const connectTeam = (tm) => () => openCloudTeam(state, dispatch, { teamId: tm.teamId, name: tm.teamName, edition: tm.edition, role: tm.role });
 
   // クラウドからチームを完全削除(owner専用)。ローカルデータは残す。
   const deleteTeam = (tid, name) => () => {
@@ -131,7 +91,7 @@ export default function OfficialCloudCard() {
         setErr(e?.message || t('occ.membersError'));
       }
     })();
-  }, [user, teamId]);
+  }, [user, teamId, kitTick]);
 
   const run = (fn) => async () => {
     setErr('');
@@ -158,11 +118,14 @@ export default function OfficialCloudCard() {
     setMyRole('');
   });
 
+  // 名前を決めてから登録する。決めないまま登録すると、観戦ページにも案内の文にも「マイチーム」と出てしまう
+  const [regName, setRegName] = useState(isDefaultTeamName(state.settings.teamName) ? '' : state.settings.teamName);
   const registerTeam = run(async () => {
-    const id = await createCloudTeam({ name: state.settings.teamName || t('app.teamFallback'), edition: state.settings.edition || '草野球' });
+    const teamName = regName.trim();
+    const id = await createCloudTeam({ name: teamName, edition: state.settings.edition || '草野球' });
     // officialTeamIdを設定するとCloudSyncが接続し、既存の選手・試合・参加メンバーを自動アップロードする。
     // 登録者はowner。ロールも即時に設定して入力を許可する(取得待ちの閲覧専用フラッシュを避ける)。
-    dispatch({ type: 'UPDATE_SETTINGS', patch: { officialTeamId: id, officialRole: 'owner' } });
+    dispatch({ type: 'UPDATE_SETTINGS', patch: { teamName, officialTeamId: id, officialRole: 'owner' } });
   });
 
   const makeInvite = (role) => run(async () => {
@@ -261,7 +224,7 @@ export default function OfficialCloudCard() {
               </>
             )}
           </details>
-          <JoinByLink />
+          <PasteEntry />
         </>
       )}
 
@@ -282,7 +245,7 @@ export default function OfficialCloudCard() {
                   <div className="grow">
                     <b>{tm.teamName}</b> <span className="pill">{roleLabel(tm.role)}</span>
                   </div>
-                  <button className="primary small" disabled={busy} onClick={connectTeam(tm.teamId, tm.teamName, tm.role)}>
+                  <button className="primary small" disabled={busy} onClick={connectTeam(tm)}>
                     {t('occ.connectTeam')}
                   </button>
                   {tm.role === 'owner' && (
@@ -299,15 +262,28 @@ export default function OfficialCloudCard() {
           <p className="small dim" style={{ marginBottom: 10 }}>
             {t('occ.registerDesc')}
           </p>
+          <label className="small dim">{t('set.teamName')}</label>
+          <input
+            value={regName} maxLength={30} autoComplete="off" name="register-team-name" placeholder={t('occ.registerNamePh')} aria-label={t('occ.registerNamePh')}
+            onChange={(e) => !looksLikeEmail(e.target.value) && setRegName(e.target.value)}
+          />
+          <label className="small dim mt8" style={{ display: 'block' }}>{t('occ.registerKind')}</label>
+          <div className="toggle-row editions">
+            {EDITIONS.map((ed) => (
+              <button key={ed} className={state.settings.edition === ed ? 'active' : ''} onClick={() => dispatch({ type: 'UPDATE_SETTINGS', patch: { edition: ed } })}>
+                <EditionText edition={ed} />
+              </button>
+            ))}
+          </div>
           <button
             className={myTeams && myTeams.length ? 'ghost' : 'primary'}
             style={{ width: '100%' }}
-            disabled={busy}
+            disabled={busy || !regName.trim()}
             onClick={registerTeam}
           >
             {t('occ.registerBtn')}
           </button>
-          <JoinByLink />
+          <PasteEntry />
         </>
       )}
 
@@ -335,11 +311,12 @@ export default function OfficialCloudCard() {
           )}
 
           {/* 新しいチームの立ち上げ: 次にやることの一覧と、チームに配る案内づくり */}
-          {myRole === 'owner' && <TeamSetupChecklist teamId={teamId} members={members} />}
+          {myRole === 'owner' && <TeamSetupChecklist teamId={teamId} onKitClosed={() => setKitTick((n) => n + 1)} />}
 
           {(myRole === 'owner') && (
-            <>
-              <div className="section-title">{t('occ.inviteTitle')}</div>
+            <details className="own-account mt12">
+              <summary>{t('occ.inviteTitle')}</summary>
+              <p className="small dim" style={{ margin: '6px 0' }}>{t('occ.inviteDesc')}</p>
               <div className="grid2">
                 <button disabled={busy} onClick={() => makeInvite('scorer')}>{t('occ.inviteScorer')}</button>
                 <button disabled={busy} onClick={() => makeInvite('viewer')}>{t('occ.inviteViewer')}</button>
@@ -368,13 +345,13 @@ export default function OfficialCloudCard() {
                   )}
                 </div>
               )}
-            </>
+            </details>
           )}
 
           {(myRole === 'owner' || myRole === 'scorer') && (
             <>
               <div className="section-title">{t('livelink.title')}</div>
-              <LiveLinkPanel teamId={teamId} />
+              <LiveLinkPanel key={kitTick} teamId={teamId} />
             </>
           )}
 
@@ -390,7 +367,7 @@ export default function OfficialCloudCard() {
                   <div className="grow" style={{ flex: '1 1 100%', minWidth: 0, overflowWrap: 'anywhere' }}>
                     <b>{m.name || m.email}</b>
                     {m.uid === ownerUid && <span className="owner-chip">{t('occ.ownerChip')}</span>}
-                    <div className="dim small">{m.email}</div>
+                    <div className="dim small">{isSharedLogin(m.email) ? t('occ.sharedNote') : m.email}</div>
                   </div>
                   {myRole === 'owner' && m.uid !== user.uid ? (
                     <>
@@ -406,7 +383,8 @@ export default function OfficialCloudCard() {
                         {ROLE_KEYS.map((k) => <option key={k} value={k}>{roleLabel(k)}</option>)}
                       </select>
                       {/* 所有アカウントを持っている本人だけが渡せる。渡すと自分は渡せなくなる */}
-                      {user.uid === ownerUid && m.uid !== ownerUid && (
+                      {/* みんなで使うログインには渡さない(だれのものでもないアカウントが、チームを消せるようになる) */}
+                      {user.uid === ownerUid && m.uid !== ownerUid && !isSharedLogin(m.email) && (
                         <button
                           className="small ghost"
                           onClick={() => window.confirm(t('occ.transferConfirm', { name: m.name || m.email })) && run(async () => {
@@ -443,7 +421,7 @@ export default function OfficialCloudCard() {
               {myTeams.filter((tm) => tm.teamId !== teamId).map((tm) => (
                 <div className="row" key={tm.teamId}>
                   <div className="grow"><b>{tm.teamName}</b> <span className="pill">{roleLabel(tm.role)}</span></div>
-                  <button className="primary small" disabled={busy} onClick={connectTeam(tm.teamId, tm.teamName, tm.role)}>{t('occ.connectTeam')}</button>
+                  <button className="primary small" disabled={busy} onClick={connectTeam(tm)}>{t('occ.connectTeam')}</button>
                   {tm.role === 'owner' && (
                     <button className="small ghost" style={{ color: 'var(--red)' }} disabled={busy} onClick={deleteTeam(tm.teamId, tm.teamName)}>
                       {t('occ.deleteTeamShort')}

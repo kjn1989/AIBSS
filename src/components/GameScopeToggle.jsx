@@ -1,6 +1,6 @@
 import React from 'react';
 import { useStore, useT } from '../state/store.jsx';
-import { countedGames } from '../lib/model.js';
+import { countedGames, realGames } from '../lib/model.js';
 import { yearsInGames, labelOfYear, resolveYear, scopedGames, DEFAULT_YEAR_START_MONTH } from '../lib/year.js';
 import { tournaments as listTournaments } from '../lib/tournament.js';
 import TournamentSummary from './TournamentSummary.jsx';
@@ -19,7 +19,7 @@ export default function GameScopeToggle({ value, onChange }) {
   const t = useT();
   const lang = state.settings.lang || 'ja';
   const startMonth = state.settings.yearStartMonth || DEFAULT_YEAR_START_MONTH;
-  const games = Object.values(state.games).sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+  const games = realGames(state.games).sort((a, b) => (b.date || '').localeCompare(a.date || ''));
   const years = yearsInGames(games, startMonth);
   const seasons = [...new Set(games.map((g) => g.season).filter(Boolean))];
   const curYear = resolveYear(games, value, startMonth);

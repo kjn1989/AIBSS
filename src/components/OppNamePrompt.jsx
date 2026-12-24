@@ -2,7 +2,7 @@ import React, { useState, useMemo } from 'react';
 import { useStore, useT } from '../state/store.jsx';
 import { oppBattingByLetter, oppPitchingStats, oppHasName } from '../lib/oppBox.js';
 import { lastOppRoster } from '../lib/matchup.js';
-import { formatIP } from '../lib/model.js';
+import { formatIP, realGames } from '../lib/model.js';
 
 // ============================================================
 // 相手選手名の聞き出し
@@ -43,7 +43,7 @@ export default function OppNamePrompt({ game }) {
   // 同じ相手と過去に対戦していれば、そのときの名前を候補に出す
   const known = useMemo(() => {
     const r = lastOppRoster(
-      Object.values(state.games).filter((g) => g.id !== game.id),
+      realGames(state.games).filter((g) => g.id !== game.id),
       game.opponent,
     );
     return r ? [...new Set(Object.values(r.oppNames || {}))] : [];

@@ -3,6 +3,7 @@ import { useStore, useT } from '../state/store.jsx';
 import { oppPlayerAtBats, buildMatchups } from '../lib/matchup.js';
 import SprayChart from './SprayChart.jsx';
 import { fmtAvg, fmtPct } from '../lib/stats.js';
+import { realGames } from '../lib/model.js';
 
 // ============================================================
 // 相手選手ページ
@@ -21,12 +22,12 @@ export default function OppPlayerView({ oppKey, onClose }) {
   const nameOf = (id) => state.players.find((p) => p.id === id)?.name || id;
 
   const data = useMemo(
-    () => oppPlayerAtBats(Object.values(state.games), oppKey),
+    () => oppPlayerAtBats(realGames(state.games), oppKey),
     [state.games, oppKey],
   );
   // 自軍投手別の被打率(この相手に誰が抑えているか)
   const vsPitchers = useMemo(() => {
-    const { pitching } = buildMatchups(Object.values(state.games));
+    const { pitching } = buildMatchups(realGames(state.games));
     return pitching.filter((r) => r.oppKey === oppKey).sort((a, b) => b.pa - a.pa);
   }, [state.games, oppKey]);
 

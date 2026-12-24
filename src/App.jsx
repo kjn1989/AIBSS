@@ -1,6 +1,5 @@
 import React, { useState, useEffect, useRef, useLayoutEffect } from 'react';
 import { useStore, useT } from './state/store.jsx';
-import { recorderName, saveRecorderName } from './lib/baton.js';
 import ErrorBoundary, { CrashProbe } from './components/ErrorBoundary.jsx';
 import HomeTab from './components/HomeTab.jsx';
 import ScoreTab from './components/ScoreTab.jsx';
@@ -13,9 +12,7 @@ import PersistWarning from './components/PersistWarning.jsx';
 import UndoSnackbar from './components/UndoSnackbar.jsx';
 import SubToast from './components/SubToast.jsx';
 import { decodeConfig } from './components/WatchView.jsx';
-import { officialAvailable, currentUserAsync, loginWithPassword, joinByInvite, logout } from './lib/officialCloud.js';
-import { addProfile, switchActiveProfile, findProfileByOfficialTeamId, updateProfileMeta } from './lib/profiles.js';
-import { persist } from './state/store.jsx';
+import JoinCard from './components/JoinCard.jsx';
 import { DiamondIcon, LedWordmark } from './components/BrandMark.jsx';
 import EditionText from './components/EditionText.jsx';
 import { registerBackButtonHandler } from './lib/nativeBridge.js';
@@ -55,74 +52,6 @@ function useInvite(dispatch) {
   return { invite, accept, dismiss: () => setInvite(null) };
 }
 
-// 公式クラウドの招待リンク(?ct=トークン)で開かれたら、ログイン→チーム参加→専用の
-// チームプロフィール作成、まで面倒を見る
-function useOfficialJoin(state, t) {
-  const [token, setToken] = useState(null);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
-  const [needLogin, setNeedLogin] = useState(false);
-  const [signedAs, setSignedAs] = useState(''); // すでにログインしているアカウント(別のアカウントで参加したいとき用)
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [name, setName] = useState(recorderName());
-
-  const begin = (tk) => {
-    setToken(tk);
-    setError('');
-    if (officialAvailable()) currentUserAsync().then((u) => { setNeedLogin(!u); setSignedAs(u?.email || ''); });
-  };
-  useEffect(() => {
-    // 設定の「招待リンクを貼り付ける」から来たとき(アプリ版では、リンクを押すとブラウザが開いてしまうため)
-    const onJoin = (e) => begin(e.detail);
-    window.addEventListener('aibss:join', onJoin);
-    const tk = new URLSearchParams(window.location.search).get('ct');
-    if (tk) {
-      const clean = new URL(window.location.href);
-      clean.search = '';
-      window.history.replaceState({}, '', clean.toString());
-      begin(tk);
-    }
-    return () => window.removeEventListener('aibss:join', onJoin);
-  }, []);
-
-  const join = async () => {
-    setBusy(true);
-    setError('');
-    try {
-      if (!(await currentUserAsync())) {
-        if (!email.includes('@') || password.length < 6) {
-          throw new Error(t('join.errFields'));
-        }
-        // 招待リンクではログインだけ。アカウントを作るのは設定の「公式クラウド」から(管理者が行う)
-        await loginWithPassword(email.trim(), password);
-      }
-      if (name.trim()) saveRecorderName(name); // 共有アカウントでも、スマホごとに誰か分かるように
-      const meta = await joinByInvite(token);
-      // 参加したクラウドチーム専用のローカルプロフィールを作って切り替える。
-      // 招待のロール(観戦/記録係)も即時に保存し、観戦URL参加直後から正しく権限が効くようにする。
-      persist(state); // 現在のチームを保存してから
-      // 同じチームにもう一度参加したときは、この端末にある同じチームを使う(重複を作らない)
-      const existing = findProfileByOfficialTeamId(meta.teamId);
-      const p = existing || addProfile(meta.name, meta.edition, { officialTeamId: meta.teamId, officialRole: meta.role || null });
-      if (existing) updateProfileMeta(existing.id, { officialRole: meta.role || existing.officialRole || null });
-      switchActiveProfile(p.id);
-      window.location.reload();
-    } catch (e) {
-      setError(e?.message || String(e));
-      setBusy(false);
-    }
-  };
-  // 一度ログインした端末で、チーム専用の別アカウントとして参加し直す
-  const switchAccount = async () => {
-    setBusy(true);
-    setError('');
-    try { await logout(); setNeedLogin(true); setSignedAs(''); } catch (e) { setError(e?.message || String(e)); }
-    setBusy(false);
-  };
-  return { token, busy, error, join, needLogin, signedAs, switchAccount, email, setEmail, password, setPassword, name, setName, dismiss: () => setToken(null) };
-}
-
 export default function App() {
   const [tab, setTab] = useState('home');
   const { state, dispatch } = useStore();
@@ -132,7 +61,6 @@ export default function App() {
   }, [state.settings.outdoor]);
   const t = useT();
   const { invite, accept, dismiss } = useInvite(dispatch);
-  const officialJoin = useOfficialJoin(state, t);
 
   // Android物理/ジェスチャー「戻る」: ホーム以外ならホームタブへ、ホームなら最小化(Webでは無効)
   const tabRef = useRef(tab);
@@ -160,45 +88,7 @@ export default function App() {
     <div className="app" data-edition={state.settings.edition || '草野球'}>
       <CloudSync />
       <PersistWarning />
-      {officialJoin.token && (
-        <div className="invite-overlay">
-          <div className="invite-card">
-            <h2>{t('join.officialTitle')}</h2>
-            <p className="small dim">{t('join.officialDesc')}</p>
-            {officialJoin.needLogin && <p className="small dim mt8">{t('join.sharedHint')}</p>}
-            {officialJoin.needLogin && (
-              <>
-                <input
-                  type="email" autoComplete="username" name="email" placeholder={t('join.email')}
-                  value={officialJoin.email} onChange={(e) => officialJoin.setEmail(e.target.value)}
-                />
-                <input
-                  type="password" autoComplete="current-password" name="password" placeholder={t('join.password')} className="mt8"
-                  value={officialJoin.password} onChange={(e) => officialJoin.setPassword(e.target.value)}
-                />
-              </>
-            )}
-            {!officialJoin.needLogin && officialJoin.signedAs && (
-              <div className="mt8">
-                <p className="small">{t('join.signedAs', { email: officialJoin.signedAs })}</p>
-                <button className="small" disabled={officialJoin.busy} onClick={officialJoin.switchAccount}>{t('join.otherAccount')}</button>
-              </div>
-            )}
-            <input
-              className="mt8" maxLength={20} placeholder={t('join.namePh')}
-              value={officialJoin.name} onChange={(e) => officialJoin.setName(e.target.value)}
-            />
-            <p className="small dim">{t('join.nameHint')}</p>
-            {officialJoin.error && <div className="warn-box mt8">⚠️ {officialJoin.error}</div>}
-            <div className="sheet-actions">
-              <button className="ghost" onClick={officialJoin.dismiss} disabled={officialJoin.busy}>{t('join.notNow')}</button>
-              <button className="primary" onClick={officialJoin.join} disabled={officialJoin.busy}>
-                {officialJoin.busy ? t('join.joining') : officialJoin.needLogin ? t('join.signInAndJoin') : t('join.join')}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      <JoinCard />
       {invite && (
         <div className="invite-overlay">
           <div className="invite-card">
@@ -249,11 +139,11 @@ export default function App() {
         <ErrorBoundary resetKey={tab} lang={state.settings.lang || 'ja'} stateRef={stateRef}>
           <CrashProbe tab={tab} />
           {tab === 'home' && <HomeTab onNavigate={setTab} />}
-          {tab === 'score' && <ScoreTab />}
+          {tab === 'score' && <ScoreTab onNavigate={setTab} />}
           {tab === 'order' && <OrderTab />}
           {tab === 'stats' && <StatsTab />}
           {tab === 'result' && <ResultTab />}
-          {tab === 'settings' && <SettingsTab />}
+          {tab === 'settings' && <SettingsTab onNavigate={setTab} />}
         </ErrorBoundary>
       </main>
 

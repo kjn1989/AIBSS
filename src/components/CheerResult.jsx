@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { useStore, useT, usePlayerName, playerAliasMap } from '../state/store.jsx';
 import { teamLiveStats, CHEER_STAMPS, CHEER_EMOJI } from '../lib/officialCloud.js';
 import { cheerSummary, CheerTop, playersFromLogs } from './Cheer.jsx';
+import { realGames } from '../lib/model.js';
 
 // ============================================================
 // 観戦の応援(スタンプ・応援コイン)を試合結果に残す
@@ -27,7 +28,7 @@ export function useCheerBackfill() {
     if (!on) return undefined;
     let alive = true;
     const aliases = playerAliasMap(state.players);
-    const todo = Object.values(state.games)
+    const todo = realGames(state.games)
       .filter((g) => g.status === 'finished' && !g.cheers && !String(g.id).startsWith('demo-'))
       .sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0))
       .slice(0, 12);

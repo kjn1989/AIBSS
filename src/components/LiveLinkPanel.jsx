@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useStore, useT } from '../state/store.jsx';
-import { liveShareGet, liveShareCreate, liveShareRevoke, liveUrl, createInvite, inviteUrl } from '../lib/officialCloud.js';
+import { liveShareGet, liveShareCreate, liveShareRevoke, liveUrl } from '../lib/officialCloud.js';
+import { useScorerLink } from './ScorerLink.jsx';
 import QRCode from './QRCode.jsx';
 import Sheet from './Sheet.jsx';
 import { canShare, shareText, copyText } from '../lib/share.js';
@@ -86,20 +87,18 @@ export function LiveLinkSheet({ teamId, onClose }) {
   );
 }
 
-// 記録係の招待リンク(QR付き)。スコア入力画面から、その場で記録係を増やすためのシート。
-// 招待を作れるのはチームのオーナーだけ(supabase/schema.sql の invites_insert)
+// 記録係の参加リンク(QR付き)。スコア入力画面から、その場で記録係を増やすためのシート。
+// となりの人がQRを読み取って、名前を入れるだけで参加できる。作れるのはチームの管理者だけ
 export function ScorerInviteSheet({ teamId, onClose }) {
-  const { state } = useStore();
   const t = useT();
-  const lang = state.settings.lang || 'ja';
-  const [url, setUrl] = useState('');
+  const { login, url, make } = useScorerLink(teamId);
   const [err, setErr] = useState('');
+  const [busy, setBusy] = useState(false);
   const [copied, setCopied] = useState(false);
-  useEffect(() => {
-    let alive = true;
-    createInvite(teamId, 'scorer').then((tk) => alive && setUrl(inviteUrl(tk, lang)), (e) => alive && setErr(e.message || String(e)));
-    return () => { alive = false; };
-  }, [teamId, lang]);
+  const create = async () => {
+    setBusy(true); setErr('');
+    try { await make(); } catch (e) { setErr(e.message || String(e)); } finally { setBusy(false); }
+  };
   const copy = async () => {
     if (await copyText(url)) { setCopied(true); setTimeout(() => setCopied(false), 1800); }
   };
@@ -107,7 +106,10 @@ export function ScorerInviteSheet({ teamId, onClose }) {
   return (
     <Sheet title={t('scorerlink.title')} onClose={onClose}>
       <p className="small dim" style={{ marginTop: 0 }}>{t('scorerlink.desc')}</p>
-      {!url && !err && <p className="small dim">{t('occ.busy')}</p>}
+      {login === undefined && <p className="small dim">{t('occ.busy')}</p>}
+      {login === null && (
+        <button className="primary" style={{ width: '100%' }} disabled={busy} onClick={create}>{busy ? t('occ.busy') : t('scorerlink.create')}</button>
+      )}
       {url && (
         <>
           <div className="qr-box live-qr">

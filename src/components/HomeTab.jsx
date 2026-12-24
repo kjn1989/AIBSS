@@ -6,7 +6,12 @@ import { kindOf, kindPatch, DEFAULT_ADULT_TYPE } from '../lib/editionKind.js';
 import { rulesRegion, US_STARTS, presetById } from '../lib/rules.js';
 import { guidePage } from '../lib/webOrigin.js';
 import YearCloseView from './YearCloseView.jsx';
+import HomeScreenCard from './HomeScreenCard.jsx';
+import TeamSetupChecklist from './TeamSetupChecklist.jsx';
+import { openPaste } from './JoinCard.jsx';
+import { PracticeButton } from './Practice.jsx';
 import ProvisionalNames from './ProvisionalNames.jsx';
+import { realGames } from '../lib/model.js';
 
 // ホーム: 「いま何をすればいいか」が一目で分かる入口に徹する。
 // - 進行中の試合があれば最優先で「試合に戻る」
@@ -17,7 +22,7 @@ export default function HomeTab({ onNavigate }) {
   const { state, dispatch } = useStore();
   const t = useT();
   const [closingYear, setClosingYear] = useState(null);
-  const games = Object.values(state.games);
+  const games = realGames(state.games);
   const ongoing = games
     .filter((g) => g.status === 'ongoing')
     .sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
@@ -110,10 +115,12 @@ export default function HomeTab({ onNavigate }) {
           <button
             className="primary"
             style={{ width: '100%', minHeight: 64, fontSize: 19 }}
-            onClick={() => onNavigate?.('score')}
+            // 練習の途中で押したときは、練習の画面ではなく、新しい試合の画面を出す
+            onClick={() => { if (state.games[state.currentGameId]?.practice) dispatch({ type: 'SELECT_GAME', id: null }); onNavigate?.('score'); }}
           >
             {t('home.newGame')}
           </button>
+          <PracticeButton onStart={() => onNavigate?.('score')} />
           {state.players.length === 0 && (
             <div className="small dim mt8" style={{ textAlign: 'center' }}>
               <p>{t('home.registerHint')}</p>
@@ -122,6 +129,17 @@ export default function HomeTab({ onNavigate }) {
           )}
         </div>
       )}
+
+      {/* 代表の人から届いた文で参加する人の入口。ホーム画面に置いた Web版 と アプリ版 では、LINE のリンクを
+          押してもブラウザのほうが開くので、最初の画面から貼り付けられるようにする */}
+      {firstRun && !state.settings.officialTeamId && (
+        <button className="paste-entry" style={{ width: '100%', marginBottom: 12 }} onClick={openPaste}>{t('notice.entry')}</button>
+      )}
+      {/* クラウドに登録したばかりの代表の人には、残りの準備(選手・送る文)をここにも出す */}
+      {state.settings.officialTeamId && state.settings.officialRole === 'owner' && finished.length === 0 && (
+        <TeamSetupChecklist teamId={state.settings.officialTeamId} home />
+      )}
+      <HomeScreenCard />
 
       {/* 名前がまだの選手(登録なしで始めた・交代でその場で入れた)。入れ忘れを残さない */}
       <ProvisionalNames game={live || null} />
