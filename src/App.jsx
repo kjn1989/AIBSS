@@ -140,7 +140,7 @@ export default function App() {
           <CrashProbe tab={tab} />
           {tab === 'home' && <HomeTab onNavigate={setTab} />}
           {tab === 'score' && <ScoreTab onNavigate={setTab} />}
-          {tab === 'order' && <OrderTab />}
+          {tab === 'order' && <OrderTab onNavigate={setTab} />}
           {tab === 'stats' && <StatsTab />}
           {tab === 'result' && <ResultTab />}
           {tab === 'settings' && <SettingsTab onNavigate={setTab} />}

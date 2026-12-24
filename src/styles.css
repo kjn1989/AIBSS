@@ -79,6 +79,7 @@ button.ghost { background: transparent; }
 /* 文字のリンク。色を決めておかないと、暗い画面では読めない濃い青になる */
 a { color: var(--accent); }
 .text-link { display: inline-flex; align-items: center; min-height: 44px; font-size: 14px; }
+.share-icon { display: inline-block; width: 1.3em; height: 1.3em; vertical-align: -.3em; color: var(--accent); }
 /* 行ごとに押せるリンクの一覧(設定のいちばん下) */
 .link-list a { display: flex; align-items: center; justify-content: space-between; min-height: 48px; border-top: 1px solid var(--border); color: var(--text); text-decoration: none; }
 .link-list a:first-child { border-top: 0; }
@@ -2971,7 +2972,8 @@ html[data-outdoor] .sheet .sheet-actions { box-shadow: 0 -8px 16px rgba(241, 243
 .setup-step.done .setup-n { background: var(--green); color: #fff; border-color: transparent; }
 .setup-step button { margin: 0; white-space: nowrap; }
 .kit-open { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 10px 12px; }
-.kit-open .small { font-weight: 400; opacity: 0.9; }
+.kit-open .small, .set-order .small { font-weight: 400; opacity: 0.9; }
+.set-order { width: 100%; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 10px 12px; }
 .kit-block { margin-top: 12px; padding: 10px; border: 1px solid var(--border); border-radius: 12px; }
 .kit-title { font-weight: 700; margin-bottom: 4px; }
 .kit-text { width: 100%; font-size: 13px; line-height: 1.5; white-space: pre-wrap; resize: vertical; }

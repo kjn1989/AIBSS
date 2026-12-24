@@ -140,7 +140,8 @@ try {
   const B = await makeDevice(b, 'B');
   const p = B.page;
   await p.click('nav button:has-text("スコア入力")'); await p.waitForTimeout(500);
-  await p.click('button:has-text("再開")').catch(() => {});
+  ok('B が「スコア入力」を開くと、いちばん上に進行中の試合と、だれが記録しているかが出る', /^試合中[\s\S]*さくら が記録しています/.test((await p.locator('.main').innerText()).trim()), (await p.locator('.main').innerText()).slice(0, 200));
+  await p.click('button:has-text("見る・引き継ぐ")');
   await p.waitForTimeout(600);
   let body = await p.locator('.main').innerText();
   ok('B には「いま さくら が記録しています」と出る', body.includes('いま さくら が記録しています'), body.slice(0, 200));

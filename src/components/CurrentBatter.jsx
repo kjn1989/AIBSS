@@ -93,7 +93,7 @@ export default function CurrentBatter({ game }) {
           <span className="rank-badge">{b.order}</span>
           <div className="sit-batter"><div className="sit-main">
             <span className="nm">{nameOf(b.playerId)}</span>
-            <span className="pos">{positionLabel(b.position, lang)}</span>
+            {b.position && b.position !== '控' && <span className="pos">{positionLabel(b.position, lang)}</span>}
           </div></div>
           <span className="small dim">{t('cb.atBat')}</span>
         </div>

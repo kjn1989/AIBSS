@@ -122,7 +122,7 @@ A pinch hitter or a new pitcher takes three taps: pick two players, confirm. Sen
 
 
 ■ チームで引き継ぐ
-・チーム用のアカウントを作り、招待リンクを送ると、記録をチームで共有できます
+・代表の人がチームを登録すると、記録係の人は、名前を入れるだけで参加できます
 ・記録係は、試合の途中でも交代できます
 
 
@@ -184,7 +184,7 @@ BUILT FOR THE BALLPARK
 
 
 SHARE THE JOB
-• Create a team account and send an invitation link to share records with your team
+• Register your team once. Scorers join by typing their name, with no account of their own
 • Hand over scorekeeping in the middle of a game
 
 

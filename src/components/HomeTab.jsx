@@ -7,6 +7,7 @@ import { rulesRegion, US_STARTS, presetById } from '../lib/rules.js';
 import { guidePage } from '../lib/webOrigin.js';
 import YearCloseView from './YearCloseView.jsx';
 import HomeScreenCard from './HomeScreenCard.jsx';
+import LiveGameCard from './LiveGameCard.jsx';
 import TeamSetupChecklist from './TeamSetupChecklist.jsx';
 import { openPaste } from './JoinCard.jsx';
 import { PracticeButton } from './Practice.jsx';
@@ -91,25 +92,7 @@ export default function HomeTab({ onNavigate }) {
       {closingYear != null && <YearCloseView year={closingYear} onClose={() => setClosingYear(null)} />}
       {/* 最優先アクション: 試合に戻る or 試合を始める */}
       {live ? (
-        <div className="card" style={{ borderColor: 'var(--accent)' }}>
-          <div className="flex">
-            <span className="pill blue">{t('home.live')}</span>
-            <span className="grow small dim">{live.date} vs {live.opponent || t('restab.opponentFallback')}</span>
-          </div>
-          <div className="hl-final" style={{ fontSize: 34, textAlign: 'center', margin: '8px 0' }}>
-            {live.myScore} - {live.oppScore}
-            <span className="small dim" style={{ marginLeft: 10 }}>
-              {live.rules && live.inning > live.rules.innings ? t('home.extra') : ''}{t(live.isTop ? 'scoreboard.top' : 'scoreboard.bottom', { n: live.inning })}
-            </span>
-          </div>
-          <button
-            className="primary"
-            style={{ width: '100%', minHeight: 56, fontSize: 18 }}
-            onClick={() => openGame(live, 'score')}
-          >
-            {t('home.resume')}
-          </button>
-        </div>
+        <LiveGameCard game={live} onOpen={() => openGame(live, 'score')} />
       ) : (
         <div className="card">
           <button

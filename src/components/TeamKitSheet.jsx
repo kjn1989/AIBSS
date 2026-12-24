@@ -5,6 +5,7 @@ import { buildTeamKit } from '../lib/teamKit.js';
 import { useScorerLink } from './ScorerLink.jsx';
 import Sheet from './Sheet.jsx';
 import { canShare, shareText, copyText } from '../lib/share.js';
+import { isNative } from '../lib/nativeBridge.js';
 
 // 記録係用のメールアドレスを、もう持っているチーム向け(ふだんは畳んでおく)。
 // 渡す前に、そのログインで本当に入れるかを確かめる(打ち間違えた文を、みんなに配らないため)
@@ -88,6 +89,8 @@ export default function TeamKitSheet({ teamId, onClose, onSent }) {
       {kit.all && block('all', kit.all)}
       {kit.scorer && block('scorer', kit.scorer)}
       {err && <div className="warn-box mt8">{err}</div>}
+      {/* ② の文からも開くページ。印刷してベンチに置ける(いまは日本語だけ) */}
+      {lang === 'ja' && <p style={{ margin: '14px 0 0' }}><a className="text-link" href="./start.html" {...(isNative() ? {} : { target: '_blank', rel: 'noopener' })}>{t('kit.printable')}</a></p>}
       {!checking && (
         <details className="kit-more mt8" open={own} onToggle={(e) => setOwn(e.currentTarget.open)}>
           <summary>{t('kit.more')}</summary>
