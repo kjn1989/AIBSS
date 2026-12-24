@@ -41,7 +41,7 @@ const UNDO_LIMIT = 50;
 // 保存のたびに「いま選ばれているチーム」を読み直してはいけない。切り替えた直後や、別のタブで
 // 切り替えたあとに、このチームの記録を、別のチームの置き場へ書いてしまう。
 let openedTeam;
-function openTeamId() {
+export function openTeamId() {
   if (openedTeam === undefined) openedTeam = getActiveProfileId();
   return openedTeam;
 }

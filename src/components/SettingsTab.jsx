@@ -1,6 +1,6 @@
 import { downloadBackup } from '../lib/backup.js';
 import React, { useState, useEffect, useMemo } from 'react';
-import { useStore, usePlayerName, persist, useT } from '../state/store.jsx';
+import { useStore, usePlayerName, persist, useT, openTeamId } from '../state/store.jsx';
 import { parseFirebaseConfig } from '../lib/cloud.js';
 import { encodeWatchLink, encodeInviteLink } from './WatchView.jsx';
 import QRCode from './QRCode.jsx';
@@ -1000,8 +1000,13 @@ function TeamSwitcherCard() {
   const { state } = useStore();
   const t = useT();
   const lang = state.settings.lang || 'ja';
-  const [profiles, setProfiles] = useState(() => listProfiles());
+  const [stored, setProfiles] = useState(() => listProfiles());
   const activeId = getActiveProfileId();
+  // 開いているチームは、いまの設定をそのまま見せる。クラウドに登録・接続した直後や、名前を直した直後に、
+  // 「この端末だけ」や前の名前が残ると、登録できていないように見える
+  const { teamName, edition, officialTeamId, officialRole } = state.settings;
+  const openId = openTeamId();
+  const profiles = stored.map((p) => (p.id === openId ? { ...p, name: teamName, edition, officialTeamId, officialRole } : p));
   const [adding, setAdding] = useState(false);
   const [newName, setNewName] = useState('');
   const [newEdition, setNewEdition] = useState(EDITIONS[0]);

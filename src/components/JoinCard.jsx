@@ -73,7 +73,9 @@ export default function JoinCard() {
     setMe(undefined);
     setNotice(n);
     if (n.kind === 'broken' || !officialAvailable()) { setMe(null); return; }
-    const ask = n.kind === 'join' ? meInTeam(n.teamId) : currentUserAsync().then((u) => (u ? { email: u.email } : null));
+    // 招待リンクは、自分のアカウントで入る人のもの。みんなで使う記録係のログインのままでは参加させない
+    // (押しても何も起きず、代表を引き継いだつもりになってしまう)
+    const ask = n.kind === 'join' ? meInTeam(n.teamId) : currentUserAsync().then((u) => (u && !isSharedLogin(u.email) ? { email: u.email } : null));
     // 確かめられなくても先へ進ませる(参加を押したときに、もう一度確かめる)
     ask.then(setMe, () => setMe(null));
   };
@@ -113,7 +115,8 @@ export default function JoinCard() {
     open(team);
   });
   const joinOwn = run(async () => {
-    if (!(await currentUserAsync())) {
+    const user = await currentUserAsync();
+    if (!user || isSharedLogin(user.email)) {
       if (!email.includes('@') || password.length < 6) throw new Error(t('join.errFields'));
       // ここではログインだけ。アカウントは作らない(作るのは、設定の「公式クラウド」で本人が選んだときだけ)
       await loginWithPassword(email.trim(), password);
