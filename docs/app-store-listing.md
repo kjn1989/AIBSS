@@ -228,6 +228,7 @@ scorebook,scorekeeper,box score,lineup,batting,pitching,stats,amateur,youth,leag
 
 「サインインが必要」は**オフ**。連絡先(名前・メール・電話 `+81…`)は、あなたのものを入れます。
 メモ欄には下を貼り、〔 〕を3か所書きかえます(4000バイトまで。日本語でもよいが、英語のほうが確実)。
+1〜6の手順は、`tests/review.e2e.mjs` が書いてあるとおりに最後まで通して確かめています。
 
 審査用のアカウントは、先に作っておきます(5分ほど)。
 1. ブラウザのシークレットウィンドウで https://aibss.vercel.app を開く(ふだんのチームと混ざらないように)

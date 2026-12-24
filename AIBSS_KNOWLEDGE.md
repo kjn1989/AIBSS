@@ -817,6 +817,8 @@ AtBat+PlayLog生成・3アウトでチェンジ → 永続化(150msデバウン�
 - **`ios/App/App/PrivacyInfo.xcprivacy`**。申告はメールアドレス/氏名/写真/その他ユーザーコンテンツ/ユーザーIDの5項目、
   いずれも Linked=true・Tracking=false。理由の要る機能は CA92.1 と C617.1
 - ストア版だけで壊れていた所(配るリンク、書き出し、印刷、起動時の白い光)。`tests/native.e2e.mjs` が見張る
+- **審査の担当者へ渡す手順**(`docs/app-store-listing.md` の `en.review`)は、`tests/review.e2e.mjs` が書いてあるとおりに通す。
+  画面の名前や順番を変えて落ちたら、手順書も直す
 
 ### 残っていること
 
