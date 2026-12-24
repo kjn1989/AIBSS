@@ -11,7 +11,9 @@ import { lockedFor, recorderName, saveRecorderName } from '../lib/baton.js';
 import Scoreboard from './Scoreboard.jsx';
 import Diamond from './Diamond.jsx';
 import LockedView from './LockedView.jsx';
+import LiveGameCard from './LiveGameCard.jsx';
 import ShareStatus from './ShareStatus.jsx';
+import { PracticeBand } from './Practice.jsx';
 import { CheerStrip, CheerCounts, useCheerByLog } from './Cheer.jsx';
 import { BatterStats, PitcherStats } from './CurrentBatter.jsx';
 import PitchCounter from './PitchCounter.jsx';
@@ -30,7 +32,7 @@ import { OppSubstituteSheet } from './OppOrderCard.jsx';
 import { oppNameOf, oppPositionOf, oppHasName, oppPitcherLabel } from '../lib/oppBox.js';
 import { renderPlayLog, shownLogs } from '../lib/playLogText.js';
 import GameProgressView from './GameProgressView.jsx';
-import { POSITIONS, OPP_LETTERS, resultCategory, multiOutLabel, positionLabel, attendeesOf, playablePlayers, autoLineupFrom, isSimpleGame, gameUntouched } from '../lib/model.js';
+import { POSITIONS, OPP_LETTERS, resultCategory, multiOutLabel, positionLabel, attendeesOf, playablePlayers, autoLineupFrom, isSimpleGame, gameUntouched, realGames } from '../lib/model.js';
 import { playLabel } from '../lib/voiceParser.js';
 import { batterDrift } from '../lib/battersRebuild.js';
 import { convertMemoToPlay, guessPlayFromMemo } from '../lib/gemini.js';
@@ -262,11 +264,11 @@ function GameSetup() {
   // クラウドでほかの端末とつながっているチームでは、記録係の名前が相手の画面に出る(lib/baton.js)
   const cloudLinked = !!state.cloudStatus && state.cloudStatus !== 'off';
   const [myName, setMyName] = useState(recorderName());
-  const ongoing = Object.values(state.games).filter((g) => g.status === 'ongoing' && !g.id.startsWith('demo-'));
+  const ongoing = realGames(state.games).filter((g) => g.status === 'ongoing' && !g.id.startsWith('demo-')).sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
   // 既存試合で使われたシーズン名(サジェスト用)
-  const knownSeasons = [...new Set(Object.values(state.games).map((g) => g.season).filter(Boolean))];
+  const knownSeasons = [...new Set(realGames(state.games).map((g) => g.season).filter(Boolean))];
   // 過去の対戦相手。自由入力の表記ゆれで対戦成績が分断されるので、入口で選ばせる
-  const allGames = Object.values(state.games);
+  const allGames = realGames(state.games);
   const pastOpponents = opponentTeams(allGames);
   const recall = lastOppRoster(allGames, opponent);
   const [carryOver, setCarryOver] = useState(true);
@@ -307,6 +309,21 @@ function GameSetup() {
 
   return (
     <div>
+      {ongoing.length > 0 && <LiveGameCard game={ongoing[0]} onOpen={() => dispatch({ type: 'SELECT_GAME', id: ongoing[0].id })} />}
+      {ongoing.length > 1 && (
+        <div className="card">
+          <h2>{t('gamesetup.resume.title')}</h2>
+          {ongoing.slice(1).map((g) => (
+            <div className="row" key={g.id}>
+              <div className="grow">
+                <div>{g.date} {t('gamesetup.resume.vs')} {g.opponent || t('gamesetup.opponent.fallback')}</div>
+                <div className="dim">{g.myScore}-{g.oppScore} {t(g.isTop ? 'scoreboard.top' : 'scoreboard.bottom', { n: g.inning })}</div>
+              </div>
+              <button className="small primary" onClick={() => dispatch({ type: 'SELECT_GAME', id: g.id })}>{t('gamesetup.resume.button')}</button>
+            </div>
+          ))}
+        </div>
+      )}
       <div className="card">
         <h2>{t('gamesetup.title')}</h2>
         <label className="small dim">{t('mode.label')}</label>
@@ -426,21 +443,6 @@ function GameSetup() {
           onDone={(ids) => { setAtt(false); startGame(ids); }}
           onClose={() => setAtt(false)}
         />
-      )}
-
-      {ongoing.length > 0 && (
-        <div className="card">
-          <h2>{t('gamesetup.resume.title')}</h2>
-          {ongoing.map((g) => (
-            <div className="row" key={g.id}>
-              <div className="grow">
-                <div>{g.date} {t('gamesetup.resume.vs')} {g.opponent || t('gamesetup.opponent.fallback')}</div>
-                <div className="dim">{g.myScore}-{g.oppScore} {t(g.isTop ? 'scoreboard.top' : 'scoreboard.bottom', { n: g.inning })}</div>
-              </div>
-              <button className="small primary" onClick={() => dispatch({ type: 'SELECT_GAME', id: g.id })}>{t('gamesetup.resume.button')}</button>
-            </div>
-          ))}
-        </div>
       )}
     </div>
   );
@@ -775,7 +777,7 @@ function RuleBanners({ game, onFinish }) {
 }
 
 // ---- メイン ----
-export default function ScoreTab() {
+export default function ScoreTab({ onNavigate }) {
   const { state, dispatch } = useStore();
   const t = useT();
   const lang = state.settings.lang || 'ja';
@@ -787,6 +789,15 @@ export default function ScoreTab() {
   // かんたん記録で1タップ確定した直後の「取り消す」(数秒だけ出す)
   const [quick, setQuick] = useState(null);
   const quickTimer = useRef(null);
+  // そのあとに別の記録が入ったら、すぐ消す。残っていると、「佐藤 三振」と出ているのに、
+  // 押すと、あとから付けた別の打席のほうが取り消される
+  const quickOf = useRef(null);
+  const lastEntry = state.history[state.history.length - 1];
+  useEffect(() => {
+    if (!quick) return;
+    if (!quickOf.current) quickOf.current = lastEntry;
+    else if (quickOf.current !== lastEntry) setQuick(null);
+  }, [quick, lastEntry]);
   const [showProgress, setShowProgress] = useState(false);
   const [flowMsg, setFlowMsg] = useState(null); // 流れタグを押した直後の手応え表示
   const [flowInn, setFlowInn] = useState(null); // 回の流れ(打席・交代を直す)
@@ -903,6 +914,7 @@ export default function ScoreTab() {
         ...(result === 'so' ? {} : { intentional: false }) },
     });
     const who = myBatting && batter ? nameOf(batter.playerId) : t('playsheet.oppBatter');
+    quickOf.current = null; // この打席のものとして、出し直す
     setQuick(`${who} ${t(`result.${result}`)}`);
     clearTimeout(quickTimer.current);
     quickTimer.current = setTimeout(() => setQuick(null), 6000);
@@ -961,6 +973,7 @@ export default function ScoreTab() {
       <HomeAwayPicker game={game} />
       <BatonConflict game={game} />
       <BatonMine game={game} />
+      <PracticeBand game={game} onEnded={() => onNavigate?.('home')} />
       <ShareStatus game={game} />
       <RuleBanners
         game={game}
@@ -974,28 +987,36 @@ export default function ScoreTab() {
         noLineup ? (
           <div className="card">
             <div className="warn-box">{t('score.noLineup')}</div>
-            {state.players.length > 0 && (
-              <button className="primary" style={{ width: '100%' }} onClick={quickLineup}>
-                {t('score.autoLineup')}
-              </button>
-            )}
-            {lastLineupGame && lastLineupIds.length > 0 && (
-              <button className="primary" style={{ width: '100%', marginTop: 8 }} onClick={sameAsLast}>
+            {/* 上ほど、本番でよく使う順。前の試合があればその続き、無ければ打順を決めるのが先 */}
+            {lastLineupIds.length > 0 && (
+              <button className="primary" style={{ width: '100%' }} onClick={sameAsLast}>
                 {t('score.sameLineup', { n: lastLineupIds.length })}
               </button>
             )}
+            {state.players.length > 0 && (
+              <button className={`set-order mt8${lastLineupIds.length > 0 ? '' : ' primary'}`} onClick={() => onNavigate?.('order')}>
+                {t('score.setOrder')}<span className="small">{t('score.setOrderSub')}</span>
+              </button>
+            )}
             {/* 選手を登録していなくても始められる。名前は試合中でも試合後でも入れられる */}
-            <button
-              className={state.players.length === 0 ? 'primary' : ''}
-              style={{ width: '100%', marginTop: state.players.length > 0 ? 8 : 0 }}
-              onClick={() => dispatch({ type: 'START_WITH_PLACEHOLDERS', gameId: game.id })}
-            >
-              {t('prov.start')}
-            </button>
-            <p className="small dim mt8">{t('prov.startHint')}</p>
-            <button style={{ width: '100%' }} onClick={() => setSheet({ kind: 'paste' })}>
+            {state.players.length === 0 && (
+              <button className="primary" style={{ width: '100%' }} onClick={() => dispatch({ type: 'START_WITH_PLACEHOLDERS', gameId: game.id })}>
+                {t('prov.start')}
+              </button>
+            )}
+            <button className="mt8" style={{ width: '100%' }} onClick={() => setSheet({ kind: 'paste' })}>
               {t('paste.openLineup')}
             </button>
+            {state.players.length > 0 && (
+              <>
+                <p className="small dim" style={{ margin: '14px 0 6px' }}>{t('score.quickStart')}</p>
+                <div className="grid2">
+                  <button className="small" onClick={quickLineup}>{t('score.autoLineup')}</button>
+                  <button className="small" onClick={() => dispatch({ type: 'START_WITH_PLACEHOLDERS', gameId: game.id })}>{t('prov.start')}</button>
+                </div>
+              </>
+            )}
+            <p className="small dim mt8">{t(state.players.length > 0 ? 'score.quickHint' : 'prov.startHint')}</p>
           </div>
         ) : (
           <div className="card sit-card">
@@ -1006,7 +1027,8 @@ export default function ScoreTab() {
                 <div className="sit-main">
                   {/* 名前を押すと、実際の打者に合わせる(交代ではない)。右の「交代」は代打・代走ほか */}
                   <button className="nm-btn" aria-label={`${nameOf(batter.playerId)} — ${t('sheet.batterTitle')}`} onClick={() => setSheet({ kind: 'batter' })}><span className="nm">{nameOf(batter.playerId)}</span><i aria-hidden>▾</i></button>
-                  <span className="pos">{positionLabel(batter.position, lang)}</span>
+                  {/* 守備位置を決めていない人は '控'。打席に立っている人に出すと、控えの選手に見える */}
+                  {batter.position && batter.position !== '控' && <span className="pos">{positionLabel(batter.position, lang)}</span>}
                   <NameButton playerId={batter.playerId} game={game} className="pill" />
                 </div>
               </div>
@@ -1198,7 +1220,8 @@ export default function ScoreTab() {
         <h2>{t('score.gameOps')}</h2>
         <div className="grid2">
           {/* 投球は投球カードの「1球取り消し」が担うため、ここでは投球以外(打撃結果・走者・交代等)のみ表示 */}
-          {canUndo && lastAction.label !== 'ADD_PITCH' && (
+          {/* 打順を決めただけのうちは出さない(先発を決めたのが「取消: 投手交代」と出て、交代したように見える) */}
+          {canUndo && lastAction.label !== 'ADD_PITCH' && !(lastAction.label === 'SET_PITCHER' && gameUntouched(game)) && (
             <button className="undo-op" style={{ gridColumn: '1 / -1' }} onClick={() => dispatch({ type: 'UNDO' })}>
               {t('score.undoPrefix', { label: undoLabel })}
             </button>

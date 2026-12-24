@@ -237,16 +237,17 @@ try {
     await p.locator('.live-link button:has-text("共有")').first().click(); await W(400);
     const s = (await calls('Share.share')).at(-1);
     ok('「共有」でiPhoneの共有シートが開き、リンクが渡る', String(s?.url || '').startsWith('https://aibss.vercel.app/'), JSON.stringify(s));
+    await p.locator('.own-account > summary').click(); await W(200); // 自分のアカウントで入る人だけが使う。ふだんは畳んである
     await p.locator('button:has-text("記録係を招待")').first().click(); await W(500);
-    const inv = await p.locator('input[aria-label="チームメイトを招待"]').inputValue();
+    const inv = await p.locator('input[aria-label="自分のアカウントで参加してもらう"]').inputValue();
     ok('招待リンクも公開しているWeb版の住所', inv.startsWith('https://aibss.vercel.app/?ct=INVITE-scorer'), inv);
-    await p.locator('div:has(> input[aria-label="チームメイトを招待"]) button:has-text("共有")').click(); await W(400);
+    await p.locator('div:has(> input[aria-label="自分のアカウントで参加してもらう"]) button:has-text("共有")').click(); await W(400);
     const s2 = (await calls('Share.share')).at(-1);
     ok('招待も、そのままLINEなどへ渡せる', s2?.url === inv && /記録係|入力/.test(s2?.text || ''), JSON.stringify(s2));
     await ctx.close();
   }
 
-  // ---- ログイン前: サインインリンクの代わりの案内と、招待リンクの貼り付け ----
+  // ---- ログイン前: サインインリンクの代わりの案内と、届いた案内の貼り付け ----
   {
     const { ctx, p, W } = await open(() => { window.__AIBSS_TEST_AUTH__ = { user: null, teams: [], members: [], invite: async () => 'x' }; });
     await p.click('button[aria-label="設定"]'); await W(500);
@@ -254,13 +255,13 @@ try {
     await p.locator('.forgot-help > summary').click(); await W(300);
     const f = await p.locator('.forgot-help').innerText();
     ok('サインインリンクのボタンは出さず、代わりの方法を案内する', !(await p.locator('.forgot-help button').count()) && f.includes('管理者'), f);
-    await p.locator('.join-link > summary').click(); await W(300);
-    const box = p.locator('.join-link input');
-    await box.fill('https://example.com/'); await W(200);
-    ok('招待リンクでないものは、そう伝える', (await p.locator('.join-link').innerText()).includes('招待リンクではない') && await p.locator('.join-link button').isDisabled());
-    await box.fill('チームに参加してください!\nhttps://aibss.vercel.app/?ct=ABCDEFGH1234&lang=ja'); await W(200);
-    await p.locator('.join-link button').click(); await W(500);
-    ok('招待リンクを貼ると、アプリの中で参加の画面が開く', (await p.locator('.invite-card').innerText().catch(() => '')).includes('参加'), await p.locator('.invite-card').innerText().catch(() => 'なし'));
+    await p.locator('.main button.paste-entry').last().click(); await W(300);
+    const box = p.locator('.sheet textarea');
+    const go = p.locator('.sheet-actions button.primary');
+    await box.fill('https://example.com/'); await go.click(); await W(200);
+    ok('参加のリンクでないものは、そう伝える', (await p.locator('.sheet').innerText()).includes('参加のリンクが見つかりません'));
+    await box.fill('チームに参加してください!\nhttps://aibss.vercel.app/?ct=ABCDEFGH1234&lang=ja'); await go.click(); await W(500);
+    ok('届いた文を貼ると、アプリの中で参加の画面が開く', (await p.locator('.invite-card').innerText().catch(() => '')).includes('参加'), await p.locator('.invite-card').innerText().catch(() => 'なし'));
     await ctx.close();
   }
 

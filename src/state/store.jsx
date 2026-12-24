@@ -7,10 +7,10 @@
 import React, { createContext, useContext, useReducer, useEffect, useRef } from 'react';
 import {
   newPlayer, newMember, newGame, newAtBat, newPitch, newPlayLog, newPitchingRecord, RESULTS, DIRECTIONS, OUT_TYPES,
-  OPP_LETTERS, DEFAULT_EDITION, normalizeEdition, multiOutLabel, uid, attendeesOf, playablePlayers, resultLabelOf, playErrorOf, finePlayOf,
+  OPP_LETTERS, DEFAULT_EDITION, normalizeEdition, multiOutLabel, uid, attendeesOf, playablePlayers, autoLineupFrom, isDemo, resultLabelOf, playErrorOf, finePlayOf,
   FIELD_POSITIONS, nextProvisionalNames, gameUntouched,
 } from '../lib/model.js';
-import { generateDemoData } from '../lib/demo.js';
+import { generateDemoData, demoPlayers } from '../lib/demo.js';
 import { rebuildPitchingStats } from '../lib/pitchingRebuild.js';
 import { swapTargetIndex } from '../lib/logOrder.js';
 import { swapOrderPlan } from '../lib/lineupOrder.js';
@@ -83,6 +83,7 @@ export const initialState = {
     abroad: false, // 海外のチーム(最初の「何をしますか？」に答えた)。日本の学校の学年は使わない
     officialTeamId: null, // 公式クラウド(lib/officialCloud.js)のチームID。null=未接続
     officialRole: null, // 公式クラウドでの自分のロール(owner/scorer/viewer)。CloudSyncが接続時に更新
+    teamEdited: false, // 管理者がチーム名・種別を直して、まだクラウドへ届けていない(CloudSync が届けたら false)
     // 記録員(スコアラー)の名簿: [{ id, name }]。選手とは別に持つ
     // (スコアラーは選手とは限らず、選手として登録すると打者一覧に出てしまう)
     scorers: [],
@@ -785,7 +786,8 @@ function reduce(state, action) {
       const left = JSON.stringify(games);
       const players = state.players.filter((p) => !p.id.startsWith('demo-') || left.includes(`"${p.id}"`));
       const currentGameId = state.currentGameId?.startsWith('demo-') ? null : state.currentGameId;
-      return { ...state, games, players, currentGameId, demoLoaded: false };
+      // 消した試合の「取消」も残さない(あとで本番の試合で「取消」を押すと、消したはずの試合が戻ってきていた)
+      return { ...state, games, players, currentGameId, demoLoaded: false, history: state.history.filter((h) => !String(h.gameId).startsWith('demo-')) };
     }
 
     // ===== 選手 =====
@@ -1051,6 +1053,62 @@ function reduce(state, action) {
         if (oppRoster.oppPitcherLetter) g.oppPitcherLetter = oppRoster.oppPitcherLetter;
       }
       return { ...state, games: { ...state.games, [g.id]: g }, currentGameId: g.id };
+    }
+    // ===== 入力の練習(components/Practice.jsx) =====
+    // みんなには送らない試合を、チームの選手で、すぐ打席を入れられる形まで作る。
+    // id を 'demo-' で始めるので、クラウドには送られず、消しても消した印は残らない。集計にも入らない(realGames)
+    case 'START_PRACTICE': {
+      const going = Object.values(state.games).find((g) => g.practice && g.status === 'ongoing');
+      if (going) return { ...state, currentGameId: going.id };
+      const lang = state.settings.lang || 'ja';
+      const mine = playablePlayers(state.players).filter((p) => !isDemo(p));
+      // 9人に足りないぶんは、デモの選手を借りる(選手一覧には出ない。練習を終えたら返す)
+      const guests = mine.length >= 9 ? [] : demoPlayers(lang).slice(0, 9 - mine.length);
+      const have = new Set(state.players.map((p) => p.id));
+      const g = newGame({
+        opponent: translate(lang, 'practice.opponent'), origin: 'demo', edition: state.settings.edition || null, kind: kindOf(state.settings),
+        recordMode: state.settings.lastRecordMode || 'simple',
+      });
+      g.id = `demo-practice-${g.id}`;
+      g.practice = true;
+      g.recorder = newRecorder();
+      // 守備位置を登録していない選手は、空いている位置に名簿の順で入れる(練習なので、まちがっていても困らない)
+      const { lineup } = autoLineupFrom([...mine, ...guests], { max: 9 });
+      const free = FIELD_POSITIONS.filter((pos) => !lineup.some((l) => l.position === pos));
+      const order = lineup.map((l) => (FIELD_POSITIONS.includes(l.position) ? l : { ...l, position: free.shift() }));
+      let next = { ...state, players: [...state.players, ...guests.filter((p) => !have.has(p.id))], games: { ...state.games, [g.id]: g }, currentGameId: g.id };
+      next = reduce(next, { type: 'SET_LINEUP', gameId: g.id, lineup: order });
+      const starter = next.players.find((p) => p.id === order.find((l) => l.position === '投').playerId);
+      next = reduce(next, { type: 'SET_PITCHER', gameId: g.id, playerId: starter.id, label: translate(lang, 'pt.starterLog', { name: starter.name }) });
+      return { ...next, history: state.history }; // 用意したところまでは、取り消しの対象にしない
+    }
+    // 練習を終える。keep なら、その試合を本番の記録に変える(まちがって練習のまま付けてしまった試合を救う)
+    case 'END_PRACTICE': {
+      const g0 = state.games[action.id];
+      if (!g0?.practice) return state;
+      const { [g0.id]: _gone, ...games } = state.games; // eslint-disable-line no-unused-vars
+      let players = state.players;
+      let currentGameId = state.currentGameId === g0.id ? null : state.currentGameId;
+      if (action.keep) {
+        // デモから借りた選手は「名前がまだの選手」に、練習で足した人はその名前のまま、チームの選手にする
+        // ('demo-' の id のままだと、ほかの端末に届かない)
+        const borrowed = players.filter((p) => isDemo(p) && g0.usedPlayerIds.includes(p.id));
+        const blank = nextProvisionalNames(players, borrowed.length, state.settings.lang || 'ja');
+        const fresh = borrowed.map((p, i) => (/^demo-p\d+$/.test(p.id) ? newPlayer(blank[i], '', { provisional: true }) : { ...p, id: uid() }));
+        const id = g0.id.replace('demo-practice-', '');
+        let text = JSON.stringify(g0).split(g0.id).join(id);
+        borrowed.forEach((p, i) => { text = text.split(`"${p.id}"`).join(`"${fresh[i].id}"`); });
+        const { practice, practiceUndo, ...real } = JSON.parse(text); // eslint-disable-line no-unused-vars
+        games[id] = { ...real, origin: 'live', opponent: '', updatedAt: Date.now() };
+        noteRecorder(games[id], games[id].recorder);
+        players = [...players, ...fresh];
+        currentGameId = id;
+      }
+      if (!state.demoLoaded) {
+        const left = JSON.stringify(games);
+        players = players.filter((p) => !isDemo(p) || left.includes(`"${p.id}"`));
+      }
+      return { ...state, games, players, currentGameId, history: state.history.filter((h) => h.gameId !== g0.id) };
     }
     case 'SELECT_GAME':
       return { ...state, currentGameId: action.id };
@@ -2647,7 +2705,9 @@ function reduce(state, action) {
       const hist = [...state.history];
       const last = hist.pop();
       if (!last) return state;
-      const games = { ...state.games, [last.gameId]: last.game };
+      // 練習では「取り消しをためした」ことを覚えて、つぎにやることを進める(components/Practice.jsx)
+      const game = last.game?.practice ? { ...last.game, practiceUndo: true } : last.game;
+      const games = { ...state.games, [last.gameId]: game };
       return { ...state, games, history: hist, lastSub: null };
     }
 

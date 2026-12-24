@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useStore } from '../state/store.jsx';
 import { connectCloud } from '../lib/cloud.js';
-import { connectOfficial, watchAuth, officialAvailable, listMyTeams, canWriteCloud } from '../lib/officialCloud.js';
+import { connectOfficial, watchAuth, officialAvailable, listMyTeams, updateCloudTeam, canWriteCloud } from '../lib/officialCloud.js';
 import { chooseRemote } from '../lib/baton.js';
 
 // ヘッドレス同期コンポーネント: 設定に応じて Firestore と双方向同期する。
@@ -121,18 +121,37 @@ export default function CloudSync() {
   // 起動時だけ取りに行っていた頃は、電波の無いところで開くと取れず、あとでつながっても
   // ヘッダーが古い名前(自動入力で入ったメールアドレス等)のままだった
   const cloudOnline = state.cloudStatus === 'on';
+  const settingsRef = useRef(state.settings);
+  settingsRef.current = state.settings;
   useEffect(() => {
     if (!useOfficial || !officialUser || !officialTeamId || !cloudOnline) return;
     listMyTeams().then((teams) => {
       const mine = teams.find((t) => t.teamId === officialTeamId);
       const role = mine?.role || null;
+      const cur = settingsRef.current; // 返事を待っている間に直した名前を、古い名前で上書きしない
       const patch = {};
-      if (role !== state.settings.officialRole) patch.officialRole = role;
-      if (mine?.teamName && mine.teamName !== state.settings.teamName) patch.teamName = mine.teamName;
+      if (role !== cur.officialRole) patch.officialRole = role;
+      if (mine?.teamName && !cur.teamEdited && mine.teamName !== cur.teamName) patch.teamName = mine.teamName;
       if (Object.keys(patch).length) dispatch({ type: 'UPDATE_SETTINGS', patch });
     }).catch(() => {});
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [useOfficial, officialUser, officialTeamId, cloudOnline]);
+  }, [useOfficial, officialUser, officialTeamId, cloudOnline, dispatch]);
+
+  // 管理者が直したチーム名と種別を、クラウドへ届ける。
+  // 前は、登録したときの名前がクラウドに残ったままで、あとから直しても、次に開くと元の名前に戻っていた
+  // (観戦ページと案内の文も、元の名前のままだった)
+  const { teamEdited, teamName, edition, officialRole } = state.settings;
+  useEffect(() => {
+    const name = String(teamName || '').trim();
+    if (!teamEdited || !name || !useOfficial || !officialUser || !cloudOnline || officialRole !== 'owner') return undefined;
+    const timer = setTimeout(() => {
+      updateCloudTeam(officialTeamId, { name, edition }).then(() => {
+        const cur = settingsRef.current;
+        // 送っている間に、また直していたら、印を残して次の回で送る
+        if (cur.teamName === teamName && cur.edition === edition) dispatch({ type: 'UPDATE_SETTINGS', patch: { teamEdited: false } });
+      }).catch(() => { /* 印が残っているので、次につながったときに送り直す */ });
+    }, 1000);
+    return () => clearTimeout(timer);
+  }, [teamEdited, teamName, edition, officialRole, useOfficial, officialUser, officialTeamId, cloudOnline, dispatch]);
 
   // 削除のクラウド伝播: ローカルで削除した項目(pendingDeletes)をクラウドからも消す。
   // 成功したらトゥームストーンを外す。これが無いと全取得で削除項目が復活する。

@@ -13,6 +13,7 @@ import { getOfficialConfig, officialAvailable } from './officialConfig.js';
 import { uid as newId } from './model.js';
 import { translate, DEFAULT_LANG } from './i18n.js';
 import { storedLang, detectLang } from './langStore.js';
+import { newScorerLogin, forgetScorerLogin } from './joinKey.js';
 
 // ここが throw する文は、そのまま画面に出る(招待リンクを開いた直後の参加画面を含む)。
 // 参加は全員が通る導線なので、失敗したときだけ日本語に戻ってはいけない。
@@ -39,6 +40,16 @@ function ensureClient() {
   if (!cfg?.url || !cfg?.anonKey) return null;
   client = createClient(cfg.url, cfg.anonKey);
   return client;
+}
+
+// この端末のログインに触らない、別の接続。記録係のログインを作る・確かめるときに使う。
+// いつもの接続で行うと、管理者(や、別のチームの人)のログインが、そのアカウントに切り替わってしまう
+function sideClient() {
+  const cfg = getOfficialConfig();
+  if (!cfg?.url || !cfg?.anonKey) throw new Error(tc('cloud.notConfigured'));
+  return createClient(cfg.url, cfg.anonKey, {
+    auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false, storageKey: 'aibss-side' },
+  });
 }
 
 // Supabaseのuserをアプリ内の共通形( uid / email / displayName )へ
@@ -158,7 +169,10 @@ export async function sendLoginLink(email) {
 
 export async function logout() {
   const sb = ensureClient();
-  if (sb) await sb.auth.signOut();
+  // この端末だけログアウトする。何も書かないと、そのアカウントを使っている端末が全部ログアウトされる
+  // (記録係のログインは何人もで使うので、1人が押すと、試合中の人まで外れてしまう)
+  if (sb) await sb.auth.signOut({ scope: 'local' });
+  forgetScorerLogin(); // 管理者がログアウトした端末に、記録係のログインを残さない
 }
 
 // アカウントを完全に削除する。App Store 5.1.1(v)・Google Playのデータ削除要件で、
@@ -206,6 +220,17 @@ export async function createCloudTeam({ name, edition }) {
   return teamId;
 }
 
+// 管理者が直したチーム名と種別を、クラウドへ届ける(teams_update は管理者だけに許されている)。
+// 観戦ページと案内の文に出るのは、クラウドにあるチーム名
+export async function updateCloudTeam(teamId, { name, edition }) {
+  if (testAuth()) return;
+  const sb = ensureClient();
+  if (!sb) throw new Error(tc('cloud.notConfigured'));
+  const { data, error } = await sb.from('teams').update({ name, edition }).eq('id', teamId).select('id');
+  if (error) throw new Error(authError(error));
+  if (!data?.length) throw new Error(tc('cloud.notAdmin')); // 権限が無いときは、エラーにならず0行になる
+}
+
 // 招待トークンを発行(URLに埋め込む。トークンを知っていること自体が参加権)
 export async function createInvite(teamId, role = 'scorer') {
   if (testAuth()) return testAuth().invite(teamId, role);
@@ -231,18 +256,10 @@ export function inviteUrl(token, lang) {
   return url.toString();
 }
 
-// 貼り付けられた招待リンクから、合言葉(ct)を取り出す。リンクの前後に案内文が付いていてもよい
-export function inviteTokenFrom(text) {
-  const m = /[?&]ct=([\w-]{8,})/.exec(String(text || ''));
-  return m ? m[1] : null;
-}
-
-export async function joinByInvite(token) {
-  const sb = ensureClient();
-  if (!sb) throw new Error(tc('cloud.notConfigured'));
-  const u = await requireUser();
+// 招待の合言葉で、チームに入る(すでに入っていれば、そのまま)
+async function acceptInvite(sb, u, token) {
   const { data, error } = await sb.rpc('get_invite', { tok: token });
-  if (error) throw new Error(error.message);
+  if (error) throw new Error(authError(error));
   const inv = data?.[0];
   if (!inv) throw new Error(tc('cloud.inviteNotFound'));
   if (inv.expires_at < Date.now()) throw new Error(tc('cloud.inviteExpired'));
@@ -251,8 +268,73 @@ export async function joinByInvite(token) {
     name: u.displayName, email: u.email, invite: token, joined_at: Date.now(),
   });
   // 既に参加済み(重複キー)はエラーにしない
-  if (e2 && !/duplicate key/i.test(e2.message)) throw new Error(e2.message);
+  if (e2 && !/duplicate key/i.test(e2.message)) throw new Error(authError(e2));
   return { teamId: inv.team_id, role: inv.role, name: inv.team_name, edition: inv.team_edition };
+}
+
+export async function joinByInvite(token) {
+  const sb = ensureClient();
+  if (!sb) throw new Error(tc('cloud.notConfigured'));
+  return acceptInvite(sb, await requireUser(), token);
+}
+
+// そのアカウントが、このチームに入っているか。つながらなかったときは「入っていない」にせず、失敗にする
+// (電波が悪いだけの人に「この案内は使えません」と言わないため)
+async function membership(sb, uid, teamId) {
+  const { data, error } = await sb.from('team_members').select('role, teams(name, edition)').eq('team_id', teamId).eq('uid', uid);
+  if (error) throw new Error(authError(error));
+  const r = data?.[0];
+  return r ? { teamId, role: r.role, name: r.teams?.name || '', edition: r.teams?.edition || null } : null;
+}
+
+// いまログインしている人と、このチームでの役割。{ email, member } 。ログインしていなければ null
+export async function meInTeam(teamId) {
+  const u = await currentUserAsync();
+  if (!u) return null;
+  const sb = ensureClient();
+  return { email: u.email, member: testAuth() ? null : await membership(sb, u.uid, teamId) };
+}
+
+// 参加リンク(joinKey.js)で入る。もう入っているアカウントなら、ログインを切り替えずにそのまま使う
+export async function joinWithKey({ teamId, email, password }) {
+  const sb = ensureClient();
+  if (!sb) throw new Error(tc('cloud.notConfigured'));
+  const now = await meInTeam(teamId);
+  if (now?.member) return now.member;
+  // 先に別の接続で確かめる。止められた案内を押しただけで、いまのログインが切れないように
+  const side = sideClient();
+  const { data, error } = await side.auth.signInWithPassword({ email, password });
+  if (error) throw new Error(/Invalid login credentials/i.test(error.message) ? tc('cloud.keyStopped') : authError(error));
+  const team = await membership(side, data.user.id, teamId);
+  if (!team) throw new Error(tc('cloud.keyStopped'));
+  const { error: e2 } = await sb.auth.signInWithPassword({ email, password });
+  if (e2) throw new Error(authError(e2));
+  return team;
+}
+
+// 記録係みんなで使うログインを作って、チームに入れておく(管理者がボタンを押したときだけ)。
+// メールアドレスもパスワードもアプリが決めるので、管理者は考えなくてよく、記録係は打たなくてよい。
+// own を渡すと、管理者が決めたメールアドレスとパスワードを使う(create: true なら新しく作る)
+export async function makeScorerLogin(teamId, own = null) {
+  if (testAuth()?.scorerLogin) return testAuth().scorerLogin(teamId, own);
+  // 管理者のログインを配ると、記録係がチームを消すこともできてしまう
+  if (own && own.email.toLowerCase() === (await requireUser()).email.toLowerCase()) throw new Error(tc('cloud.notOwnLogin'));
+  const invite = await createInvite(teamId, 'scorer'); // 作れるのは管理者だけ(サーバーが確かめる)
+  const login = own ? { email: own.email, password: own.password } : newScorerLogin();
+  const side = sideClient();
+  let user = null;
+  if (!own || own.create) {
+    const { data, error } = await side.auth.signUp(login);
+    if (error) throw new Error(authError(error));
+    user = data.session ? data.user : null;
+  }
+  if (!user) {
+    const { data, error } = await side.auth.signInWithPassword(login);
+    if (error) throw new Error(/Invalid login credentials/i.test(error.message) ? tc('cloud.badCredentials') : authError(error));
+    user = data.user;
+  }
+  await acceptInvite(side, { ...toUser(user), displayName: tc('cloud.sharedScorer') }, invite);
+  return { ...login, uid: user.id };
 }
 
 export async function listMyTeams() {
@@ -266,7 +348,7 @@ export async function listMyTeams() {
     .select('team_id, role, teams(name, edition)')
     .eq('uid', u.uid);
   if (error) return [];
-  return (data || []).map((r) => ({ teamId: r.team_id, role: r.role, teamName: r.teams?.name || tc('cloud.teamFallback') }));
+  return (data || []).map((r) => ({ teamId: r.team_id, role: r.role, teamName: r.teams?.name || tc('cloud.teamFallback'), edition: r.teams?.edition || null }));
 }
 
 export async function listMembers(teamId) {
@@ -332,6 +414,7 @@ export async function deleteCloudTeam(teamId) {
   if (!data || data.length === 0) {
     throw new Error(tc('cloud.deleteFailed'));
   }
+  forgetScorerLogin(teamId);
 }
 
 // ---------------- 同期接続(lib/cloud.jsのconnectCloudと同じ呼び出し形) ----------------

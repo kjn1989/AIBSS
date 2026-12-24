@@ -18,6 +18,14 @@ import { webBaseUrl } from '../lib/webOrigin.js';
 const POLL_MS = 4000;
 const RECENT = 15; // 最初に出すプレーの数。残りは押したら全部出る
 
+// アプリの中で観戦の文を貼り付けて開いたとき(JoinCard.jsx)は、アプリへ戻る道を出す。
+// ホーム画面に置いた Web版 と アプリ版 には、ブラウザの「戻る」が無い
+const fromApp = () => new URLSearchParams(window.location.search).get('from') === 'app';
+function BackToApp() {
+  const t = useT();
+  return fromApp() ? <button className="small" onClick={() => { window.location.href = './'; }}>{t('live.back')}</button> : null;
+}
+
 export default function LiveWatch({ token }) {
   const { state, dispatch } = useStore();
   const t = useT();
@@ -93,6 +101,7 @@ export default function LiveWatch({ token }) {
     return (
       <div className="watch-view">
         <p className="big-note">{t('live.stopped')}</p>
+        <BackToApp />
       </div>
     );
   }
@@ -105,6 +114,7 @@ export default function LiveWatch({ token }) {
   return (
     <div className="watch-view">
       <header className="watch-header">
+        <BackToApp />
         <h1>{info?.teamName ? `${info.teamName}${game?.opponent ? ` vs ${game.opponent}` : ''}` : t('live.title')}</h1>
         {/* 「ライブ」と観戦中の人数は縦に積む。横に並べると、チーム名が長いときに「ラ/イブ」と折れていた */}
         <div className="watch-badges">

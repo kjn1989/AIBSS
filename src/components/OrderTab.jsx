@@ -195,7 +195,7 @@ function BenchDissolveSheet({ game, dh, onClose }) {
   );
 }
 
-export default function OrderTab() {
+export default function OrderTab({ onNavigate }) {
   const { state, dispatch } = useStore();
   const t = useT();
   const lang = state.settings.lang || 'ja';
@@ -317,7 +317,11 @@ export default function OrderTab() {
           </button>
         )}
         {pasteOpen && <RosterPasteSheet game={game} onClose={() => setPasteOpen(false)} />}
-        <button className="primary lc-open" onClick={() => setChange({ focus: null })}>
+        {/* 決めたばかりの人が、つぎにどこへ行けばよいか迷わないように(下のタブの「スコア入力」と同じ) */}
+        {gameUntouched(game) && (
+          <button className="primary" style={{ width: '100%', minHeight: 52, marginBottom: 6 }} onClick={() => onNavigate?.('score')}>{t('order.startScoring')}</button>
+        )}
+        <button className={`lc-open${gameUntouched(game) ? '' : ' primary'}`} onClick={() => setChange({ focus: null })}>
           {gameUntouched(game) ? t('sb.titlePre') : t('lc.open')}<span className="small">{t(gameUntouched(game) ? 'lc.openPre' : 'lc.openSub')}</span>
         </button>
         <button className="small ghost att-edit" onClick={() => setAttOpen(true)}>

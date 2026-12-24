@@ -79,6 +79,7 @@ button.ghost { background: transparent; }
 /* 文字のリンク。色を決めておかないと、暗い画面では読めない濃い青になる */
 a { color: var(--accent); }
 .text-link { display: inline-flex; align-items: center; min-height: 44px; font-size: 14px; }
+.share-icon { display: inline-block; width: 1.3em; height: 1.3em; vertical-align: -.3em; color: var(--accent); }
 /* 行ごとに押せるリンクの一覧(設定のいちばん下) */
 .link-list a { display: flex; align-items: center; justify-content: space-between; min-height: 48px; border-top: 1px solid var(--border); color: var(--text); text-decoration: none; }
 .link-list a:first-child { border-top: 0; }
@@ -981,6 +982,8 @@ body.sheet-open .main { overflow: hidden; touch-action: none; }
   padding: 20px; max-width: 420px; width: 100%;
 }
 .invite-card h2 { font-size: 18px; margin-bottom: 10px; }
+.invite-card .sheet-actions { display: flex; gap: 10px; margin-top: 16px; }
+.invite-card .sheet-actions button { flex: 1; min-height: 52px; }
 
 /* ---- データのリセット(危険操作) ---- */
 .danger-zone { border-color: rgba(248, 81, 73, 0.4); }
@@ -2969,7 +2972,8 @@ html[data-outdoor] .sheet .sheet-actions { box-shadow: 0 -8px 16px rgba(241, 243
 .setup-step.done .setup-n { background: var(--green); color: #fff; border-color: transparent; }
 .setup-step button { margin: 0; white-space: nowrap; }
 .kit-open { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 10px 12px; }
-.kit-open .small { font-weight: 400; opacity: 0.9; }
+.kit-open .small, .set-order .small { font-weight: 400; opacity: 0.9; }
+.set-order { width: 100%; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 10px 12px; }
 .kit-block { margin-top: 12px; padding: 10px; border: 1px solid var(--border); border-radius: 12px; }
 .kit-title { font-weight: 700; margin-bottom: 4px; }
 .kit-text { width: 100%; font-size: 13px; line-height: 1.5; white-space: pre-wrap; resize: vertical; }
@@ -3263,3 +3267,19 @@ html[data-outdoor] .opp-sub-other .warn { color: #b3361c; border-color: #d9826d;
 .hand-hint { white-space: nowrap; min-width: min-content; }
 /* 「この回は得点だけ」が、最後の1文字だけ折り返さないようにする */
 @media (max-width: 399px) { .simple-extras .skip-btn { padding-left: 6px; padding-right: 6px; font-size: 14px; letter-spacing: -0.01em; } }
+
+/* ---- チームの案内で参加する(JoinCard / HomeScreenCard) ---- */
+.paste-entry { border-color: var(--accent); font-weight: 700; min-height: 52px; }
+.btn-link {
+  display: flex; align-items: center; justify-content: center; min-height: 44px; margin-top: 8px; padding: 8px 12px;
+  border-radius: 10px; background: var(--accent-2); color: #fff; font-weight: 700; text-decoration: none;
+}
+.kit-more > summary, .own-account > summary { cursor: pointer; padding: 10px 0; font-size: 14px; color: var(--text-dim); }
+.home-screen-card { border-color: var(--accent); }
+/* 入力の練習(Practice): 始めるボタンと、練習中の帯(「あなたが記録係です」の行と同じ場所・同じくらいの高さ) */
+.practice-btn { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; width: 100%; min-height: 56px; margin-top: 10px; font-weight: 700; }
+.practice-btn .small { font-weight: 400; color: var(--text-dim); }
+.practice-band { display: flex; align-items: center; gap: 10px; margin: 0 0 8px; padding: 6px 6px 6px 12px; border: 1px dashed var(--accent); border-radius: 12px; font-size: 13px; line-height: 1.45; }
+.practice-band .grow { flex: 1 1 auto; min-width: 0; }
+.practice-band b { display: block; color: var(--accent); }
+.practice-band .small { flex: none; }

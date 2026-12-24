@@ -2,7 +2,7 @@ import React, { useState, useMemo } from 'react';
 import SalaryRanking from './SalaryRanking.jsx';
 import { useStore, usePlayerName, useT } from '../state/store.jsx';
 import { aggregateBatting, aggregatePitching, aggregateFielding, rankFielding, pitchingMetrics, DETAIL_METRICS, detailRanking, battingMetrics, fmtAvg, mLabel, defaultInningBasis } from '../lib/stats.js';
-import { formatIP } from '../lib/model.js';
+import { formatIP, realGames } from '../lib/model.js';
 import GameScopeToggle, { scopedGames } from './GameScopeToggle.jsx';
 import TeamPowerCard from './TeamPowerCard.jsx';
 import ScorerCard from './ScorerCard.jsx';
@@ -37,7 +37,7 @@ export default function StatsTab() {
   const basisOptions = [...new Set([7, 9, autoBasis])].sort((a, b) => a - b);
   // 在籍期間は全試合から算出する(スコープで絞った試合だけだと期間が縮んでしまう)
   const tenure = useMemo(
-    () => tenureByPlayer(Object.values(state.games), state.settings.yearStartMonth || DEFAULT_YEAR_START_MONTH),
+    () => tenureByPlayer(realGames(state.games), state.settings.yearStartMonth || DEFAULT_YEAR_START_MONTH),
     [state.games, state.settings.yearStartMonth],
   );
   // 通算では卒業生も並ぶので在籍期間を添える。年度・試合では自明なので出さない

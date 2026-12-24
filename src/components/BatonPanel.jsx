@@ -167,7 +167,7 @@ export function BatonMine({ game }) {
   const t = useT();
   const [liveOpen, setLiveOpen] = useState(false);
   const [inviteOpen, setInviteOpen] = useState(false);
-  if (!cloudOn(state) || !holdsBaton(game) || game.status !== 'ongoing') return null;
+  if (!cloudOn(state) || !holdsBaton(game) || game.status !== 'ongoing' || game.practice) return null;
   return (
     <div className="baton-mine small">
       <div>{t('baton.mine')}</div>
@@ -196,7 +196,7 @@ export function BatonPlanCard() {
   const t = useT();
   const [open, setOpen] = useState(false);
   const game = state.currentGameId ? state.games[state.currentGameId] : null;
-  if (!game || !cloudOn(state) || !holdsBaton(game) || game.status !== 'ongoing') return null;
+  if (!game || !cloudOn(state) || !holdsBaton(game) || game.status !== 'ongoing' || game.practice) return null;
   return (
     <div className="card">
       <h2>{t('baton.planCardTitle')}</h2>

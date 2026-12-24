@@ -279,7 +279,7 @@ export default function SubBoard({ game, focus = null, fresh = [], soft = false,
   }, []);
 
   const addPerson = () => {
-    const id = uid();
+    const id = (game.practice ? 'demo-' : '') + uid(); // 練習で足した人は、チームの名簿に入れない
     setPeople((v) => ({ ...v, [id]: (newName || '').trim() }));
     setNewName(null);
     if (sel && !sel.bench) apply(sel, { bench: id }); else setSel({ bench: id });

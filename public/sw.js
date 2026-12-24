@@ -16,6 +16,7 @@ const APP = './';
 const EXTRA = [
   './manifest.webmanifest', './manifest.en.webmanifest', './favicon.svg', './icon-192.png', './icon-512.png', './apple-touch-icon.png',
   './guide.html', './guide-en.html', './support.html', './privacy.html', // アプリの中から開く読みもの
+  './start.html', './start-join.webp', './start-practice.webp', './start-order.webp', './start-score.webp', './start-watch.webp', // はじめかた(チームに渡す1枚)
 ];
 const ANY = { ignoreVary: true };
 

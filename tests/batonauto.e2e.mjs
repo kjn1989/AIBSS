@@ -115,7 +115,7 @@ try {
   const B = await makeDevice(b, 'B');
   const p = B.page;
   await p.click('nav button:has-text("スコア入力")'); await p.waitForTimeout(500);
-  await p.click('button:has-text("再開")').catch(() => {}); await p.waitForTimeout(600);
+  await p.click('button:has-text("見る・引き継ぐ")'); await p.waitForTimeout(600);
   await p.click('button:has-text("記録を引き継ぐ")'); await p.waitForTimeout(300);
   await p.fill('.baton-take input', 'けんた');
   await p.click('.baton-take button:has-text("引き継ぐ")'); await p.waitForTimeout(1500);

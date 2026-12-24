@@ -7,7 +7,7 @@ import QRCode from './QRCode.jsx';
 import { resetFieldPadHint } from './FieldPad.jsx';
 import { battingCSV, pitchingCSV, playLogCSV, atBatCSV, downloadCSV, shareCSV } from '../lib/csv.js';
 import { defaultInningBasis } from '../lib/stats.js';
-import { EDITIONS, HAND_LABEL, editionLabel, FIELD_POSITIONS, uncoveredPositions, positionListLabel, positionLabel } from '../lib/model.js';
+import { EDITIONS, HAND_LABEL, editionLabel, FIELD_POSITIONS, uncoveredPositions, positionListLabel, positionLabel, realGames } from '../lib/model.js';
 import {
   isArchived, tenureByPlayer, currentYear, currentSchoolYear, DEFAULT_YEAR_START_MONTH,
   usesGrade, defaultSchoolType, defaultYearStartMonth, maxGradeOf, gradeOf, entryYearFromGrade,
@@ -15,8 +15,11 @@ import {
 } from '../lib/year.js';
 import { kindsFor, kindOf, kindPatch, kindLabelKey } from '../lib/editionKind.js';
 import EditionText from './EditionText.jsx';
-import { listProfiles, getActiveProfileId, addProfile, switchActiveProfile, deleteProfile, profileStats, listOrphanedProfiles, restoreProfile } from '../lib/profiles.js';
+import { listProfiles, getActiveProfileId, addProfile, switchActiveProfile, deleteProfile, profileStats, listOrphanedProfiles, restoreProfile, looksLikeEmail } from '../lib/profiles.js';
+import { wantsHomeScreen } from '../lib/homeScreen.js';
 import OfficialCloudCard from './OfficialCloudCard.jsx';
+import { openPaste } from './JoinCard.jsx';
+import { PracticeButton } from './Practice.jsx';
 import { BatonPlanCard } from './BatonPanel.jsx';
 import Sheet from './Sheet.jsx';
 import RosterManageSheet from './RosterManageSheet.jsx';
@@ -44,7 +47,7 @@ function SeasonNames() {
   const labels = state.settings.yearLabels || {};
   // 記録のある代 + いまの代(まだ試合が無くても名前を付けられるように)
   const years = [...new Set([
-    ...yearsInGames(Object.values(state.games), startMonth),
+    ...yearsInGames(realGames(state.games), startMonth),
     currentYear(startMonth),
   ])].sort((a, b) => b - a);
   if (!years.length) return null;
@@ -329,7 +332,7 @@ function DuplicatePlayersCard() {
   // 各選手が何回出場記録に現れるか(残す側を決める材料)
   const useCount = (id) => {
     let n = 0;
-    for (const g of Object.values(state.games)) {
+    for (const g of realGames(state.games)) {
       for (const ab of g.atBats || []) if (ab.playerId === id) n++;
       for (const l of g.lineup || []) if (l.playerId === id) n++;
       for (const l of g.startingLineup || []) if (l.playerId === id) n++;
@@ -409,7 +412,7 @@ function DuplicatePlayersCard() {
   );
 }
 
-export default function SettingsTab() {
+export default function SettingsTab({ onNavigate }) {
   const { state, dispatch } = useStore();
   const t = useT();
   const [pasteOpen, setPasteOpen] = useState(false); // 名簿の貼り付け
@@ -443,6 +446,11 @@ export default function SettingsTab() {
   // 誰も守れない位置。現役の名簿だけで見る(アーカイブ済みは出られない)
   const holes = uncoveredPositions(state.players.filter((p) => !isArchived(p)));
   const lang = state.settings.lang || 'ja';
+  // クラウドで共有しているチームの名前と種別は、管理者の端末から直す。印(teamEdited)を付けておくと、
+  // つながったときに CloudSync がクラウドへ届ける
+  const shared = !!state.settings.officialTeamId;
+  const ownTeam = !shared || state.settings.officialRole === 'owner';
+  const editTeam = (patch) => dispatch({ type: 'UPDATE_SETTINGS', patch: { ...patch, ...(shared && ownTeam ? { teamEdited: true } : {}) } });
 
   const rosterRows = (() => {
     const active = state.players.filter((p) => !isArchived(p));
@@ -693,19 +701,22 @@ export default function SettingsTab() {
         <label className="small dim">{t('set.teamName')}</label>
         <input
           value={state.settings.teamName}
-          autoComplete="off" name="team-name"
+          autoComplete="off" name="team-name" aria-label={t('set.teamName')}
+          // 共有しているチームの名前は、管理者が決める。ほかの人の端末で変えても、つながるたびに元へ戻る
+          readOnly={!ownTeam}
           // iPhone はログインのメールアドレスを、この欄に自動入力してしまうことがある。
           // チーム名がまるごとメールアドレスになる変更は受け付けない
-          onChange={(e) => !looksLikeEmail(e.target.value) && dispatch({ type: 'UPDATE_SETTINGS', patch: { teamName: e.target.value } })}
+          onChange={(e) => !looksLikeEmail(e.target.value) && editTeam({ teamName: e.target.value })}
           placeholder={t('app.teamFallback')}
         />
+        {!ownTeam && <p className="small dim">{t('set.teamNameLocked')}</p>}
         <label className="small dim mt8" style={{ display: 'block' }}>{t('set.edition')}</label>
         <div className="toggle-row editions">
           {EDITIONS.map((ed) => (
             <button
               key={ed}
               className={state.settings.edition === ed ? 'active' : ''}
-              onClick={() => dispatch({ type: 'UPDATE_SETTINGS', patch: { edition: ed } })}
+              onClick={() => editTeam({ edition: ed })}
             >
               <EditionText edition={ed} />
             </button>
@@ -801,6 +812,7 @@ export default function SettingsTab() {
         ) : (
           <button className="primary" onClick={() => dispatch({ type: 'LOAD_DEMO' })}>{t('set.demoLoad')}</button>
         )}
+        <PracticeButton always onStart={() => onNavigate?.('score')} />
       </div>
 
       {/* チームで共有(記録係・ライブ観戦)の入口。本体は下の「詳細設定」の中にあるが、
@@ -984,9 +996,6 @@ function GeminiKeyHelpSheet({ onClose }) {
 }
 
 // ---- 所属チームの追加・切り替え(草野球チームと部活チーム等、複数チームに所属する場合) ----
-// メールアドレスまるごと(自動入力の取り違え)か
-const looksLikeEmail = (v) => /^\S+@\S+\.\S+$/.test(String(v || '').trim());
-
 function TeamSwitcherCard() {
   const { state } = useStore();
   const t = useT();
@@ -1100,7 +1109,10 @@ function TeamSwitcherCard() {
           </div>
         </div>
       ) : (
-        <button className="mt12" style={{ width: '100%' }} onClick={() => setAdding(true)}>{t('set.addTeam')}</button>
+        <>
+          <button className="mt12" style={{ width: '100%' }} onClick={() => setAdding(true)}>{t('set.addTeam')}</button>
+          <button className="mt8 paste-entry" style={{ width: '100%' }} onClick={openPaste}>{t('notice.entry')}</button>
+        </>
       )}
     </div>
   );
@@ -1110,7 +1122,7 @@ function TeamSwitcherCard() {
 function DangerZoneCard() {
   const { state, dispatch } = useStore();
   const t = useT();
-  const gameCount = Object.keys(state.games).length;
+  const gameCount = realGames(state.games).length;
   const playerCount = state.players.length;
 
   const deleteAllGames = () => {
@@ -1153,14 +1165,10 @@ function BackupCard() {
 
   // データ消失対策のリマインド: 最終バックアップからの経過を表示し、古ければ警告する
   const last = state.settings.lastBackupAt;
-  const nGames = Object.keys(state.games || {}).length;
+  const nGames = realGames(state.games).length;
   const daysSince = last ? Math.floor((Date.now() - last) / 86400000) : null;
   const lastLabel = last ? (daysSince === 0 ? t('set.today') : t('set.daysAgo', { n: daysSince })) : t('set.neverBackup');
   const stale = nGames > 0 && (!last || Date.now() - last > 7 * 86400000);
-  // ホーム画面未追加のPWAはiOSでストレージ自動削除の対象になりやすい
-  const isStandalone =
-    window.matchMedia?.('(display-mode: standalone)').matches || window.navigator.standalone === true;
-
   const exportBackup = async () => {
     // 中身と書き出しは lib/backup.js に置いてある。画面が落ちたときの受け皿
     // (ErrorBoundary)からも同じものを呼ぶので、ここで持たない
@@ -1220,7 +1228,7 @@ function BackupCard() {
           />
         </label>
       </div>
-      {!isStandalone && !isNative() && (
+      {wantsHomeScreen() && (
         <p className="small dim" style={{ marginTop: 10 }}>
           {t('set.pwaHint')}
         </p>
@@ -1330,7 +1338,7 @@ function ExportCard() {
   const games =
     scope === 'current' && state.currentGameId
       ? [state.games[state.currentGameId]].filter(Boolean)
-      : Object.values(state.games);
+      : realGames(state.games);
   const stamp = new Date().toISOString().slice(0, 10);
   const csvLang = state.settings.lang || 'ja';
   // 防御率の回数換算。見出しにも入るので、実際に多く戦っている回数に合わせる

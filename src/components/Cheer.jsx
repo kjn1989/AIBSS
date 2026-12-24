@@ -254,7 +254,7 @@ export function CheerStrip({ game }) {
   const t = useT();
   const nameOf = usePlayerName();
   const teamId = state.settings.officialTeamId;
-  const on = !!teamId && game?.status === 'ongoing' && state.cloudStatus === 'on';
+  const on = !!teamId && game?.status === 'ongoing' && !game.practice && state.cloudStatus === 'on';
   const { feed, floats, hype, ticker } = useCheerFeed(
     (since) => teamLiveStats(teamId, game.id, since),
     on ? `${teamId}:${game.id}` : null,

@@ -6,7 +6,7 @@
 // クラウド共有設定(teamCode等)もチームごとに独立するため、別々のクラウドチームへ接続できる。
 // ============================================================
 import { uid, normalizeEdition } from './model.js';
-import { translate, DEFAULT_LANG } from './i18n.js';
+import { translate, DEFAULT_LANG, LANGS } from './i18n.js';
 import { langFromUrl, storedLang, detectLang } from './langStore.js';
 import { idbAllKeys, idbLoad, idbSave } from './durableStore.js';
 import { mirrorRegistry, readTeamFile } from './fileMirror.js';
@@ -17,6 +17,13 @@ const tc = (key) => translate(storedLang() || detectLang() || DEFAULT_LANG, key)
 
 export const REGISTRY_KEY = 'bbscorer.profiles.v1';
 export const LEGACY_DATA_KEY = 'bbscorer.v1'; // 複数チーム対応前(単一チーム時代)のデータキー
+
+// まだ名前を決めていないチームか(最初に入っている「マイチーム」のまま)
+export const isDefaultTeamName = (name) => !String(name || '').trim()
+  || LANGS.some((l) => translate(l, 'app.teamFallback') === String(name).trim());
+
+// メールアドレスまるごとか。iPhone は、ログインのメールアドレスをチーム名の欄に自動で入れてしまうことがある
+export const looksLikeEmail = (v) => /^\S+@\S+\.\S+$/.test(String(v || '').trim());
 
 export function profileStorageKey(id) {
   return `bbscorer.v1.profile.${id}`;

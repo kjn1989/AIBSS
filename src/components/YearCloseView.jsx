@@ -7,6 +7,7 @@ import {
 import { buildYearArchive, yearSummary, gamesInYear, archiveFileName } from '../lib/yearArchive.js';
 import { atBatCSV, downloadCSV } from '../lib/csv.js';
 import { saveFile } from '../lib/share.js';
+import { realGames } from '../lib/model.js';
 
 // ============================================================
 // 年度を締める
@@ -29,7 +30,7 @@ export default function YearCloseView({ year, onClose }) {
   const nextLabel = labelOfYear(year + 1, state.settings);
 
   const active = state.players.filter((p) => !isArchived(p));
-  const tenure = useMemo(() => tenureByPlayer(Object.values(state.games), startMonth), [state.games, startMonth]);
+  const tenure = useMemo(() => tenureByPlayer(realGames(state.games), startMonth), [state.games, startMonth]);
   const summary = useMemo(() => yearSummary(state.games, year, startMonth), [state.games, year, startMonth]);
   const gameCount = summary.games;
 

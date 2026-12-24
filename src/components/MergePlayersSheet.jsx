@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { useStore, useT } from '../state/store.jsx';
 import Sheet from './Sheet.jsx';
+import { realGames } from '../lib/model.js';
 
 // 名前の書きまちがいで2人に分かれた選手を、1人にまとめる。
 // 「髙島」と「高島」のような異体字は設定の上のほうで自動で見つけるが、
@@ -16,7 +17,7 @@ export default function MergePlayersSheet({ onClose }) {
   const counts = useMemo(() => {
     const m = new Map();
     const add = (id) => { if (id) m.set(id, (m.get(id) || 0) + 1); };
-    for (const g of Object.values(state.games)) {
+    for (const g of realGames(state.games)) {
       for (const ab of g.atBats || []) add(ab.playerId);
       for (const r of g.pitchingRecords || []) add(r.playerId);
     }
