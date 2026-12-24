@@ -28,8 +28,13 @@ Macで開いてから申請を出すまでを、順番に書いてあります�
 
 時間がかかる順です。
 
-1. **Apple Developer Program に登録する**(年99ドル)。https://developer.apple.com/programs/enroll/
-   本人確認があり、承認まで日数がかかることがあります。個人で登録すると、ストアの販売者の欄に本名が出ます。
+1. **Apple Developer Program に登録する**(年99ドル)。https://developer.apple.com/jp/programs/enroll/
+   - いちばん早いのは、iPhone の **Apple Developer アプリ**から**個人**で登録する方法です。個人は、その場で契約の確認と支払いまで進めます。
+   - 用意するもの: 2ファクタ認証が有効な Apple Account、写真付きの身分証(パスポートか運転免許証。その場で撮影)、支払い方法。
+     手順の全文は [Apple の案内](https://developer.apple.com/jp/support/app-account/)。
+   - 姓名は**本名をローマ字で**。ニックネームや会社名だと、承認が遅れます。
+   - 支払ってから24時間たっても確認のメールが来なければ、Apple に問い合わせます([Apple の案内](https://developer.apple.com/jp/support/enrollment/))。
+   - 個人で登録すると、ストアの販売元の欄に本名が出ます。会社の名前で出すには、法人として登録し、D-U-N-S 番号(企業につく9桁の番号)が要ります。
 2. **問い合わせ先を入れる**。無いと審査で却下されます。
    ```bash
    npm run store:contact -- 問い合わせ用のメールアドレス "ストアに出す名前"
