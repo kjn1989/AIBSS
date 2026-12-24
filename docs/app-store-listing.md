@@ -332,6 +332,8 @@ AI に送る内容は、利用者が自分のキーで Google に送るもので
 | EU・EEA・英国・スイス | 未定 | Gemini の無料のキーが使えない地域([Google の規約](https://ai.google.dev/gemini-api/terms))。EU では、さらに「取引業者かどうか」の届け出が要り、業者に当たると住所や電話がストアに出る |
 | 中国本土 | 未定 | 現地の届け出番号(ICP)が要る |
 
+年齢の確認は、上の国にもあります。ただし対象は大人向けのアプリだけなので、このアプリには当たりません。オーストラリアとシンガポールは18歳以上向け([Apple 2/24の告知](https://developer.apple.com/news/?id=f5zj08ey))、韓国は19歳以上向け([Apple の案内](https://support.apple.com/en-us/126787))です。
+
 韓国の追加情報(事業者番号など)は、韓国に拠点がある開発者だけが対象です([Apple の説明](https://developer.apple.com/help/app-store-connect/manage-compliance-information/manage-korea-compliance-information/))。
 
 ---
