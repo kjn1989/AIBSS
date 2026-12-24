@@ -53,6 +53,7 @@ html, body {
   font-family: -apple-system, BlinkMacSystemFont, 'Hiragino Sans', 'Noto Sans JP', sans-serif;
   overscroll-behavior-y: none;
   height: 100%;
+  line-break: strict; /* 「ー」や小さい「ャュョ」で行を始めない(ダブルプレ/ー) */
 }
 
 #root { height: 100%; }
@@ -68,10 +69,11 @@ button {
   min-height: 44px;
   padding: 8px 14px;
   transition: background 0.15s, transform 0.05s;
+  text-wrap: balance; /* 2行になる名前を、最後の1文字だけ折らずに、ほぼ半分ずつにする */
 }
 button:active { transform: scale(0.97); background: var(--border); }
 button.primary { background: var(--accent-2); border-color: var(--accent-2); color: #fff; font-weight: 700; }
-button.danger { background: rgba(248, 81, 73, 0.15); border-color: var(--red); color: var(--red); }
+button.danger { background: rgba(248, 81, 73, 0.12); border-color: var(--red); color: var(--red); }
 button.ghost { background: transparent; }
 
 /* 文字のリンク。色を決めておかないと、暗い画面では読めない濃い青になる */
@@ -119,7 +121,7 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--a
 /* forラインは「for エディション」を必ず1行に。草野球・社会人は同サイズで並列表示。 */
 .header-team .brand-for { font-size: 11px; line-height: 1.3; white-space: nowrap; }
 /* 括弧補足を小さく控えめに(ヘッダー・エディション切替トグルで共通) */
-.ed-paren { font-size: 0.78em; opacity: 0.8; letter-spacing: -0.02em; }
+.ed-paren { font-size: 0.78em; letter-spacing: -0.02em; }
 .header-team .brand-team { font-size: 12px; line-height: 1.3; color: var(--text-dim); overflow-wrap: anywhere; }
 /* 設定歯車は右上角に固定 */
 .header-gear { flex-shrink: 0; }
@@ -153,7 +155,7 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--a
   margin-bottom: 14px;
 }
 .watch-header { gap: 10px; }
-.watch-header h1 { font-size: 19px; font-weight: 800; flex: 1 1 auto; min-width: 0; }
+.watch-header h1 { font-size: 19px; font-weight: 800; flex: 1 1 auto; min-width: 0; word-break: keep-all; overflow-wrap: anywhere; } /* チーム名の途中で折らない */
 .watch-header .pill, .watch-header .viewer-count { white-space: nowrap; flex: none; }
 .watch-badges { display: flex; flex-direction: column; align-items: flex-end; gap: 5px; flex: none; }
 
@@ -233,14 +235,8 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--a
   border-radius: 8px;
 }
 .toggle-row button.active { background: var(--accent-2); color: #fff; font-weight: 700; }
-/* エディション選択トグル: 長いラベルを1行に収める */
-.toggle-row.editions button {
-  font-size: 12px;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  padding: 8px 6px;
-}
+/* エディション選択トグル: 日本語は1行。英語の「School Club (JH–Univ)」は、かっこの前で2行にする */
+.toggle-row.editions button { font-size: 12px; line-height: 1.25; padding: 8px 6px; min-width: 0; word-break: keep-all; }
 
 /* ---- ランキングテーブル ---- */
 .rank-table { width: 100%; border-collapse: collapse; font-size: 14px; }
@@ -492,7 +488,7 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--a
 /* ---- 投手の累積球数メーター(スコア入力中に常時表示) ---- */
 .pitch-meter {
   display: flex; align-items: center; gap: 12px;
-  background: var(--bg-3); border: 1px solid var(--line);
+  background: var(--bg-3); border: 1px solid var(--border);
   border-radius: 10px; padding: 8px 12px; margin-top: 10px;
 }
 .pitch-meter.warn { border-color: var(--amber); }
@@ -511,17 +507,17 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--a
 /* イニング別投球数(ペース把握) */
 .pitch-innings { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
 .pitch-innings .pi-title { font-size: 11px; color: var(--text-dim); margin-right: 2px; }
-.pitch-innings .pi-chip { font-size: 12px; color: var(--text-dim); background: var(--bg-3); border: 1px solid var(--line); border-radius: 6px; padding: 2px 7px; font-variant-numeric: tabular-nums; }
+.pitch-innings .pi-chip { font-size: 12px; color: var(--text-dim); background: var(--bg-3); border: 1px solid var(--border); border-radius: 6px; padding: 2px 7px; font-variant-numeric: tabular-nums; }
 .pitch-innings .pi-chip b { color: var(--text); font-weight: 800; margin-left: 3px; }
-.pitch-innings .pi-chip.now { border-color: var(--blue); color: var(--blue); }
-.pitch-innings .pi-chip.now b { color: var(--blue); }
+.pitch-innings .pi-chip.now { border-color: var(--accent); color: var(--accent); }
+.pitch-innings .pi-chip.now b { color: var(--accent); }
 /* 控え投手の1行サマリー(帯)。タップで大メーターに入れ替え */
-.pitch-mini { display: flex; align-items: center; gap: 8px; width: 100%; margin-top: 8px; padding: 7px 12px; min-height: 0; font-weight: 600; background: var(--bg-3); border: 1px solid var(--line); border-radius: 8px; }
+.pitch-mini { display: flex; align-items: center; gap: 8px; width: 100%; margin-top: 8px; padding: 7px 12px; min-height: 0; font-weight: 600; background: var(--bg-3); border: 1px solid var(--border); border-radius: 8px; }
 .pitch-mini .pm-mini-name { color: var(--text-dim); font-size: 12px; white-space: nowrap; }
 .pitch-mini .pm-mini-count { font-size: 14px; font-variant-numeric: tabular-nums; }
 .pitch-mini .pm-mini-count b { font-size: 17px; font-weight: 900; }
 .pitch-mini .pm-mini-inn { font-size: 11px; color: var(--text-dim); font-variant-numeric: tabular-nums; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.pitch-mini .pm-mini-swap { margin-left: auto; font-size: 11px; color: var(--blue); white-space: nowrap; }
+.pitch-mini .pm-mini-swap { margin-left: auto; font-size: 11px; color: var(--accent); white-space: nowrap; }
 
 /* ---- 結果パッド ---- */
 .result-pad { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
@@ -1215,9 +1211,10 @@ body.sheet-open .main { overflow: hidden; touch-action: none; }
 .bx-inn { font-size: 11px; font-weight: 800; background: var(--bg); color: var(--text-dim); border: 1px solid var(--border); border-radius: 6px; padding: 1px 7px; font-variant-numeric: tabular-nums; }
 .bx-role { font-size: 11px; font-weight: 800; border-radius: 6px; padding: 1px 8px; }
 .bx-role.ph { background: var(--amber); color: #201608; }
-.bx-role.pr { background: var(--purple); color: #fff; }
-.bx-role.def { background: var(--blue); color: #fff; }
+.bx-role.pr { background: var(--purple); color: #1c1030; }
+.bx-role.def { background: var(--accent-2); color: #fff; }
 .bx-role.relief { background: var(--gold); color: #201608; }
+html[data-outdoor] .bx-role:not(.move) { color: #fff; } /* 屋外では、札の色が濃くなる */
 /* 打順移動(出場継続): 交代バッジと区別できるよう塗りつぶさず枠線で示す */
 .bx-role.move { background: transparent; border: 1px dashed var(--accent); color: var(--accent); }
 .bx-move { font-size: 11px; font-weight: 700; color: var(--text-dim); }
@@ -1290,6 +1287,7 @@ body.sheet-open .main { overflow: hidden; touch-action: none; }
 .ss-matrix th:nth-child(3), .ss-matrix td:nth-child(3) { width: 15%; }
 /* 結果セルは1文字ずつ縦に折り返して細い列に収める(中安→中/安) */
 .ss-matrix td .ss-cell { display: inline-block; word-break: break-all; line-height: 1.15; }
+.ss-part { white-space: nowrap; }
 .ss-footer { text-align: center; font-size: 10px; color: var(--text-dim); }
 
 /* シートを見終わったあとの行き先。紙には出さない(印刷物に押せないボタンを残さない) */
@@ -1664,7 +1662,7 @@ button.manage-open {
   display: flex; align-items: center; justify-content: center; gap: 6px; flex-wrap: wrap;
   min-height: 44px; padding: 8px 10px; font-size: 13px; color: #fff;
 }
-.manage-open .dim { font-weight: 400; color: #fff; opacity: .78; }
+.manage-open .dim { font-weight: 400; }
 .mg-list { display: flex; flex-direction: column; }
 /* 行そのものが操作の場。チェックで選んでから下のボタンで動作を決める2段構えをやめ、
    行の中で「アーカイブ」「削除」を直に選ぶ。1タップで誰を・どうするかまで決まり、
@@ -2045,7 +2043,7 @@ button.manage-open {
   display: block; font-size: 10.5px; color: var(--text-dim); margin-top: 3px;
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
-.kpi i { display: block; font-size: 9.5px; color: var(--text-dim); opacity: .75; font-style: normal; }
+.kpi i { display: block; font-size: 9.5px; color: var(--text-dim); font-style: normal; }
 
 /* ---- 打球方向パッド: 打点のマーカー ---- */
 /* 押した点。フィールドのどこに落ちたかを1つだけ示す */
@@ -2287,8 +2285,8 @@ button.manage-open {
 .flow-card .flow-tap button {
   padding: 15px 8px; border-radius: 13px; font-size: 15px; font-weight: 800; line-height: 1.35;
 }
-.flow-card .flow-tap button span { display: block; font-size: 10.5px; font-weight: 600; opacity: .85; margin-top: 3px; }
-.flow-card .ft-up { background: color-mix(in srgb, var(--green) 18%, transparent); border-color: var(--green); color: var(--green); }
+.flow-card .flow-tap button span { display: block; font-size: 10.5px; font-weight: 600; margin-top: 3px; }
+.flow-card .ft-up { background: color-mix(in srgb, var(--green) 14%, transparent); border-color: var(--green); color: var(--green); }
 .flow-card .ft-down { background: color-mix(in srgb, var(--amber) 18%, transparent); border-color: var(--amber); color: var(--amber); }
 .flow-card .ft-flash { margin-top: 9px; font-size: 12.5px; font-weight: 700; text-align: center; }
 .flow-card .ft-flash.up { color: var(--green); }
@@ -2559,7 +2557,7 @@ button.manage-open {
   text-shadow: 0 1px 2px rgba(0, 0, 0, .35);
 }
 /* 選択枠を outline で外に描くと隣のマスに重なる。内側に描いて場所を取らせない */
-.hm-cell.on { box-shadow: inset 0 0 0 2px var(--fg); }
+.hm-cell.on { box-shadow: inset 0 0 0 2px var(--text); }
 .hm-read { margin-top: 10px; padding: 9px 11px; border-radius: 10px; background: var(--bg-3); }
 .hm-read b { font-size: 13px; }
 .hm-read p { margin: 3px 0 0; }
@@ -2621,13 +2619,13 @@ button.manage-open {
 }
 .sig-table td { padding: 5px 5px; border-top: 1px solid var(--border); }
 .sig-table .num { text-align: right; font-variant-numeric: tabular-nums; }
-.sig-table tr.sig-sum td { border-top: 1px solid var(--fg); background: var(--bg-2); }
+.sig-table tr.sig-sum td { border-top: 1px solid var(--text); background: var(--bg-2); }
 
 /* 流れタグの成績。単位は勝率ポイントひとつ(合計と1回あたり) */
 .fv-rate .v { font-variant-numeric: tabular-nums; }
 /* 主役は率。打率と同じ書き方なので、野球をやっていれば説明なしで読める。
    分数は「何回中何回か」の裏取りとして小さく添える */
-.fv-rate .v .of { font-size: 14px; font-weight: 700; opacity: .5; margin-left: 6px; }
+.fv-rate .v .of { font-size: 14px; font-weight: 700; opacity: .72; margin-left: 6px; }
 .fv-rate .v .unit { font-size: 15px; font-weight: 700; opacity: .55; margin-left: 1px; }
 /* 「五分 → 81%」は数字だけより長いので、枠に収まる大きさに落とす */
 .fv-rate .v.even { font-size: 20px; letter-spacing: -.02em; white-space: nowrap; }
@@ -2651,6 +2649,9 @@ button.manage-open {
 
 /* 打順を直すモードの▲▼ */
 .ord-move { display: flex; gap: 4px; flex: none; }
+/* 長い名前(英語の「Mendoza」など)が、右の▲の下へもぐらないようにする。入りきらない分は「…」 */
+.ord-row { gap: 7px; }
+.ord-row .grow > b { display: inline-block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: bottom; }
 .ord-move button { width: 40px; padding: 8px 0; font-weight: 800; }
 
 /* メンバー一覧の「このチームの所有者」。ロールの選択肢と並ぶので、
@@ -2751,6 +2752,8 @@ html[data-outdoor] input, html[data-outdoor] select, html[data-outdoor] textarea
 html[data-outdoor] .dim, html[data-outdoor] .small.dim { color: var(--text-dim); }
 html[data-outdoor] .small { font-size: 14px; }
 html[data-outdoor] .primary, html[data-outdoor] button.primary { color: #fff; }
+/* 青いボタンの中の補足は、灰色にすると読めない */
+button.primary .dim, html[data-outdoor] button.primary .dim { color: #fff; }
 html[data-outdoor] .mode-opt.sel b { color: var(--accent); }
 html[data-outdoor] .outdoor-toggle.on { background: var(--accent); color: #fff; }
 html[data-outdoor] .card { border-width: 2px; }
@@ -2825,14 +2828,14 @@ html[data-outdoor] .sheet .sheet-actions { box-shadow: 0 -8px 16px rgba(241, 243
 /* 野球中継のような今日の成績の行(components/CurrentBatter.jsx) */
 .bs-line { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin-top: 10px; font-size: 13px; }
 .bs-main { font-weight: 700; margin-right: 2px; }
-.bs-main b { color: var(--soft, var(--dim)); font-weight: 800; margin-right: 4px; }
+.bs-main b { color: var(--text-dim); font-weight: 800; margin-right: 4px; }
 .bs-avg { color: var(--green); font-weight: 900; font-variant-numeric: tabular-nums; }
-.bs-chip { display: inline-flex; align-items: baseline; gap: 4px; padding: 3px 8px; border-radius: 999px; background: rgba(255, 255, 255, .06); border: 1px solid var(--line, rgba(255, 255, 255, .12)); }
+.bs-chip { display: inline-flex; align-items: baseline; gap: 4px; padding: 3px 8px; border-radius: 999px; background: rgba(255, 255, 255, .06); border: 1px solid var(--border); }
 .bs-chip i { font-style: normal; font-size: 11px; opacity: .75; }
 .bs-chip b { font-weight: 900; font-variant-numeric: tabular-nums; }
 .bs-chip.career { border-color: rgba(227, 179, 65, .45); }
 [data-outdoor] .bs-chip { background: rgba(0, 0, 0, .05); }
-.ps-line { border-top: 1px dashed var(--line, rgba(255, 255, 255, .12)); padding-top: 8px; }
+.ps-line { border-top: 1px dashed var(--border); padding-top: 8px; }
 
 /* 打席が少ない注意(AIヘッドコーチ) */
 .amber-text { color: var(--amber, #e3b341); }
@@ -2851,7 +2854,7 @@ html[data-outdoor] .sheet .sheet-actions { box-shadow: 0 -8px 16px rgba(241, 243
 .viewer-count { font-size: 12px; font-weight: 800; padding: 3px 9px; border-radius: 999px; background: rgba(255, 255, 255, .08); white-space: nowrap; }
 .cheer-counts { display: inline-flex; gap: 6px; margin-left: 8px; font-size: 12px; font-weight: 800; white-space: nowrap; }
 .cheer-strip { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: center; margin: 6px 2px; }
-.cheer-bar { position: sticky; bottom: 8px; z-index: 5; margin: 12px 0; padding: 10px 12px; border-radius: 16px; background: var(--card, #161b22); border: 1px solid var(--line, rgba(255,255,255,.12)); box-shadow: 0 8px 24px rgba(0,0,0,.35); }
+.cheer-bar { position: sticky; bottom: 8px; z-index: 5; margin: 12px 0; padding: 10px 12px; border-radius: 16px; background: var(--bg-2); border: 1px solid var(--border); box-shadow: 0 8px 24px rgba(0,0,0,.35); }
 .cheer-target { margin-bottom: 8px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .cheer-buttons { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
 .cheer-buttons button { font-size: 26px; padding: 8px 0; border-radius: 14px; line-height: 1; touch-action: manipulation; }
@@ -2921,7 +2924,7 @@ html[data-outdoor] .sheet .sheet-actions { box-shadow: 0 -8px 16px rgba(241, 243
 
 /* 選手交代(まとめて) */
 .lc-open { width: 100%; display: flex; flex-direction: column; align-items: center; gap: 2px; margin-bottom: 8px; padding: 10px 12px; }
-.lc-open .small { font-weight: 400; }
+.lc-open .small { font-weight: 400; text-wrap: balance; }
 
 .dup-pick { display: flex; gap: 6px; width: 100%; margin-top: 8px; }
 .dup-pick button { margin: 0; flex: 1; white-space: nowrap; }
@@ -3099,7 +3102,7 @@ select.pg option { background: #1c2128; color: #e6edf3; }
 .sb-no { flex: none; width: 23px; letter-spacing: -0.04em; margin-right: -3px; text-align: center; font-style: normal; font-size: 14px; font-weight: 800; color: var(--gold); font-variant-numeric: tabular-nums; }
 .sb-pos { flex: none; min-width: 23px; height: 23px; padding: 0 3px; display: grid; place-items: center; border-radius: 6px; font-style: normal; font-size: 12.5px; font-weight: 800; }
 .sb-pos.own { border-radius: 50%; padding: 0; width: 23px; }
-.sb-seat small.subs { letter-spacing: 0.06em; opacity: 0.85; }
+.sb-seat small.subs { letter-spacing: 0.06em; }
 .sb-nm { flex: 1; min-width: 0; font-size: 14.5px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .sb-seat small, .sb-plate small { flex: none; font-size: 11.5px; font-weight: 600; color: var(--text-dim); font-variant-numeric: tabular-nums; }
 .sb-mark { flex: none; font-style: normal; font-size: 14px; font-weight: 800; }
@@ -3217,5 +3220,46 @@ html[data-outdoor] .opp-sub-other .warn { color: #b3361c; border-color: #d9826d;
 /* 幅の狭い端末: ロゴを少し縮め、チーム名が1文字ずつ折れないようにする */
 @media (max-width: 389px) { .brand-row { zoom: 0.9; } }
 @media (max-width: 374px) { .brand-row { zoom: 0.84; } }
+/* ---- 幅320の iPhone(SE の第1世代と、iPhone の「拡大表示」) ----
+   ここに書いたものは、ほかの幅には効かない。崩れは tests/narrow.e2e.mjs が見張る */
+@media (max-width: 359px) {
+  /* 上の帯: ひし形の印を外して、チーム名を1行で出す。入りきらない分は「…」 */
+  .brand-mark { display: none; }
+  .brand-row { zoom: 0.74; }
+  .header-brand { gap: 8px; }
+  .header-team { padding-left: 8px; }
+  .header-team .brand-for, .header-team .brand-team { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .main { padding-left: 8px; padding-right: 8px; }
+  /* 打撃結果: 4つ目(ホームラン・死球)が画面の外へ出ないようにする */
+  .scoretab .card { padding-left: 8px; padding-right: 8px; }
+  .result-pad { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; }
+  .result-pad.result-pad-intf { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .scoretab .result-pad button, html[data-outdoor] .result-pad button { font-size: 11px; padding-left: 0; padding-right: 0; letter-spacing: -0.03em; }
+  /* オーダー: 名前を1行で出す */
+  .ord-row > .mini-field { display: none; }
+  .ord-row .ord-move button { width: 32px; min-width: 0; }
+  /* 全画面の表の上の帯 */
+  .fullscreen-header { gap: 6px; padding-left: 8px; padding-right: 8px; }
+  .fullscreen-header button.small, html[data-outdoor] .fullscreen-header button.small { white-space: nowrap; padding-left: 7px; padding-right: 7px; font-size: 13px; }
+  .fullscreen-header h2 { font-size: 12.5px; letter-spacing: -0.03em; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  /* スコアシート: 英語の「LF1B」が、1文字ずつではなく「LF」「1B」に分かれる幅を作る */
+  .fullscreen-body { padding-left: 8px; padding-right: 8px; }
+  .ss-matrix th, .ss-matrix td { padding-left: 0; padding-right: 0; }
+  .ss-matrix th { font-size: 8.5px; }
+  .ss-matrix td .ss-cell { font-size: 9px; letter-spacing: -0.03em; }
+  .toggle-row.editions button { font-size: 11px; padding-left: 2px; padding-right: 2px; }
+  .gap-chip b { font-size: 10px; letter-spacing: -0.02em; }
+  /* 応援スタンプの「あと50回」を1行で */
+  .cheer-buttons { gap: 5px; }
+  .cheer-buttons .cb-cost { font-size: 9.5px; letter-spacing: -0.03em; white-space: nowrap; }
+  /* 打球の入力の「この打球の守備」: 見出しの下に、3つを横いっぱいに並べる */
+  .play-error .flex { flex-wrap: wrap; }
+  .play-error .flex > .grow { flex-basis: 100%; }
+  .play-error .toggle-row { width: 100% !important; }
+  .play-error .toggle-row button { padding-left: 2px; padding-right: 2px; letter-spacing: -0.03em; }
+}
+/* 選手の追加の「投打の左右(任意)」: 入りきらないときは、細く折らずに次の行へ送る */
+.hand-row { flex-wrap: wrap; }
+.hand-hint { white-space: nowrap; min-width: min-content; }
 /* 「この回は得点だけ」が、最後の1文字だけ折り返さないようにする */
 @media (max-width: 399px) { .simple-extras .skip-btn { padding-left: 6px; padding-right: 6px; font-size: 14px; letter-spacing: -0.01em; } }

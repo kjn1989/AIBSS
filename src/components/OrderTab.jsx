@@ -357,7 +357,7 @@ export default function OrderTab() {
             <button className="small" onClick={() => setChange({ focus: slot.order })}>{t('order.change')}</button>
           </div>
         ) : (
-          <div className="row" key={slot.order}>
+          <div className="row ord-row" key={slot.order}>
             <span className="rank-badge">{slot.order}</span>
             <MiniField player={playerById(slot.playerId)} />
             <div className="grow" onClick={() => setChange({ focus: slot.order })} role="button">

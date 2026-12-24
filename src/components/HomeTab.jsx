@@ -115,10 +115,10 @@ export default function HomeTab({ onNavigate }) {
             {t('home.newGame')}
           </button>
           {state.players.length === 0 && (
-            <p className="small dim mt8" style={{ textAlign: 'center' }}>
-              {t('home.registerHint')}
-              <button className="small" onClick={() => onNavigate?.('settings')}>{t('home.registerBtn')}</button>
-            </p>
+            <div className="small dim mt8" style={{ textAlign: 'center' }}>
+              <p>{t('home.registerHint')}</p>
+              <button className="small mt8" onClick={() => onNavigate?.('settings')}>{t('home.registerBtn')}</button>
+            </div>
           )}
         </div>
       )}
